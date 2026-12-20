@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>로그인 // 임용 2차 대비 Imyong_Study</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="common.css">
+  <style>
+    .login-page-wrap {
+      min-height: 100vh;
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 1;
+    }
+
+    .login-shell {
+      width: 100%;
+      max-width: 460px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .brand-header {
+      background: #ffffff;
+      border: var(--border-thick);
+      box-shadow: var(--shadow-md);
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--green);
+      border: 2px solid var(--black);
+      padding: 2px 9px;
+      font-size: 0.74rem;
+      font-weight: 900;
+    }
+
+    .brand-title {
+      font-size: 1.18rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      margin-top: 6px;
+    }
+
+    .login-card {
+      background: #ffffff;
+      border: var(--border-thick);
+      box-shadow: var(--shadow-lg);
+      padding: 22px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card-heading {
+      border-bottom: 2px solid var(--black);
+      padding-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-heading h2 { font-size: 1.05rem; font-weight: 900; }
+
+    .sub-badge {
+      background: var(--yellow);
+      border: 2px solid var(--black);
+      padding: 2px 8px;
+      font-size: 0.72rem;
+      font-weight: 900;
+    }
+
+    .member-quick-box {
+      background: var(--bg-subtle);
+      border: 2px solid var(--black);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .member-quick-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .member-chip-btn {
+      background: #ffffff;
+      color: var(--black);
+      border: 2px solid var(--black);
+      box-shadow: 2px 2px 0 var(--black);
+      padding: 7px 10px;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .member-chip-btn:hover {
+      background: var(--yellow);
+      transform: translate(-1px, -1px);
+    }
+
+    .member-chip-btn.is-selected {
+      background: var(--cyan);
+    }
+
+    @media (max-width: 440px) {
+      .member-quick-grid { grid-template-columns: 1fr; }
+    }
+
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 0.8rem; font-weight: 900; }
+
+    .feedback-box {
+      display: none;
+      border: 2px solid var(--black);
+      padding: 9px 12px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      line-height: 1.4;
+    }
+    .feedback-box.is-show { display: block; }
+    .feedback-box.is-error { background: #fff0f3; color: #7a0019; }
+    .feedback-box.is-ok { background: #e8fbe4; color: #114718; }
+
+    .mini-footer {
+      text-align: center;
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: #444;
+    }
+  </style>
+</head>
+<body>
+  <div class="lib-grid-bg" aria-hidden="true"></div>
+
+  <main class="login-page-wrap">
+    <div class="login-shell">
+      <header class="brand-header">
+        <div>
+          <span class="brand-pill">
+            <span class="live-dot" aria-hidden="true"></span>
+            Imyong_Study · 임용 2차 스터디
+          </span>
+          <h1 class="brand-title">임용 2차 대비 스터디 // Imyong_Study</h1>
+        </div>
+        <span style="font-size:0.74rem; font-weight:800; color:#444;">피드·파일·피드백·타이머</span>
+      </header>
+
+      <section class="login-card" aria-label="스터디 계정 로그인">
+        <div class="card-heading">
+          <h2>스터디원 로그인</h2>
+          <span class="sub-badge">개인 계정</span>
+        </div>
+
+        <div class="member-quick-box">
+          <span style="font-size:0.75rem; font-weight:900;">스터디원 이름 선택</span>
+          <div class="member-quick-grid" id="memberQuickGrid">
+            <button type="button" class="member-chip-btn" data-member="양승민" onclick="selectMemberName('양승민')">양승민</button>
+            <button type="button" class="member-chip-btn" data-member="박은정" onclick="selectMemberName('박은정')">박은정</button>
+            <button type="button" class="member-chip-btn" data-member="이인혜" onclick="selectMemberName('이인혜')">이인혜</button>
+            <button type="button" class="member-chip-btn" data-member="문태양" onclick="selectMemberName('문태양')">문태양</button>
+          </div>
+        </div>
+
+        <div class="feedback-box" id="mainFeedback"></div>
+
+        <form id="personalLoginForm" onsubmit="handlePersonalLogin(event)" style="display:flex; flex-direction:column; gap:11px;">
+          <div class="field">
+            <label for="personalUserId">이름 또는 아이디</label>
+            <input type="text" id="personalUserId" autocomplete="username" placeholder="이름 또는 아이디 입력" oninput="syncMemberChipActive(this.value)" required>
+          </div>
+          <div class="field">
+            <label for="personalPassword">비밀번호</label>
+            <input type="password" id="personalPassword" autocomplete="current-password" placeholder="비밀번호 입력" required>
+          </div>
+          <button type="submit" class="btn primary" id="personalLoginBtn">로그인하고 스터디 열기</button>
+        </form>
+
+        <div style="border-top: 2px dashed var(--black); padding-top: 11px; display: flex; flex-direction: column; gap: 6px;">
+          <button type="button" class="btn yellow" style="width:100%; justify-content:center;" onclick="window.location.href=INTERVIEW_LOGIN_PAGE">임용 면접 로그인창 바로가기</button>
+        </div>
+      </section>
+
+      <footer class="mini-footer">
+        임용 2차 대비 스터디 워크스페이스 · Imyong_Study
+      </footer>
+    </div>
+  </main>
+
+  <script src="common.js"></script>
+  <script>
+    const hub = window.ImyongHub;
+    const LOGIN_PAGE = 'index.html';
+    const TARGET_HUB_PAGE = 'study.html';
+    const INTERVIEW_LOGIN_PAGE = 'myeonjeob_login.html';
+
+    if (hub) {
+      hub.loginPage = LOGIN_PAGE;
+      hub.hubPage = TARGET_HUB_PAGE;
+    }
+
+    function setBoxMessage(id, msg, type = 'ok') {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (!msg) {
+        el.className = 'feedback-box';
+        el.textContent = '';
+        return;
+      }
+      el.className = `feedback-box is-show ${type === 'error' ? 'is-error' : 'is-ok'}`;
+      el.textContent = msg;
+    }
+
+    (function initSessionAndRouteState() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('logout') === '1') {
+        setBoxMessage('mainFeedback', '로그아웃되었습니다. 다시 접속하려면 로그인해 주세요.', 'ok');
+      } else if (params.get('needLogin') === '1') {
+        setBoxMessage('mainFeedback', '스터디 워크스페이스에 접근하려면 먼저 로그인해 주세요.', 'error');
+      } else if (params.get('expired') === '1') {
+        setBoxMessage('mainFeedback', '세션이 만료되었습니다. 다시 로그인해 주세요.', 'error');
+      }
+
+      if (!hub) return;
+      const existing = typeof hub.getSession === 'function' ? hub.getSession() : null;
+      if (existing && (existing.token || existing.userId)) {
+        window.location.replace(TARGET_HUB_PAGE);
+      }
+    })();
+
+    function syncMemberChipActive(val) {
+      const clean = String(val || '').trim();
+      document.querySelectorAll('#memberQuickGrid .member-chip-btn').forEach((btn) => {
+        btn.classList.toggle('is-selected', btn.dataset.member === clean);
+      });
+    }
+
+    function selectMemberName(name) {
+      const input = document.getElementById('personalUserId');
+      input.value = name;
+      syncMemberChipActive(name);
+      setBoxMessage('mainFeedback', `${name} 계정이 선택되었습니다. 비밀번호를 입력해 주세요.`, 'ok');
+      setTimeout(() => document.getElementById('personalPassword').focus(), 30);
+    }
+
+    async function handlePersonalLogin(e) {
+      e.preventDefault();
+      const userId = document.getElementById('personalUserId').value.trim();
+      const password = document.getElementById('personalPassword').value;
+      const btn = document.getElementById('personalLoginBtn');
+
+      if (!hub || typeof hub.loginStudyUser !== 'function') {
+        setBoxMessage('mainFeedback', 'common.js 로그인 모듈을 찾을 수 없습니다.', 'error');
+        return;
+      }
+
+      btn.disabled = true;
+      setBoxMessage('mainFeedback', '서버에서 계정과 세션을 확인하는 중입니다...', 'ok');
+
+      try {
+        try { sessionStorage.setItem('imyong_last_pw', password); } catch (_) {}
+        const res = await hub.loginStudyUser(userId, password);
+        if (!res || !res.ok) {
+          btn.disabled = false;
+          try {
+            sessionStorage.removeItem('imyong_last_pw');
+            sessionStorage.removeItem('imyong_force_pw');
+          } catch (_) {}
+          setBoxMessage('mainFeedback', (res && res.error) || '아이디 또는 비밀번호를 확인해 주세요.', 'error');
+          return;
+        }
+
+        const mustChange = Boolean(
+          res.mustChangePassword ||
+          res.requirePasswordChange ||
+          res.isDefaultPassword ||
+          (res.session && (res.session.mustChangePassword || res.session.isDefaultPassword))
+        );
+
+        try {
+          if (mustChange) {
+            sessionStorage.setItem('imyong_force_pw', '1');
+          } else {
+            sessionStorage.removeItem('imyong_force_pw');
+          }
+        } catch (_) {}
+
+        setBoxMessage('mainFeedback', '로그인 성공! 스터디 워크스페이스로 이동합니다...', 'ok');
+        window.location.href = mustChange ? `${TARGET_HUB_PAGE}?forcePw=1` : TARGET_HUB_PAGE;
+      } catch (err) {
+        btn.disabled = false;
+        try {
+          sessionStorage.removeItem('imyong_last_pw');
+          sessionStorage.removeItem('imyong_force_pw');
+        } catch (_) {}
+        setBoxMessage('mainFeedback', '서버 연결에 실패했습니다. GAS 웹앱 URL과 배포 상태를 확인해 주세요.', 'error');
+      }
+    }
+  </script>
+</body>
+</html>
