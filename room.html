@@ -273,7 +273,7 @@
   <div class="modal-backdrop" id="qrCameraModal">
     <div class="modal-card">
       <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #111; padding-bottom:8px;">
-        <strong>QR 카메라 입실 인증</strong>
+        <strong>QR 카메라 입실 인증 (위치 권한 필요)</strong>
         <button type="button" class="btn red" onclick="closeQrCameraModal()">닫기</button>
       </div>
       <div id="qrReaderBox"></div>
@@ -303,7 +303,6 @@
     let isVerifyingQr = false;
     let loadingCounter = 0;
 
-    /* 로딩 오버레이 제어 (중첩 호출 안전) */
     function showLoading(msg = '서버와 통신 중입니다...') {
       loadingCounter += 1;
       document.getElementById('loadingText').textContent = msg;
@@ -558,49 +557,44 @@
     function closeReserveModal() { document.getElementById('reserveModal').classList.remove('is-open'); }
 
     async function handleCreateReservation(e) {
-  e.preventDefault();
-  const btn = document.getElementById('resSubmitBtn');
-  btn.disabled = true;
+      e.preventDefault();
+      const btn = document.getElementById('resSubmitBtn');
+      btn.disabled = true;
 
-  const selectedDate = document.getElementById('resDate').value;
+      const selectedDate = document.getElementById('resDate').value;
+      showLoading('예약 요청 중...');
+      try {
+        const res = await callApi({
+          action: 'createReservation',
+          roomId: String(document.getElementById('resRoomId').value),
+          date: selectedDate,
+          startTime: document.getElementById('resStartTime').value,
+          endTime: document.getElementById('resEndTime').value,
+          memberCount: Number(document.getElementById('resMemberCount').value || 1),
+          purpose: document.getElementById('resPurpose').value,
+          memo: document.getElementById('resMemo').value.trim()
+        }, '예약 요청 중...');
 
-  // 전체 과정 동안 로딩 화면이 끊기지 않도록 바깥에서 한 번 감싸기
-  showLoading('예약 요청 중...');
-  try {
-    const res = await callApi({
-      action: 'createReservation',
-      roomId: String(document.getElementById('resRoomId').value),
-      date: selectedDate,
-      startTime: document.getElementById('resStartTime').value,
-      endTime: document.getElementById('resEndTime').value,
-      memberCount: Number(document.getElementById('resMemberCount').value || 1),
-      purpose: document.getElementById('resPurpose').value,
-      memo: document.getElementById('resMemo').value.trim()
-    }, '예약 요청 중...');
+        if (!res || !res.ok) {
+          hideLoading();
+          alert((res && res.error) || '예약 등록에 실패했습니다.');
+          return;
+        }
 
-    if (!res || !res.ok) {
-      hideLoading(); // alert 뜨기 전에 로딩 먼저 닫기
-      alert((res && res.error) || '예약 등록에 실패했습니다.');
-      return;
+        document.getElementById('filterDate').value = selectedDate;
+        closeReserveModal();
+
+        document.getElementById('loadingText').textContent = '예약 현황을 새로고침 중...';
+        await refreshAll('예약 현황을 새로고침 중...');
+
+        hideLoading();
+        alert('예약이 완료되었습니다.');
+      } finally {
+        btn.disabled = false;
+        loadingCounter = 0;
+        document.getElementById('loadingOverlay').classList.remove('is-active');
+      }
     }
-
-    document.getElementById('filterDate').value = selectedDate;
-    closeReserveModal();
-
-    // 로딩 문구를 '새로고침 중'으로 전환
-    document.getElementById('loadingText').textContent = '예약 현황을 새로고침 중...';
-    await refreshAll('예약 현황을 새로고침 중...');
-
-    hideLoading(); // 완료 alert 전에 로딩 닫기
-    alert('예약이 완료되었습니다.');
-  } finally {
-    btn.disabled = false;
-    // 예외 발생 등으로 아직 열려 있을 경우 안전하게 닫기
-    loadingCounter = 0;
-    document.getElementById('loadingOverlay').classList.remove('is-active');
-  }
-}
-
 
     async function cancelRes(resId) {
       if (!confirm('이 예약을 취소할까요?')) return;
@@ -609,7 +603,26 @@
       await refreshAll('예약 현황을 갱신하는 중입니다...');
     }
 
-    /* 카메라 전용 QR 인증 */
+    /* GPS 위치 정보 조회 */
+    function getCurrentPositionPromise() {
+      return new Promise((resolve, reject) => {
+        if (!navigator.geolocation) {
+          reject(new Error('이 브라우저는 위치 정보를 지원하지 않습니다.'));
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          (pos) => resolve({
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+            accuracy: pos.coords.accuracy
+          }),
+          () => reject(new Error('위치 권한이 거부되었거나 GPS 신호를 잡지 못했습니다.')),
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+        );
+      });
+    }
+
+    /* 카메라 전용 QR + GPS 위치 인증 */
     async function openQrCameraModal() {
       isVerifyingQr = false;
       document.getElementById('qrScanStatus').textContent = '카메라를 켜는 중입니다...';
@@ -623,15 +636,32 @@
           async (decodedText) => {
             if (isVerifyingQr) return;
             isVerifyingQr = true;
-            document.getElementById('qrScanStatus').textContent = 'QR 확인 중...';
-            const res = await callApi({ action: 'verifyRoomQr', qrPayload: decodedText }, '입실 QR을 인증하는 중입니다...');
+            document.getElementById('qrScanStatus').textContent = '위치 정보 확인 중...';
+
+            let coords;
+            try {
+              coords = await getCurrentPositionPromise();
+            } catch (locErr) {
+              await closeQrCameraModal();
+              alert(locErr.message);
+              return;
+            }
+
+            const res = await callApi({
+              action: 'verifyRoomQr',
+              qrPayload: decodedText,
+              lat: coords.lat,
+              lng: coords.lng,
+              accuracy: coords.accuracy
+            }, '위치 및 입실 QR을 인증하는 중...');
+
             await closeQrCameraModal();
             alert((res && (res.message || res.error)) || '인증 처리 실패');
-            await refreshAll();
+            await refreshAll('예약 현황을 새로고침 중...');
           },
           () => {}
         );
-        document.getElementById('qrScanStatus').textContent = '강의실 QR 코드를 카메라에 비춰주세요.';
+        document.getElementById('qrScanStatus').textContent = '강의실 QR 코드를 카메라에 비춰주세요. (위치 권한 필요)';
       } catch (err) {
         document.getElementById('qrScanStatus').textContent = '카메라 권한이 필요하거나 HTTPS 환경에서만 동작합니다.';
       }
