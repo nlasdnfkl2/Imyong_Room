@@ -144,7 +144,7 @@
         <button type="button" class="btn" id="navCalBtn" onclick="switchView('calendar')">캘린더</button>
         <button type="button" class="btn" id="navMineBtn" onclick="switchView('mine')">내 예약</button>
         <button type="button" class="btn purple hidden" id="navAdminBtn" onclick="switchView('admin')">관리자 모드</button>
-        <button type="button" class="btn cyan" onclick="openVerifyModal()">학번 입실 인증</button>
+        <button type="button" class="btn cyan" onclick="openVerifyModal()">학번+위치 입실 인증</button>
         <button type="button" class="btn green" onclick="refreshAll()">새로고침</button>
         <button type="button" class="btn red" onclick="handleLogout()">로그아웃</button>
       </div>
@@ -197,7 +197,7 @@
     <!-- 4. 내 예약 & 분할 사용 요청 -->
     <section class="panel hidden" id="viewMine">
       <div class="panel-head">
-        <h2>내 예약 목록</h2>
+        <h2>내 예약 및 참여 중인 예약 목록</h2>
         <button type="button" class="btn yellow" onclick="switchView('board')">+ 예약하기</button>
       </div>
       <div class="res-list" id="myReservationsList"></div>
@@ -295,6 +295,15 @@
             <option value="개인연습">개인 연습</option>
           </select>
         </label>
+        <!-- 참여 스터디원 학번 추가 섹션 -->
+        <div style="background:var(--bg-subtle); border:2px solid #111; padding:9px; display:flex; flex-direction:column; gap:6px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:0.78rem; font-weight:900;">참여 스터디원 학번 (본인 외 추가 인원)</span>
+            <button type="button" class="btn cyan" style="padding:3px 8px; font-size:0.72rem;" onclick="addParticipantRow()">+ 스터디원 추가</button>
+          </div>
+          <div id="participantListBox" style="display:flex; flex-direction:column; gap:6px;"></div>
+          <small style="font-size:0.72rem; font-weight:700; color:#555;">등록된 스터디원도 본인 학번 + GPS 위치로 입실 인증할 수 있습니다.</small>
+        </div>
         <label style="font-size:0.78rem; font-weight:900;">메모<input type="text" id="resMemo" placeholder="함께 쓰는 멤버 등"></label>
         <button type="submit" class="btn green" id="resSubmitBtn">예약 확정</button>
       </form>
@@ -318,21 +327,22 @@
     </div>
   </div>
 
-  <!-- 학번 기반 입실 인증 모달 (시작 30분 전 ~ 30분 후) -->
+  <!-- 학번 + 위치 기반 입실 인증 모달 (시작 30분 전 ~ 30분 후) -->
   <div class="modal-backdrop" id="verifyModal">
     <div class="modal-card">
       <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #111; padding-bottom:8px;">
-        <strong>입실 인증 (본인 또는 참여 인원 학번)</strong>
+        <strong>입실 인증 (학번 + 현재 GPS 위치)</strong>
         <button type="button" class="btn red" onclick="closeModal('verifyModal')">닫기</button>
       </div>
       <div style="font-size:0.78rem; font-weight:800; background:var(--yellow); border:2px solid #111; padding:8px;">
         시작 시간 <strong>30분 전 ~ 30분 후</strong> 사이에만 인증 가능합니다.<br>
+        본인 또는 예약 시 추가된 <strong>참여 스터디원의 학번 + 위치 권한</strong>이 필요합니다.<br>
         인증 실패 시 <strong>경고 1회</strong>가 누적됩니다.
       </div>
       <form onsubmit="handleStudentIdVerify(event)" style="display:flex; flex-direction:column; gap:9px;">
         <label style="font-size:0.78rem; font-weight:900;">인증할 예약 선택<select id="verifyResId" required></select></label>
         <label style="font-size:0.78rem; font-weight:900;">본인 또는 참여 인원 학번<input type="text" id="verifyStudentId" placeholder="예: 202312345" required></label>
-        <button type="submit" class="btn cyan">학번으로 입실 인증</button>
+        <button type="submit" class="btn cyan">학번 + 위치로 입실 인증</button>
       </form>
     </div>
   </div>
@@ -379,12 +389,64 @@
 
     const TIME_SLOTS = [];
     for (let m = 9 * 60; m < 22 * 60; m += 30) {
-      TIME_SLOTS.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m \% 60).padStart(2, '0')}`); } const END_SLOTS = [...TIME_SLOTS.slice(1), '22:00'];  let session = null; let rooms = []; let blocks = []; let reservations = []; let splitRequests = []; let adminUsers = []; let calYear = new Date().getFullYear(); let calMonth = new Date().getMonth(); let loadingCounter = 0;  function openModal(id) { document.getElementById(id).classList.add('is-open'); } function closeModal(id) { document.getElementById(id).classList.remove('is-open'); } function showLoading(msg = '서버와 통신 중입니다...') { loadingCounter += 1; document.getElementById('loadingText').textContent = msg; document.getElementById('loadingOverlay').classList.add('is-active'); } function hideLoading() { loadingCounter = Math.max(0, loadingCounter - 1); if (loadingCounter === 0) document.getElementById('loadingOverlay').classList.remove('is-active'); } function toMin(hhmm) { const [h, m] = String(hhmm).split(':').map(Number); return (h \vert{}\vert{} 0) * 60 + (m \vert{}\vert{} 0); } function todayIso() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      TIME_SLOTS.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
+    }
+    const END_SLOTS = [...TIME_SLOTS.slice(1), '22:00'];
+
+    let session = null;
+    let rooms = [];
+    let blocks = [];
+    let reservations = [];
+    let splitRequests = [];
+    let adminUsers = [];
+    let calYear = new Date().getFullYear();
+    let calMonth = new Date().getMonth();
+    let loadingCounter = 0;
+
+    function openModal(id) { document.getElementById(id).classList.add('is-open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('is-open'); }
+    function showLoading(msg = '서버와 통신 중입니다...') {
+      loadingCounter += 1;
+      document.getElementById('loadingText').textContent = msg;
+      document.getElementById('loadingOverlay').classList.add('is-active');
+    }
+    function hideLoading() {
+      loadingCounter = Math.max(0, loadingCounter - 1);
+      if (loadingCounter === 0) document.getElementById('loadingOverlay').classList.remove('is-active');
+    }
+    function toMin(hhmm) { const [h, m] = String(hhmm).split(':').map(Number); return (h || 0) * 60 + (m || 0); }
+    function todayIso() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
     function addDaysIso(iso, days) {
       const [y, m, d] = iso.split('-').map(Number);
       const dt = new Date(y, m - 1, d + days);
-      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`; } function nowMinutes() { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); } function isAdmin() { return session && session.user && session.user.role === 'admin'; }  /* index.html 점검 모드 체크 */ async function enforceMaintenanceFromIndex() { const params = new URLSearchParams(window.location.search); if (params.get('bypass') === '1') return false; try { const res = await fetch(`index.html?t=${Date.now()}`, { cache: 'no-store' });
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    }
+    function nowMinutes() { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
+    function isAdmin() { return session && session.user && session.user.role === 'admin'; }
+
+    function parseParticipantIds(res) {
+      return String(res.participantStudentIds || '')
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean);
+    }
+
+    function isMyOrParticipantRes(res) {
+      if (!session || !session.user) return false;
+      if (String(res.userId) === String(session.user.userId)) return true;
+      const mySid = String(session.user.studentId || '').trim();
+      return !!(mySid && parseParticipantIds(res).includes(mySid));
+    }
+
+    /* index.html 점검 모드 체크 */
+    async function enforceMaintenanceFromIndex() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('bypass') === '1') return false;
+      try {
+        const res = await fetch(`index.html?t=${Date.now()}`, { cache: 'no-store' });
         if (!res.ok) return false;
         const html = await res.text();
         if (/const\s+MAINTENANCE_MODE\s*=\s*true\s*;/.test(html)) {
@@ -490,7 +552,8 @@
               <div><strong style="font-size:1.1rem;">${r.roomName}</strong><div style="font-size:0.74rem; font-weight:800; color:#444;">${r.location} · 정원 ${r.capacity}명</div></div>
               ${badge}
             </div>
-            <div style="display:flex; flex-direction:column; gap:6px; flex:1;">${listHtml}</div>${!blk ? `<button type="button" class="btn yellow" onclick="goReserveForRoom('${r.roomId}')">${r.roomName} 예약하기</button>` : ''}
+            <div style="display:flex; flex-direction:column; gap:6px; flex:1;">${listHtml}</div>
+            ${!blk ? `<button type="button" class="btn yellow" onclick="goReserveForRoom('${r.roomId}')">${r.roomName} 예약하기</button>` : ''}
           </div>`;
       }).join('');
     }
@@ -529,11 +592,16 @@
           const blk = findBlockReason(r.roomId, date);
           if (blk) return `<td><div class="slot-btn is-blocked" title="${blk}">사용 불가</div></td>`;
           const hit = reservations.find(x => x.date === date && String(x.roomId) === String(r.roomId) && x.startTime < endStr && x.endTime > startStr);
-          if (!hit) return `<td><button type="button" class="slot-btn is-empty" onclick="openReserveModal('${r.roomId}','${date}','${startStr}','${endStr}')">예약 가능</button></td>`; const isCont = contSet.has(hit.resId); const isMine = String(hit.userId) === String(session.user.userId); const label = `${hit.userName}(${hit.memberCount}명) · ${hit.purpose}${isCont ? '<span class="cont-badge">연속</span>' : ''}${hit.splitUsers ? '<span class="split-badge">분할</span>' : ''}`;
+          if (!hit) return `<td><button type="button" class="slot-btn is-empty" onclick="openReserveModal('${r.roomId}','${date}','${startStr}','${endStr}')">예약 가능</button></td>`;
+          const isCont = contSet.has(hit.resId);
+          const isMine = String(hit.userId) === String(session.user.userId);
+          const label = `${hit.userName}(${hit.memberCount}명) · ${hit.purpose}${isCont ? '<span class="cont-badge">연속</span>' : ''}${hit.splitUsers ? '<span class="split-badge">분할</span>' : ''}`;
           if (isMine || isAdmin()) {
             return `<td><button type="button" class="slot-btn is-mine ${isCont ? 'is-continuous' : ''}" onclick="cancelRes('${hit.resId}')">${label}</button></td>`;
           }
-          return `<td><button type="button" class="slot-btn is-other ${isCont ? 'is-continuous' : ''}" title="클릭하여 분할 사용 신청" onclick="openSplitModal('${hit.resId}')">${label}</button></td>`; }).join(''); return `<tr><th>${startStr}~${endStr}</th>${cells}</tr>`;
+          return `<td><button type="button" class="slot-btn is-other ${isCont ? 'is-continuous' : ''}" title="클릭하여 분할 사용 신청" onclick="openSplitModal('${hit.resId}')">${label}</button></td>`;
+        }).join('');
+        return `<tr><th>${startStr}~${endStr}</th>${cells}</tr>`;
       }).join('');
     }
 
@@ -552,7 +620,7 @@
       for (let d = 1; d <= lastDate; d++) {
         const iso = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
         const list = reservations.filter(r => r.date === iso);
-        const pills = list.slice(0, 3).map(r => `<span class="cal-pill ${contSet.has(r.resId) ? 'is-cont' : ''}">${r.roomId} ${r.startTime}${r.userName}</span>`).join('');
+        const pills = list.slice(0, 3).map(r => `<span class="cal-pill ${contSet.has(r.resId) ? 'is-cont' : ''}">${r.roomId} ${r.startTime} ${r.userName}</span>`).join('');
         cells.push(`<button type="button" class="cal-day ${iso === selectedDate ? 'is-selected' : ''}" onclick="pickCalendarDate('${iso}')"><strong>${d}</strong>${pills}${list.length > 3 ? `<small>+${list.length - 3}</small>` : ''}</button>`);
       }
       document.getElementById('calDaysGrid').innerHTML = cells.join('');
@@ -561,21 +629,30 @@
 
     function renderMyReservations() {
       const contSet = getContinuousSet(reservations);
-      const mine = reservations.filter(r => String(r.userId) === String(session.user.userId));
+      const mine = reservations.filter(r => isMyOrParticipantRes(r));
       const wrap = document.getElementById('myReservationsList');
       if (!mine.length) { wrap.innerHTML = `<div class="res-card">예약된 내역이 없습니다.</div>`; return; }
-      wrap.innerHTML = mine.map(r => `
+      wrap.innerHTML = mine.map(r => {
+        const isOwner = String(r.userId) === String(session.user.userId);
+        const pIds = parseParticipantIds(r);
+        return `
         <div class="res-card ${contSet.has(r.resId) ? 'is-continuous' : ''}">
           <div>
-            <strong>${r.roomId}호 · ${r.date}${r.startTime}~${r.endTime}</strong>${contSet.has(r.resId) ? '<span class="cont-badge">연속</span>' : ''}
+            <strong>${r.roomId}호 · ${r.date} ${r.startTime}~${r.endTime}</strong>
+            ${contSet.has(r.resId) ? '<span class="cont-badge">연속</span>' : ''}
             ${r.splitUsers ? `<span class="split-badge">분할:${r.splitUsers}</span>` : ''}
-            <div style="font-size:0.8rem; font-weight:800; margin-top:3px;">${r.memberCount}명 · ${r.purpose} ${r.memo ? `(${r.memo})` : ''} · 인증: ${r.checkInStatus === 'checked_in' ? '완료' : '대기'}</div>
+            ${!isOwner ? '<span class="split-badge" style="background:#0284c7;">참여</span>' : ''}
+            <div style="font-size:0.8rem; font-weight:800; margin-top:3px;">
+              예약자: ${r.userName} · ${r.memberCount}명 · ${r.purpose} ${r.memo ? `(${r.memo})` : ''} · 인증: ${r.checkInStatus === 'checked_in' ? '완료' : '대기'}
+              ${pIds.length ? `<br>참여 학번: ${pIds.join(', ')}` : ''}
+            </div>
           </div>
           <div class="row-actions">
-            ${r.checkInStatus !== 'checked_in' ? `<button type="button" class="btn cyan" onclick="openVerifyModal('${r.resId}')">학번 인증</button>` : ''}
-            <button type="button" class="btn red" onclick="cancelRes('${r.resId}')">취소</button>
+            ${r.checkInStatus !== 'checked_in' ? `<button type="button" class="btn cyan" onclick="openVerifyModal('${r.resId}')">학번+위치 인증</button>` : ''}
+            ${(isOwner || isAdmin()) ? `<button type="button" class="btn red" onclick="cancelRes('${r.resId}')">취소</button>` : ''}
           </div>
-        </div>`).join('');
+        </div>`;
+      }).join('');
     }
 
     function renderSplitRequests() {
@@ -599,6 +676,24 @@
       }).join('');
     }
 
+    /* 참여 스터디원 학번 입력 행 관리 */
+    function addParticipantRow(val = '') {
+      const box = document.getElementById('participantListBox');
+      const row = document.createElement('div');
+      row.style.cssText = 'display:grid; grid-template-columns:1fr auto; gap:6px;';
+      row.innerHTML = `
+        <input type="text" class="participant-sid-input" value="${val}" placeholder="참여 스터디원 학번 입력 (예: 202312345)">
+        <button type="button" class="btn red" style="padding:4px 9px;" onclick="this.parentElement.remove()">삭제</button>
+      `;
+      box.appendChild(row);
+    }
+
+    function getParticipantStudentIds() {
+      return Array.from(document.querySelectorAll('.participant-sid-input'))
+        .map(el => el.value.trim())
+        .filter(Boolean);
+    }
+
     function openReserveModal(roomId, date, startTime, endTime) {
       if (roomId) document.getElementById('resRoomId').value = roomId;
       const dateInput = document.getElementById('resDate');
@@ -614,6 +709,7 @@
       if (startTime) document.getElementById('resStartTime').value = startTime;
       syncEndTimeOptions();
       if (endTime) document.getElementById('resEndTime').value = endTime;
+      document.getElementById('participantListBox').innerHTML = '';
       openModal('reserveModal');
     }
 
@@ -625,13 +721,50 @@
 
       // 2일 전 자정부터 신청 가능 검증
       if (!isAdmin() && (selectedDate < today || selectedDate > maxDate)) {
-        return alert(`예약은 사용일 2일 전 자정부터 가능합니다. (${today} ~${maxDate})`);
+        return alert(`예약은 사용일 2일 전 자정부터 가능합니다. (${today} ~ ${maxDate})`);
       }
       // 1인당 하루 1번(시작 시간 기준) 예약 제한
       if (!isAdmin()) {
         const dup = reservations.find(r => String(r.userId) === String(session.user.userId) && r.date === selectedDate);
         if (dup) {
-          return alert(`1인당 하루 1번만 예약할 수 있습니다. (${selectedDate} 기존 예약: ${dup.startTime}~${dup.endTime})`); } }  const btn = document.getElementById('resSubmitBtn'); btn.disabled = true; const res = await callApi({ action: 'createReservation', roomId: String(document.getElementById('resRoomId').value), date: selectedDate, startTime: document.getElementById('resStartTime').value, endTime: document.getElementById('resEndTime').value, memberCount: Number(document.getElementById('resMemberCount').value \vert{}\vert{} 1), purpose: document.getElementById('resPurpose').value, memo: document.getElementById('resMemo').value.trim() }, '예약 요청 중...'); btn.disabled = false; if (!res \vert{}\vert{} !res.ok) return alert((res && res.error) \vert{}\vert{} '예약 등록에 실패했습니다.'); document.getElementById('filterDate').value = selectedDate; closeModal('reserveModal'); await refreshAll('예약 현황을 새로고침 중...'); alert('예약이 완료되었습니다.'); }  async function cancelRes(resId) { if (!confirm('이 예약을 취소할까요?')) return; const res = await callApi({ action: 'cancelReservation', resId }, '예약을 취소하는 중입니다...'); if (!res \vert{}\vert{} !res.ok) return alert((res && res.error) \vert{}\vert{} '취소 실패'); await refreshAll('예약 현황을 갱신하는 중입니다...'); }  /* 분할 사용 신청 */ function openSplitModal(resId) { const target = reservations.find(r => r.resId === resId); if (!target) return; document.getElementById('splitTargetResId').value = resId; document.getElementById('splitTargetInfo').textContent = `${target.roomId}호 · ${target.date}${target.startTime}~${target.endTime} (원 예약자: ${target.userName})`;
+          return alert(`1인당 하루 1번만 예약할 수 있습니다. (${selectedDate} 기존 예약: ${dup.startTime}~${dup.endTime})`);
+        }
+      }
+
+      const btn = document.getElementById('resSubmitBtn');
+      btn.disabled = true;
+      const res = await callApi({
+        action: 'createReservation',
+        roomId: String(document.getElementById('resRoomId').value),
+        date: selectedDate,
+        startTime: document.getElementById('resStartTime').value,
+        endTime: document.getElementById('resEndTime').value,
+        memberCount: Number(document.getElementById('resMemberCount').value || 1),
+        purpose: document.getElementById('resPurpose').value,
+        memo: document.getElementById('resMemo').value.trim(),
+        participantStudentIds: getParticipantStudentIds()
+      }, '예약 요청 중...');
+      btn.disabled = false;
+      if (!res || !res.ok) return alert((res && res.error) || '예약 등록에 실패했습니다.');
+      document.getElementById('filterDate').value = selectedDate;
+      closeModal('reserveModal');
+      await refreshAll('예약 현황을 새로고침 중...');
+      alert('예약이 완료되었습니다.');
+    }
+
+    async function cancelRes(resId) {
+      if (!confirm('이 예약을 취소할까요?')) return;
+      const res = await callApi({ action: 'cancelReservation', resId }, '예약을 취소하는 중입니다...');
+      if (!res || !res.ok) return alert((res && res.error) || '취소 실패');
+      await refreshAll('예약 현황을 갱신하는 중입니다...');
+    }
+
+    /* 분할 사용 신청 */
+    function openSplitModal(resId) {
+      const target = reservations.find(r => r.resId === resId);
+      if (!target) return;
+      document.getElementById('splitTargetResId').value = resId;
+      document.getElementById('splitTargetInfo').textContent = `${target.roomId}호 · ${target.date} ${target.startTime}~${target.endTime} (원 예약자: ${target.userName})`;
       document.getElementById('splitMemo').value = '';
       openModal('splitModal');
     }
@@ -654,12 +787,63 @@
       await refreshAll();
     }
 
-    /* 학번 입실 인증 (시작 30분 전~30분 후, 실패 시 경고 1회 + 본인 팝업 알림) */
+    /* GPS 위치 정보 조회 */
+    function getCurrentPositionPromise() {
+      return new Promise((resolve, reject) => {
+        if (!navigator.geolocation) {
+          reject(new Error('이 브라우저는 위치 정보를 지원하지 않습니다.'));
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          (pos) => resolve({
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+            accuracy: pos.coords.accuracy
+          }),
+          () => reject(new Error('위치 권한이 거부되었거나 GPS 신호를 잡지 못했습니다.')),
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+        );
+      });
+    }
+
+    /* 학번 + 위치 입실 인증 (시작 30분 전~30분 후, 본인 또는 참여 스터디원) */
     function openVerifyModal(resId) {
-      const mine = reservations.filter(r => (String(r.userId) === String(session.user.userId) || isAdmin()) && r.checkInStatus !== 'checked_in');
+      const mine = reservations.filter(r => r.checkInStatus !== 'checked_in' && (isAdmin() || isMyOrParticipantRes(r)));
       const sel = document.getElementById('verifyResId');
       if (!mine.length) return alert('인증 대기 중인 예약이 없습니다.');
-      sel.innerHTML = mine.map(r => `<option value="${r.resId}">${r.roomId}호 · ${r.date} ${r.startTime}~${r.endTime} (${r.userName})</option>`).join(''); if (resId) sel.value = resId; document.getElementById('verifyStudentId').value = ''; openModal('verifyModal'); } async function handleStudentIdVerify(e) { e.preventDefault(); const res = await callApi({ action: 'verifyByStudentId', resId: document.getElementById('verifyResId').value, studentId: document.getElementById('verifyStudentId').value.trim() }, '학번 인증 확인 중...'); if (!res) return alert('인증 응답 오류'); if (res.ok) { closeModal('verifyModal'); alert(res.message \vert{}\vert{} '입실 인증이 완료되었습니다.'); await refreshAll(); } else { const warnMsg = (typeof res.warningCount === 'number') ? `\n[누적 경고: ${res.warningCount}회]` : '';
+      sel.innerHTML = mine.map(r => `<option value="${r.resId}">${r.roomId}호 · ${r.date} ${r.startTime}~${r.endTime} (${r.userName})</option>`).join('');
+      if (resId) sel.value = resId;
+      document.getElementById('verifyStudentId').value = String(session.user.studentId || '').trim();
+      openModal('verifyModal');
+    }
+    async function handleStudentIdVerify(e) {
+      e.preventDefault();
+      let coords;
+      showLoading('현재 위치(GPS)를 확인하는 중...');
+      try {
+        coords = await getCurrentPositionPromise();
+      } catch (locErr) {
+        hideLoading();
+        return alert(locErr.message);
+      } finally {
+        hideLoading();
+      }
+
+      const res = await callApi({
+        action: 'verifyByStudentId',
+        resId: document.getElementById('verifyResId').value,
+        studentId: document.getElementById('verifyStudentId').value.trim(),
+        lat: coords.lat,
+        lng: coords.lng,
+        accuracy: coords.accuracy
+      }, '학번 및 위치 인증 확인 중...');
+      if (!res) return alert('인증 응답 오류');
+      if (res.ok) {
+        closeModal('verifyModal');
+        alert(res.message || '학번 + 위치 입실 인증이 완료되었습니다.');
+        await refreshAll();
+      } else {
+        const warnMsg = (typeof res.warningCount === 'number') ? `\n[누적 경고: ${res.warningCount}회]` : '';
         alert((res.error || '인증에 실패했습니다.') + warnMsg);
       }
     }
@@ -710,7 +894,7 @@
           <td>${u.restricted ? '<strong style="color:#dc2626;">제한됨</strong>' : '정상'}</td>
           <td>
             <div class="row-actions">
-              <button type="button" class="btn" onclick="adminUpdateUserWarn('${u.userId}',${(u.warnings || 0) + 1})">경고+1</button>
+              <button type="button" class="btn" onclick="adminUpdateUserWarn('${u.userId}', ${(u.warnings || 0) + 1})">경고+1</button>
               <button type="button" class="btn" onclick="adminUpdateUserWarn('${u.userId}', 0)">초기화</button>
               <button type="button" class="btn ${u.restricted ? 'green' : 'yellow'}" onclick="adminToggleRestrict('${u.userId}', ${!u.restricted})">${u.restricted ? '제한해제' : '이용제한'}</button>
               <button type="button" class="btn red" onclick="adminDeleteUser('${u.userId}')">삭제</button>
