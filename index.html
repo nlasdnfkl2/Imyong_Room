@@ -31,6 +31,7 @@
     .btn.primary { background: var(--yellow); }
     .btn.green { background: var(--green); }
     .btn.cyan { background: var(--cyan); }
+    .btn.red { background: #fca5a5; }
     .btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .feedback-box { display: none; border: 2px solid #111; padding: 9px 12px; font-size: 0.8rem; font-weight: 800; margin-bottom: 10px; }
     .feedback-box.is-show { display: block; }
@@ -196,6 +197,30 @@
       from { transform: rotate(0deg); }
       to { transform: rotate(360deg); }
     }
+
+    /* 점검 화면 우측 하단 관리자 열쇠 버튼 */
+    .maint-key-btn {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 100003;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2.5px solid #111;
+      box-shadow: 3px 3px 0 #111;
+      font-size: 1.2rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.08s ease;
+    }
+    .maint-key-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 #111;
+    }
   </style>
 </head>
 <body>
@@ -226,6 +251,10 @@
         대신 돌아가는 개구리 이모지는 어때요?
       </button>
     </div>
+
+    <button type="button" class="maint-key-btn" title="관리자 예외 접속" aria-label="관리자 예외 접속" onclick="openAdminBypassModal()">
+      🔑
+    </button>
   </div>
 
   <!-- 기존 index.html 내용 (그대로 보존) -->
@@ -327,6 +356,27 @@
     </div>
   </div>
 
+  <!-- 관리자 점검 예외 접속 모달 -->
+  <div class="modal-backdrop" id="adminBypassModal" style="z-index: 100005;">
+    <div class="modal-card" style="max-width: 360px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #111; padding-bottom:8px;">
+        <strong style="font-size:1.02rem;">🔑 관리자 예외 접속</strong>
+        <button type="button" class="btn red" style="padding:4px 9px; font-size:0.78rem;" onclick="closeAdminBypassModal()">닫기</button>
+      </div>
+      <div style="font-size:0.8rem; font-weight:800; background:var(--bg-subtle); border:2px solid #111; padding:9px 11px;">
+        점검 모드 예외 접속을 위해 <strong>문태양(관리자)</strong> 계정의 비밀번호를 입력해 주세요.
+      </div>
+      <div class="feedback-box" id="adminBypassFeedback"></div>
+      <form onsubmit="handleAdminBypassLogin(event)" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="field">
+          <label for="adminBypassPw">문태양 계정 비밀번호</label>
+          <input type="password" id="adminBypassPw" placeholder="비밀번호 입력" required>
+        </div>
+        <button type="submit" class="btn green" id="adminBypassSubmitBtn">인증하고 접속</button>
+      </form>
+    </div>
+  </div>
+
   <script>
     /* ==============================================================
        [점검 설정] 여기만 수정하면 점검 화면에 바로 반영됩니다.
@@ -339,9 +389,62 @@
 
     const GAS_URL = 'https://script.google.com/macros/s/AKfycbwOW3e1P7ytnEFfPmGA4GMC_EaeOsGD_c0nT_wmQa31kMdFEOtHMJZgf3tHpWlXX-Bh/exec';
     const SESSION_KEY = 'imyong_room_session';
+    const MAINT_BYPASS_KEY = 'imyong_maint_bypass';
     let pendingSession = null;
     let foundQuestionText = '';
     let frogReplacedSpinner = false;
+
+    function openAdminBypassModal() {
+      setMsg('adminBypassFeedback', '');
+      document.getElementById('adminBypassPw').value = '';
+      document.getElementById('adminBypassModal').classList.add('is-open');
+      setTimeout(() => document.getElementById('adminBypassPw').focus(), 50);
+    }
+
+    function closeAdminBypassModal() {
+      document.getElementById('adminBypassModal').classList.remove('is-open');
+    }
+
+    async function handleAdminBypassLogin(e) {
+      e.preventDefault();
+      const pw = document.getElementById('adminBypassPw').value;
+      const btn = document.getElementById('adminBypassSubmitBtn');
+      btn.disabled = true;
+      setMsg('adminBypassFeedback', '관리자 암호 확인 중...', 'ok');
+
+      try {
+        const res = await callApi({
+          action: 'login',
+          userId: '문태양',
+          password: pw
+        });
+
+        if (!res || !res.ok) {
+          return setMsg('adminBypassFeedback', (res && res.error) || '비밀번호가 올바르지 않습니다.', 'error');
+        }
+        if (res.user && res.user.role !== 'admin') {
+          return setMsg('adminBypassFeedback', '관리자 권한이 없는 계정입니다.', 'error');
+        }
+
+        sessionStorage.setItem(MAINT_BYPASS_KEY, '1');
+        closeAdminBypassModal();
+
+        if (res.needsOnboarding) {
+          pendingSession = res;
+          document.getElementById('maintenanceOverlay').classList.add('is-hidden');
+          document.title = '로그인 // 임용 2차 스터디룸 예약';
+          document.getElementById('onboardingModal').classList.add('is-open');
+          return;
+        }
+
+        localStorage.setItem(SESSION_KEY, JSON.stringify({ token: res.token, user: res.user }));
+        window.location.href = 'room.html?bypass=1';
+      } catch (_) {
+        setMsg('adminBypassFeedback', '네트워크 오류가 발생했습니다.', 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    }
 
     /* 1회차 클릭: 로딩 도넛 -> 돌아가는 개구리 / 2회차 이후: 랜덤 위치·크기·속도 개구리 추가 */
     function spawnSpinningFrog() {
@@ -521,7 +624,7 @@
 
     (function checkAuto() {
       const params = new URLSearchParams(window.location.search);
-      const bypass = params.get('bypass') === '1';
+      const bypass = params.get('bypass') === '1' || sessionStorage.getItem(MAINT_BYPASS_KEY) === '1';
 
       if (MAINTENANCE_MODE && !bypass) {
         const reasonBox = document.getElementById('maintReasonBox');
