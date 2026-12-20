@@ -804,7 +804,7 @@
         return `
           <div class="room-status-card ${blk ? 'is-blocked' : ''}">
             <div class="room-card-head">
-              <div><strong style="font-size:1.1rem;">${r.roomName}</strong><div style="font-size:0.74rem; font-weight:800; color:#444;">${r.location} · 정원 ${r.capacity}명</div></div>
+              <div><strong style="font-size:1.1rem;">${r.roomName}</strong><div style="font-size:0.74rem; font-weight:800; color:#444;">${r.location}</div></div>
               ${badge}
             </div>
             <div style="display:flex; flex-direction:column; gap:6px; flex:1;">${listHtml}</div>
@@ -1114,7 +1114,7 @@
         showSystemAlert(res.message || '학번 + 위치 입실 인증이 완료되었습니다.', '인증 완료', false);
         await refreshAll();
       } else {
-        showSystemAlert((res.error || '인증에 실패했습니다.') + warnMsg, '입실 인증 실패');
+        showSystemAlert(res.error || '인증에 실패했습니다.', '입실 인증 실패');
       }
     }
 
