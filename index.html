@@ -51,11 +51,14 @@
       align-items: center;
       justify-content: center;
       padding: 20px;
+      overflow: hidden;
     }
     .maintenance-overlay.is-hidden {
       display: none !important;
     }
     .maintenance-card {
+      position: relative;
+      z-index: 100000;
       width: 100%;
       max-width: 460px;
       background: #fff;
@@ -135,11 +138,53 @@
       from { transform: rotate(0deg); }
       to { transform: rotate(360deg); }
     }
+
+    /* 돌아가는 개구리 버튼 (항상 최상단 노출) */
+    .frog-btn {
+      position: relative;
+      z-index: 100002;
+      width: 100%;
+      background: var(--green);
+      color: #111;
+      border: 2.5px solid #111;
+      box-shadow: 4px 4px 0 #111;
+      padding: 11px 14px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform 0.08s ease;
+    }
+    .frog-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 2px 2px 0 #111;
+    }
+
+    /* 랜덤 개구리 이모지 레이어 (클릭 방해 없음, 버튼보다 아래층) */
+    .frog-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 100001;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .spinning-frog {
+      position: fixed;
+      user-select: none;
+      pointer-events: none;
+      line-height: 1;
+      animation: frogSpin var(--spin-dur, 1.5s) linear infinite var(--spin-dir, normal);
+    }
+    @keyframes frogSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
   </style>
 </head>
 <body>
   <!-- 점검 중 페이지 오버레이 (true일 때 기존 화면을 덮음) -->
   <div class="maintenance-overlay" id="maintenanceOverlay" role="status" aria-live="polite">
+    <div class="frog-layer" id="frogLayer" aria-hidden="true"></div>
     <div class="maintenance-card">
       <span class="maint-badge">SYSTEM MAINTENANCE</span>
       <div class="maint-spinner"></div>
@@ -159,6 +204,10 @@
         대상: 임용 2차 스터디룸 예약 (306 · 307 · 308호)<br>
         점검이 완료되는 대로 정상 이용이 가능합니다.
       </div>
+
+      <button type="button" class="frog-btn" id="spawnFrogBtn" onclick="spawnSpinningFrog()">
+        대신 돌아가는 개구리 이모지는 어때요?
+      </button>
     </div>
   </div>
 
@@ -275,6 +324,47 @@
     const SESSION_KEY = 'imyong_room_session';
     let pendingSession = null;
     let foundQuestionText = '';
+
+    /* 버튼을 가리지 않도록 좌표를 계산해 랜덤 크기·속도의 돌아가는 개구리 생성 */
+    function spawnSpinningFrog() {
+      const layer = document.getElementById('frogLayer');
+      const btn = document.getElementById('spawnFrogBtn');
+      const btnRect = btn ? btn.getBoundingClientRect() : null;
+
+      const size = Math.floor(Math.random() * 62) + 26; // 26px ~ 88px
+      const duration = (Math.random() * 2.8 + 0.4).toFixed(2); // 0.40s ~ 3.20s
+      const direction = Math.random() < 0.5 ? 'normal' : 'reverse';
+
+      const maxX = Math.max(0, window.innerWidth - size);
+      const maxY = Math.max(0, window.innerHeight - size);
+      const pad = 10;
+
+      let x = 0;
+      let y = 0;
+      for (let attempt = 0; attempt < 30; attempt++) {
+        x = Math.random() * maxX;
+        y = Math.random() * maxY;
+        if (!btnRect) break;
+
+        const overlapsBtn =
+          x < btnRect.right + pad &&
+          x + size > btnRect.left - pad &&
+          y < btnRect.bottom + pad &&
+          y + size > btnRect.top - pad;
+
+        if (!overlapsBtn) break;
+      }
+
+      const frog = document.createElement('span');
+      frog.className = 'spinning-frog';
+      frog.textContent = '🐸';
+      frog.style.left = `${x}px`;
+      frog.style.top = `${y}px`;
+      frog.style.fontSize = `${size}px`;
+      frog.style.setProperty('--spin-dur', `${duration}s`);
+      frog.style.setProperty('--spin-dir', direction);
+      layer.appendChild(frog);
+    }
 
     async function callApi(payload) {
       const res = await fetch(GAS_URL, {
