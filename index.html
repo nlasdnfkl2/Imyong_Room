@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>로그인 // 임용 2차 스터디룸 예약</title>
+  <title>점검 중 // 임용 2차 스터디룸 예약</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <style>
     :root {
@@ -40,9 +40,99 @@
     .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(17,17,17,0.55); backdrop-filter: blur(6px); align-items: center; justify-content: center; padding: 14px; z-index: 999; }
     .modal-backdrop.is-open { display: flex; }
     .modal-card { background: #fff; border: 4px solid #111; box-shadow: 10px 10px 0 #111; width: 100%; max-width: 460px; max-height: 92vh; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 11px; }
+
+    /* 점검 중 전체 화면 오버레이 */
+    .maintenance-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      background: #f8f7f2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .maintenance-overlay.is-hidden {
+      display: none !important;
+    }
+    .maintenance-card {
+      width: 100%;
+      max-width: 460px;
+      background: #fff;
+      border: 4px solid #111;
+      box-shadow: 10px 10px 0 #111;
+      padding: 28px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 14px;
+    }
+    .maint-badge {
+      display: inline-block;
+      background: var(--yellow);
+      border: 2.5px solid #111;
+      box-shadow: 3px 3px 0 #111;
+      padding: 4px 12px;
+      font-size: 0.78rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+    }
+    .maint-title {
+      margin: 0;
+      font-size: 1.55rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+    }
+    .maint-desc {
+      margin: 0;
+      font-size: 0.92rem;
+      font-weight: 700;
+      line-height: 1.65;
+      color: #333;
+    }
+    .maint-info-box {
+      width: 100%;
+      background: var(--bg-subtle);
+      border: 2px solid #111;
+      padding: 12px 14px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      line-height: 1.6;
+    }
+    .maint-spinner {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 3px solid #111;
+      background: conic-gradient(#111 0deg 95deg, #fef08a 95deg 360deg);
+      animation: maintSpin 1.1s linear infinite;
+    }
+    @keyframes maintSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
   </style>
 </head>
 <body>
+  <!-- 점검 중 페이지 오버레이 (true일 때 기존 화면을 덮음) -->
+  <div class="maintenance-overlay" id="maintenanceOverlay" role="status" aria-live="polite">
+    <div class="maintenance-card">
+      <span class="maint-badge">SYSTEM MAINTENANCE</span>
+      <div class="maint-spinner"></div>
+      <h2 class="maint-title">시스템 점검 중입니다</h2>
+      <p class="maint-desc">
+        보다 안정적인 스터디룸 예약 및 QR 인증 서비스를 위해<br>
+        현재 시스템 업데이트와 점검을 진행하고 있습니다.
+      </p>
+      <div class="maint-info-box">
+        대상: 임용 2차 스터디룸 예약 (306 · 307 · 308호)<br>
+        점검이 완료되는 대로 정상 이용이 가능합니다.
+      </div>
+    </div>
+  </div>
+
+  <!-- 기존 index.html 내용 (그대로 보존) -->
   <main class="login-page-wrap">
     <div class="login-shell">
       <header class="brand-header">
@@ -142,6 +232,9 @@
   </div>
 
   <script>
+    /* 점검 모드 스위치: true = 점검 페이지 표시 / false = 기존 로그인 페이지 표시 */
+    const MAINTENANCE_MODE = true;
+
     const GAS_URL = 'https://script.google.com/macros/s/AKfycbwOW3e1P7ytnEFfPmGA4GMC_EaeOsGD_c0nT_wmQa31kMdFEOtHMJZgf3tHpWlXX-Bh/exec';
     const SESSION_KEY = 'imyong_room_session';
     let pendingSession = null;
@@ -276,6 +369,16 @@
 
     (function checkAuto() {
       const params = new URLSearchParams(window.location.search);
+      const bypass = params.get('bypass') === '1';
+
+      if (MAINTENANCE_MODE && !bypass) {
+        // 점검 중일 때는 오버레이를 유지하고 자동 이동도 막음
+        return;
+      }
+
+      document.getElementById('maintenanceOverlay').classList.add('is-hidden');
+      document.title = '로그인 // 임용 2차 스터디룸 예약';
+
       if (params.get('logout') === '1' || params.get('expired') === '1') {
         localStorage.removeItem(SESSION_KEY);
         return;
