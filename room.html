@@ -111,9 +111,63 @@
     .modal-backdrop.is-open { display: flex; }
     .modal-card { background: #fff; border: 4px solid #111; box-shadow: 10px 10px 0 #111; width: 100%; max-width: 440px; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
     #qrReaderBox { width: 100%; border: 3px solid #111; background: #111; overflow: hidden; min-height: 240px; }
+
+    /* 전역 로딩 오버레이 (배경 블러 + 회전하는 파이형 아이콘) */
+    .loading-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(255, 255, 255, 0.45);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .loading-overlay.is-active { display: flex; }
+    .loading-card {
+      background: #fff;
+      border: 3px solid #111;
+      box-shadow: 6px 6px 0 #111;
+      padding: 20px 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .pie-spinner {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: 3px solid #111;
+      background: conic-gradient(
+        #111 0deg 95deg,
+        #fef08a 95deg 360deg
+      );
+      animation: pieSpin 0.9s linear infinite;
+    }
+    @keyframes pieSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .loading-text {
+      font-size: 0.9rem;
+      font-weight: 900;
+      color: #111;
+    }
   </style>
 </head>
 <body>
+  <!-- 전역 로딩 화면 (배경 블러 + 파이형 스피너) -->
+  <div class="loading-overlay" id="loadingOverlay" aria-live="polite" aria-busy="true">
+    <div class="loading-card">
+      <div class="pie-spinner"></div>
+      <div class="loading-text" id="loadingText">서버와 통신 중입니다...</div>
+    </div>
+  </div>
+
   <div class="page-wrap">
     <header class="topbar">
       <div>
@@ -247,6 +301,21 @@
     let calMonth = new Date().getMonth();
     let html5QrScanner = null;
     let isVerifyingQr = false;
+    let loadingCounter = 0;
+
+    /* 로딩 오버레이 제어 (중첩 호출 안전) */
+    function showLoading(msg = '서버와 통신 중입니다...') {
+      loadingCounter += 1;
+      document.getElementById('loadingText').textContent = msg;
+      document.getElementById('loadingOverlay').classList.add('is-active');
+    }
+
+    function hideLoading() {
+      loadingCounter = Math.max(0, loadingCounter - 1);
+      if (loadingCounter === 0) {
+        document.getElementById('loadingOverlay').classList.remove('is-active');
+      }
+    }
 
     function toMin(hhmm) {
       const [h, m] = String(hhmm).split(':').map(Number);
@@ -263,18 +332,33 @@
       return d.getHours() * 60 + d.getMinutes();
     }
 
-    async function callApi(payload) {
-      const res = await fetch(GAS_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(Object.assign({ token: session ? session.token : '' }, payload))
-      });
-      const json = await res.json();
-      if (json && json.authError) {
-        localStorage.removeItem(SESSION_KEY);
-        window.location.replace('index.html?expired=1');
+    async function callApi(payload, loadingMessage = '서버와 통신 중입니다...') {
+      showLoading(loadingMessage);
+      try {
+        const res = await fetch(GAS_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(Object.assign({ token: session ? session.token : '' }, payload))
+        });
+        const text = await res.text();
+        let json;
+        try {
+          json = JSON.parse(text);
+        } catch (parseErr) {
+          console.error('JSON 파싱 실패 응답:', text);
+          return { ok: false, error: '서버 응답 형식이 올바르지 않습니다. GAS 배포 버전을 확인해 주세요.' };
+        }
+        if (json && json.authError) {
+          localStorage.removeItem(SESSION_KEY);
+          window.location.replace('index.html?expired=1');
+        }
+        return json;
+      } catch (err) {
+        console.error('통신 오류:', err);
+        return { ok: false, error: '네트워크 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.' };
+      } finally {
+        hideLoading();
       }
-      return json;
     }
 
     function getContinuousSet(list) {
@@ -293,7 +377,7 @@
     }
 
     function findBlockReason(roomId, date) {
-      const hit = blocks.find(b => b.roomId === roomId && date >= b.startDate && date <= b.endDate);
+      const hit = blocks.find(b => String(b.roomId) === String(roomId) && date >= b.startDate && date <= b.endDate);
       return hit ? hit.reason : '';
     }
 
@@ -324,7 +408,7 @@
       wrap.innerHTML = rooms.map(r => {
         const blk = findBlockReason(r.roomId, today);
         const todayList = reservations
-          .filter(x => x.roomId === r.roomId && x.date === today)
+          .filter(x => String(x.roomId) === String(r.roomId) && x.date === today)
           .sort((a, b) => a.startTime.localeCompare(b.startTime));
         const activeNow = todayList.find(x => toMin(x.startTime) <= nowMin && nowMin < toMin(x.endTime));
 
@@ -395,12 +479,12 @@
           const blk = findBlockReason(r.roomId, date);
           if (blk) return `<td><div class="slot-btn is-blocked" title="${blk}">사용 불가</div></td>`;
 
-          const hit = reservations.find(x => x.date === date && x.roomId === r.roomId && x.startTime < endStr && x.endTime > startStr);
+          const hit = reservations.find(x => x.date === date && String(x.roomId) === String(r.roomId) && x.startTime < endStr && x.endTime > startStr);
           if (!hit) {
             return `<td><button type="button" class="slot-btn is-empty" onclick="openReserveModal('${r.roomId}','${date}','${startStr}','${endStr}')">예약 가능</button></td>`;
           }
           const isCont = contSet.has(hit.resId);
-          const isMine = session && session.user && hit.userId === session.user.userId;
+          const isMine = session && session.user && String(hit.userId) === String(session.user.userId);
           const isAdmin = session && session.user && session.user.role === 'admin';
           const label = `${hit.userName}(${hit.memberCount}명) · ${hit.purpose}${isCont ? '<span class="cont-badge">연속</span>' : ''}`;
 
@@ -446,7 +530,7 @@
     function renderMyReservations() {
       const contSet = getContinuousSet(reservations);
       const wrap = document.getElementById('myReservationsList');
-      const mine = reservations.filter(r => r.userId === session.user.userId);
+      const mine = reservations.filter(r => String(r.userId) === String(session.user.userId));
       if (!mine.length) { wrap.innerHTML = `<div class="res-card">예약된 내역이 없습니다.</div>`; return; }
       wrap.innerHTML = mine.map(r => {
         const isCont = contSet.has(r.resId);
@@ -477,27 +561,36 @@
       e.preventDefault();
       const btn = document.getElementById('resSubmitBtn');
       btn.disabled = true;
+
+      const selectedDate = document.getElementById('resDate').value;
       const res = await callApi({
         action: 'createReservation',
-        roomId: document.getElementById('resRoomId').value,
-        date: document.getElementById('resDate').value,
+        roomId: String(document.getElementById('resRoomId').value),
+        date: selectedDate,
         startTime: document.getElementById('resStartTime').value,
         endTime: document.getElementById('resEndTime').value,
         memberCount: Number(document.getElementById('resMemberCount').value || 1),
         purpose: document.getElementById('resPurpose').value,
         memo: document.getElementById('resMemo').value.trim()
-      });
+      }, '예약을 등록하는 중입니다...');
+
       btn.disabled = false;
-      if (!res || !res.ok) return alert((res && res.error) || '예약 실패');
+      if (!res || !res.ok) {
+        alert((res && res.error) || '예약 등록에 실패했습니다.');
+        return;
+      }
+
+      document.getElementById('filterDate').value = selectedDate;
       closeReserveModal();
-      await refreshAll();
+      await refreshAll('예약 현황을 새로고침하는 중입니다...');
+      alert('예약이 완료되었습니다.');
     }
 
     async function cancelRes(resId) {
       if (!confirm('이 예약을 취소할까요?')) return;
-      const res = await callApi({ action: 'cancelReservation', resId });
+      const res = await callApi({ action: 'cancelReservation', resId }, '예약을 취소하는 중입니다...');
       if (!res || !res.ok) return alert((res && res.error) || '취소 실패');
-      await refreshAll();
+      await refreshAll('예약 현황을 갱신하는 중입니다...');
     }
 
     /* 카메라 전용 QR 인증 */
@@ -515,7 +608,7 @@
             if (isVerifyingQr) return;
             isVerifyingQr = true;
             document.getElementById('qrScanStatus').textContent = 'QR 확인 중...';
-            const res = await callApi({ action: 'verifyRoomQr', qrPayload: decodedText });
+            const res = await callApi({ action: 'verifyRoomQr', qrPayload: decodedText }, '입실 QR을 인증하는 중입니다...');
             await closeQrCameraModal();
             alert((res && (res.message || res.error)) || '인증 처리 실패');
             await refreshAll();
@@ -538,26 +631,31 @@
       isVerifyingQr = false;
     }
 
-    async function refreshAll() {
-      const [rRes, bRes, resRes] = await Promise.all([
-        callApi({ action: 'listRooms' }),
-        callApi({ action: 'listRoomBlocks' }),
-        callApi({ action: 'listReservations' })
-      ]);
-      if (rRes && rRes.ok) {
-        rooms = rRes.rooms || [];
-        document.getElementById('resRoomId').innerHTML = rooms.map(r => `<option value="${r.roomId}">${r.roomName}</option>`).join('');
+    async function refreshAll(msg = '예약 정보를 불러오는 중입니다...') {
+      showLoading(msg);
+      try {
+        const [rRes, bRes, resRes] = await Promise.all([
+          callApi({ action: 'listRooms' }, msg),
+          callApi({ action: 'listRoomBlocks' }, msg),
+          callApi({ action: 'listReservations' }, msg)
+        ]);
+        if (rRes && rRes.ok) {
+          rooms = rRes.rooms || [];
+          document.getElementById('resRoomId').innerHTML = rooms.map(r => `<option value="${r.roomId}">${r.roomName}</option>`).join('');
+        }
+        if (bRes && bRes.ok) blocks = bRes.blocks || [];
+        if (resRes && resRes.ok) reservations = resRes.reservations || [];
+        renderHomeDashboard();
+        renderTimetable();
+        renderCalendar();
+        renderMyReservations();
+      } finally {
+        hideLoading();
       }
-      if (bRes && bRes.ok) blocks = bRes.blocks || [];
-      if (resRes && resRes.ok) reservations = resRes.reservations || [];
-      renderHomeDashboard();
-      renderTimetable();
-      renderCalendar();
-      renderMyReservations();
     }
 
     async function handleLogout() {
-      try { await callApi({ action: 'logout' }); } catch (_) {}
+      try { await callApi({ action: 'logout' }, '로그아웃 중입니다...'); } catch (_) {}
       localStorage.removeItem(SESSION_KEY);
       window.location.replace('index.html?logout=1');
     }
@@ -568,7 +666,7 @@
       document.getElementById('sessionInfoText').textContent = `${session.user.name} (${session.user.role === 'admin' ? '관리자' : '스터디원'})`;
       document.getElementById('filterDate').value = todayIso();
       populateStartSlots();
-      await refreshAll();
+      await refreshAll('강의실 현황을 불러오는 중입니다...');
     })();
   </script>
 </body>
