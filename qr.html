@@ -12,12 +12,17 @@
     .card { width:100%; max-width:420px; background:#fff; border:4px solid #111; box-shadow:8px 8px 0 #111; padding:20px; display:flex; flex-direction:column; gap:12px; }
     .title { background:var(--yellow); border:2px solid #111; padding:10px 12px; font-weight:900; font-size:1.1rem; }
     .info { background:#f4f4f0; border:2px solid #111; padding:10px 12px; font-size:0.86rem; font-weight:800; line-height:1.5; white-space:pre-line; }
+    .select-list { display:flex; flex-direction:column; gap:8px; }
+    .pick-btn { width:100%; text-align:left; border:3px solid #111; box-shadow:4px 4px 0 #111; padding:11px 12px; font-weight:900; cursor:pointer; font-family:inherit; background:#fff; }
+    .pick-btn.checkin { background:var(--cyan); }
+    .pick-btn.checkout { background:var(--red); }
     .tabs { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
     .tab-btn { border:2px solid #111; background:#fff; padding:8px; font-weight:900; cursor:pointer; font-family:inherit; }
     .tab-btn.is-active { background:#111; color:var(--yellow); }
     input { width:100%; border:2px solid #111; padding:10px; font-size:0.95rem; font-weight:800; font-family:inherit; }
     .submit-btn { width:100%; border:3px solid #111; box-shadow:4px 4px 0 #111; padding:12px; font-size:0.98rem; font-weight:900; cursor:pointer; font-family:inherit; background:var(--cyan); }
     .submit-btn.checkout { background:var(--red); }
+    .back-btn { width:100%; border:2px solid #111; padding:8px; font-weight:900; background:#f4f4f0; cursor:pointer; font-family:inherit; }
     .msg { font-size:0.86rem; font-weight:800; padding:10px; border:2px solid #111; background:var(--green); display:none; }
     .msg.err { background:#fee2e2; color:#7f1d1d; }
   </style>
@@ -27,6 +32,8 @@
     <div class="title" id="headerTitle">강의실 상태 확인 중...</div>
     <div class="info" id="resInfoBox">잠시만 기다려 주세요.</div>
 
+    <div id="selectBox" class="select-list" style="display:none;"></div>
+
     <div id="actionForm" style="display:none; flex-direction:column; gap:10px;">
       <div class="tabs">
         <button type="button" class="tab-btn is-active" id="tabPw" onclick="setAuthType('password')">예약자 비밀번호</button>
@@ -34,6 +41,7 @@
       </div>
       <input type="password" id="authInput" placeholder="예약자 비밀번호 입력" required>
       <button type="button" class="submit-btn" id="actionBtn" onclick="submitAction()">위치 인증하기</button>
+      <button type="button" class="back-btn" id="backToListBtn" style="display:none;" onclick="loadStatus()">← 다른 예약 선택하기</button>
     </div>
 
     <div class="msg" id="resultMsg"></div>
@@ -41,13 +49,41 @@
 
   <script>
     const GAS_URL = 'https://script.google.com/macros/s/AKfycbwOW3e1P7ytnEFfPmGA4GMC_EaeOsGD_c0nT_wmQa31kMdFEOtHMJZgf3tHpWlXX-Bh/exec';
+    const DEVICE_KEY = 'imyong_device_token_v1';
     const params = new URLSearchParams(window.location.search);
-    // 기존 QR URL 파라미터 호환 (?room=306 또는 ?checkin=306)
     const roomId = (params.get('room') || params.get('checkin') || '').replace(/^ROOM_/i, '').trim();
 
     let currentMode = 'empty';
     let currentRes = null;
     let authType = 'password';
+    let allCandidates = [];
+
+    function getOrCreateDeviceToken() {
+      let t = '';
+      try { t = localStorage.getItem(DEVICE_KEY) || ''; } catch (_) {}
+      if (!t) {
+        t = 'dev_' + Math.random().toString(36).slice(2) + '_' + Date.now().toString(36);
+        try { localStorage.setItem(DEVICE_KEY, t); } catch (_) {}
+      }
+      return t;
+    }
+
+    async function collectDeviceFingerprint() {
+      const info = {
+        token: getOrCreateDeviceToken(),
+        ua: navigator.userAgent || '',
+        platform: navigator.platform || '',
+        lang: navigator.language || '',
+        tz: Intl.DateTimeFormat().resolvedOptions().timeZone || '',
+        screen: `${screen.width}x${screen.height}x${screen.colorDepth}`,
+        cores: navigator.hardwareConcurrency || 0,
+        mem: navigator.deviceMemory || 0
+      };
+      const raw = JSON.stringify(info);
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
+      const hash = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      return { deviceHash: hash, deviceInfo: info };
+    }
 
     function setAuthType(type) {
       authType = type;
@@ -86,7 +122,33 @@
       return res.json();
     }
 
+    function renderActionForm(resObj, showBack) {
+      currentMode = resObj.mode;
+      currentRes = resObj;
+      document.getElementById('selectBox').style.display = 'none';
+      const form = document.getElementById('actionForm');
+      const btn = document.getElementById('actionBtn');
+      document.getElementById('backToListBtn').style.display = showBack ? 'block' : 'none';
+
+      if (currentMode === 'checkin') {
+        document.getElementById('headerTitle').textContent = `${roomId}호 입실 인증`;
+        document.getElementById('resInfoBox').textContent =
+          `예약자: ${resObj.userName} (${resObj.memberCount}명)\n시간: ${resObj.date} ${resObj.startTime}~${resObj.endTime}\n비밀번호 또는 스터디원 학번 입력 후 위치 인증을 진행하세요.`;
+        btn.textContent = '위치 인증하고 입실하기';
+        btn.className = 'submit-btn';
+        form.style.display = 'flex';
+      } else if (currentMode === 'checkout') {
+        document.getElementById('headerTitle').textContent = `${roomId}호 이용 종료`;
+        document.getElementById('resInfoBox').textContent =
+          `예약자: ${resObj.userName} (${resObj.memberCount}명)\n시간: ${resObj.startTime}~${resObj.endTime}\n종료 시 30분 단위로 남은 시간이 예약 가능하게 비워집니다.`;
+        btn.textContent = '이용 종료하기';
+        btn.className = 'submit-btn checkout';
+        form.style.display = 'flex';
+      }
+    }
+
     async function loadStatus() {
+      document.getElementById('resultMsg').style.display = 'none';
       if (!roomId) {
         document.getElementById('headerTitle').textContent = '잘못된 접근';
         document.getElementById('resInfoBox').textContent = '강의실 QR 코드를 다시 스캔해 주세요.';
@@ -99,30 +161,38 @@
         return;
       }
 
-      currentMode = data.mode;
-      currentRes = data.reservation || null;
-      const form = document.getElementById('actionForm');
-      const btn = document.getElementById('actionBtn');
-
-      if (currentMode === 'checkin') {
-        document.getElementById('headerTitle').textContent = `${roomId}호 입실 인증`;
-        document.getElementById('resInfoBox').textContent =
-          `예약자: ${currentRes.userName} · ${currentRes.date} ${currentRes.startTime}~${currentRes.endTime}\n비밀번호 또는 스터디원 학번 입력 후 위치 인증을 진행하세요.`;
-        btn.textContent = '위치 인증하고 입실하기';
-        btn.className = 'submit-btn';
-        form.style.display = 'flex';
-      } else if (currentMode === 'checkout') {
-        document.getElementById('headerTitle').textContent = `${roomId}호 이용 종료`;
-        document.getElementById('resInfoBox').textContent =
-          `현재 이용 중: ${currentRes.userName} (${currentRes.startTime}~${currentRes.endTime})\n종료 시 30분 단위로 남은 시간이 예약 가능하게 비워집니다. (위치 인증 불필요)`;
-        btn.textContent = '이용 종료하기';
-        btn.className = 'submit-btn checkout';
-        form.style.display = 'flex';
-      } else {
-        document.getElementById('headerTitle').textContent = `${roomId}호 대기 중`;
-        document.getElementById('resInfoBox').textContent = `현재 시각(${data.nowTime}) 기준 인증 가능한 예약이 없습니다.`;
-        form.style.display = 'none';
+      allCandidates = data.candidates || [];
+      if (data.mode === 'select') {
+        document.getElementById('headerTitle').textContent = `${roomId}호 예약 선택`;
+        document.getElementById('resInfoBox').textContent = `연속 예약이 겹치는 시간대(${data.nowTime})입니다.\n진행할 예약을 선택해 주세요.`;
+        document.getElementById('actionForm').style.display = 'none';
+        const box = document.getElementById('selectBox');
+        box.style.display = 'flex';
+        box.innerHTML = allCandidates.map((c, idx) => `
+          <button type="button" class="pick-btn ${c.mode}" onclick="renderActionForm(allCandidates[${idx}], true)">
+            [${c.mode === 'checkin' ? '입실 인증' : '이용 종료'}] ${c.userName} (${c.memberCount}명) · ${c.startTime}~${c.endTime}
+          </button>
+        `).join('');
+        return;
       }
+
+      if (data.mode === 'checkin' || data.mode === 'checkout') {
+        renderActionForm(data.reservation, false);
+        return;
+      }
+
+      // 빈 시간대: 현재 30분 단위로 예약 가능하면 room.html로 역 리다이렉트
+      if (data.canQuickReserve) {
+        document.getElementById('headerTitle').textContent = `${roomId}호 예약 페이지로 이동 중...`;
+        document.getElementById('resInfoBox').textContent = `현재 바로 예약 가능한 시간대입니다. (${data.quickStartTime}~)`;
+        const url = `room.html?quick=1&room=${encodeURIComponent(roomId)}&date=${encodeURIComponent(data.quickDate)}&start=${encodeURIComponent(data.quickStartTime)}`;
+        window.location.replace(url);
+        return;
+      }
+
+      document.getElementById('headerTitle').textContent = `${roomId}호 대기 중`;
+      document.getElementById('resInfoBox').textContent = `현재 시각(${data.nowTime}) 기준 인증 또는 즉시 예약 가능한 상태가 아닙니다.`;
+      document.getElementById('actionForm').style.display = 'none';
     }
 
     async function submitAction() {
@@ -132,6 +202,7 @@
       btn.disabled = true;
 
       try {
+        const dev = await collectDeviceFingerprint();
         if (currentMode === 'checkin') {
           showMsg('GPS 위치 확인 중 (1/2)...');
           const sample1 = await getOneGps();
@@ -142,7 +213,8 @@
           const res = await callApi({
             action: 'qrCheckIn',
             roomId, resId: currentRes.resId,
-            authType, authValue: val, sample1, sample2
+            authType, authValue: val, sample1, sample2,
+            deviceHash: dev.deviceHash, deviceInfo: dev.deviceInfo
           });
           if (res.ok) {
             showMsg(res.message);
@@ -154,7 +226,8 @@
           const res = await callApi({
             action: 'qrCheckOut',
             roomId, resId: currentRes.resId,
-            authType, authValue: val
+            authType, authValue: val,
+            deviceHash: dev.deviceHash, deviceInfo: dev.deviceInfo
           });
           if (res.ok) {
             showMsg(res.message);
