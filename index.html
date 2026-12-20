@@ -5,225 +5,138 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>로그인 // 임용 2차 스터디룸 예약</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="common.css">
   <style>
     :root {
-      --black: #111;
-      --bg-subtle: #f4f4f0;
-      --yellow: #fef08a;
-      --cyan: #67e8f9;
-      --green: #86efac;
-      --pink: #fbcfe8;
-      --orange: #fdba74;
-      --border: 2px solid #111;
-      --border-thick: 3px solid #111;
-      --shadow-sm: 3px 3px 0 #111;
-      --shadow-md: 5px 5px 0 #111;
-      --shadow-lg: 8px 8px 0 #111;
+      --black: #111; --bg-subtle: #f4f4f0; --yellow: #fef08a; --cyan: #67e8f9; --green: #86efac;
+      --border-thick: 3px solid #111; --shadow-md: 5px 5px 0 #111; --shadow-lg: 8px 8px 0 #111;
     }
     *, *::before, *::after { box-sizing: border-box; }
     body { margin: 0; font-family: 'Pretendard Variable', Pretendard, sans-serif; background: #f8f7f2; color: var(--black); }
-
-    .login-page-wrap {
-      min-height: 100vh; padding: 20px; display: flex; align-items: center; justify-content: center;
-    }
+    .login-page-wrap { min-height: 100vh; padding: 20px; display: flex; align-items: center; justify-content: center; }
     .login-shell { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 14px; }
-
-    .brand-header {
-      background: #fff; border: var(--border-thick); box-shadow: var(--shadow-md);
-      padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
-    }
-    .brand-pill {
-      display: inline-flex; align-items: center; gap: 6px;
-      background: var(--green); border: 2px solid var(--black); padding: 2px 9px; font-size: 0.74rem; font-weight: 900;
-    }
-    .brand-title { font-size: 1.18rem; font-weight: 900; letter-spacing: -0.02em; margin: 6px 0 0; }
-
-    .login-card {
-      background: #fff; border: var(--border-thick); box-shadow: var(--shadow-lg);
-      padding: 20px; display: flex; flex-direction: column; gap: 14px;
-    }
-    .auth-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-    .tab-btn {
-      background: #fff; color: var(--black); border: 2px solid var(--black); box-shadow: 2px 2px 0 var(--black);
-      padding: 8px 6px; font-family: inherit; font-size: 0.8rem; font-weight: 900; cursor: pointer;
-    }
+    .brand-header, .login-card { background: #fff; border: var(--border-thick); box-shadow: var(--shadow-lg); padding: 18px 20px; }
+    .brand-pill { display: inline-block; background: var(--green); border: 2px solid #111; padding: 2px 9px; font-size: 0.74rem; font-weight: 900; }
+    .brand-title { font-size: 1.18rem; font-weight: 900; margin: 6px 0 0; }
+    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+    .tab-btn { background: #fff; border: 2px solid #111; box-shadow: 2px 2px 0 #111; padding: 9px; font-family: inherit; font-weight: 900; cursor: pointer; }
     .tab-btn.is-active { background: var(--yellow); }
-
-    .member-quick-box {
-      background: var(--bg-subtle); border: 2px solid var(--black); padding: 10px 12px;
-      display: flex; flex-direction: column; gap: 7px;
-    }
-    .member-quick-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-    .member-chip-btn {
-      background: #fff; color: var(--black); border: 2px solid var(--black); box-shadow: 2px 2px 0 var(--black);
-      padding: 7px 6px; font-family: inherit; font-size: 0.8rem; font-weight: 900; cursor: pointer;
-    }
-    .member-chip-btn:hover { background: var(--yellow); transform: translate(-1px, -1px); }
+    .member-quick-box { background: var(--bg-subtle); border: 2px solid #111; padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; }
+    .member-quick-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .member-chip-btn { background: #fff; border: 2px solid #111; box-shadow: 2px 2px 0 #111; padding: 7px 4px; font-family: inherit; font-size: 0.8rem; font-weight: 900; cursor: pointer; }
     .member-chip-btn.is-selected { background: var(--cyan); }
-
-    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
     .field label { font-size: 0.8rem; font-weight: 900; }
-    .field input {
-      width: 100%; border: 2px solid var(--black); box-shadow: 2px 2px 0 var(--black);
-      padding: 9px 11px; font-family: inherit; font-size: 0.9rem; font-weight: 700; background: #fff;
-    }
-    .field input:focus { outline: none; background: #fffbe0; }
-
-    .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      background: #fff; color: var(--black); border: 2px solid var(--black); box-shadow: 3px 3px 0 var(--black);
-      padding: 10px 14px; font-family: inherit; font-size: 0.9rem; font-weight: 900; cursor: pointer;
-    }
+    .field input, .field select { width: 100%; border: 2px solid #111; box-shadow: 2px 2px 0 #111; padding: 9px 10px; font-family: inherit; font-size: 0.9rem; font-weight: 700; background: #fff; }
+    .btn { background: #fff; border: 2px solid #111; box-shadow: 3px 3px 0 #111; padding: 10px 14px; font-family: inherit; font-size: 0.9rem; font-weight: 900; cursor: pointer; }
     .btn.primary { background: var(--yellow); }
     .btn.green { background: var(--green); }
     .btn.cyan { background: var(--cyan); }
     .btn:disabled { opacity: 0.6; cursor: not-allowed; }
-
-    .feedback-box {
-      display: none; border: 2px solid var(--black); padding: 9px 12px; font-size: 0.8rem; font-weight: 800; line-height: 1.4;
-    }
+    .feedback-box { display: none; border: 2px solid #111; padding: 9px 12px; font-size: 0.8rem; font-weight: 800; margin-bottom: 10px; }
     .feedback-box.is-show { display: block; }
     .feedback-box.is-error { background: #fff0f3; color: #7a0019; }
     .feedback-box.is-ok { background: #e8fbe4; color: #114718; }
-
-    .mini-footer { text-align: center; font-size: 0.76rem; font-weight: 800; color: #444; }
     .hidden { display: none !important; }
-
-    .modal-backdrop {
-      display: none; position: fixed; inset: 0; background: rgba(17, 17, 17, 0.55);
-      backdrop-filter: blur(6px); align-items: center; justify-content: center; padding: 14px; z-index: 999;
-    }
+    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(17,17,17,0.55); backdrop-filter: blur(6px); align-items: center; justify-content: center; padding: 14px; z-index: 999; }
     .modal-backdrop.is-open { display: flex; }
-    .modal-card {
-      background: #fff; border: 4px solid #111; box-shadow: 10px 10px 0 #111;
-      width: 100%; max-width: 440px; padding: 20px; display: flex; flex-direction: column; gap: 12px;
-    }
+    .modal-card { background: #fff; border: 4px solid #111; box-shadow: 10px 10px 0 #111; width: 100%; max-width: 460px; max-height: 92vh; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 11px; }
   </style>
 </head>
 <body>
   <main class="login-page-wrap">
     <div class="login-shell">
       <header class="brand-header">
-        <div>
-          <span class="brand-pill">Imyong_Room · 면접/수업시연</span>
-          <h1 class="brand-title">임용 2차 스터디룸 예약</h1>
-        </div>
-        <span style="font-size:0.74rem; font-weight:800; color:#444;">학과 공용 시스템</span>
+        <span class="brand-pill">Imyong_Room · 306 · 307 · 308호</span>
+        <h1 class="brand-title">임용 2차 면접/수업시연 예약</h1>
       </header>
 
       <section class="login-card">
         <div class="auth-tabs">
           <button type="button" class="tab-btn is-active" id="tabLoginBtn" onclick="switchAuthTab('login')">로그인</button>
-          <button type="button" class="tab-btn" id="tabRegisterBtn" onclick="switchAuthTab('register')">회원가입(예비)</button>
-          <button type="button" class="tab-btn" id="tabResetBtn" onclick="switchAuthTab('reset')">비번 찾기</button>
+          <button type="button" class="tab-btn" id="tabResetBtn" onclick="switchAuthTab('reset')">비밀번호 찾기</button>
         </div>
 
         <div class="feedback-box" id="mainFeedback"></div>
 
-        <!-- 1. 로그인 폼 -->
+        <!-- 1. 로그인 -->
         <div id="paneLogin" style="display:flex; flex-direction:column; gap:12px;">
           <div class="member-quick-box">
-            <span style="font-size:0.75rem; font-weight:900;">초기 멤버 빠른 선택 (초기 비번: 1234)</span>
+            <span style="font-size:0.75rem; font-weight:900;">멤버 선택 (초기 비번: 1234)</span>
             <div class="member-quick-grid" id="memberQuickGrid">
-              <button type="button" class="member-chip-btn" data-member="문태양" onclick="selectMemberName('문태양')">문태양</button>
-              <button type="button" class="member-chip-btn" data-member="김은서" onclick="selectMemberName('김은서')">김은서</button>
-              <button type="button" class="member-chip-btn" data-member="김지훈" onclick="selectMemberName('김지훈')">김지훈</button>
-              <button type="button" class="member-chip-btn" data-member="노채은" onclick="selectMemberName('노채은')">노채은</button>
-              <button type="button" class="member-chip-btn" data-member="마승연" onclick="selectMemberName('마승연')">마승연</button>
-              <button type="button" class="member-chip-btn" data-member="양승민" onclick="selectMemberName('양승민')">양승민</button>
-              <button type="button" class="member-chip-btn" data-member="정하은" onclick="selectMemberName('정하은')">정하은</button>
-              <button type="button" class="member-chip-btn" data-member="박시온" onclick="selectMemberName('박시온')">박시온</button>
-              <button type="button" class="member-chip-btn" data-member="채은서" onclick="selectMemberName('채은서')">채은서</button>
+              <button type="button" class="member-chip-btn" data-member="문태양" onclick="selectMember('문태양')">문태양</button>
+              <button type="button" class="member-chip-btn" data-member="김은서" onclick="selectMember('김은서')">김은서</button>
+              <button type="button" class="member-chip-btn" data-member="김지훈" onclick="selectMember('김지훈')">김지훈</button>
+              <button type="button" class="member-chip-btn" data-member="노채은" onclick="selectMember('노채은')">노채은</button>
+              <button type="button" class="member-chip-btn" data-member="마승연" onclick="selectMember('마승연')">마승연</button>
+              <button type="button" class="member-chip-btn" data-member="양승민" onclick="selectMember('양승민')">양승민</button>
+              <button type="button" class="member-chip-btn" data-member="정하은" onclick="selectMember('정하은')">정하은</button>
+              <button type="button" class="member-chip-btn" data-member="박시온" onclick="selectMember('박시온')">박시온</button>
+              <button type="button" class="member-chip-btn" data-member="채은서" onclick="selectMember('채은서')">채은서</button>
             </div>
           </div>
-
           <form onsubmit="handleLogin(event)" style="display:flex; flex-direction:column; gap:10px;">
-            <div class="field">
-              <label for="loginUserId">이름 또는 아이디</label>
-              <input type="text" id="loginUserId" placeholder="예: 문태양" oninput="syncMemberChipActive(this.value)" required>
-            </div>
-            <div class="field">
-              <label for="loginPassword">비밀번호</label>
-              <input type="password" id="loginPassword" placeholder="비밀번호 입력 (초기: 1234)" required>
-            </div>
-            <button type="submit" class="btn primary" id="loginSubmitBtn">로그인하고 예약실 열기</button>
+            <div class="field"><label for="loginUserId">이름 또는 아이디</label><input type="text" id="loginUserId" required></div>
+            <div class="field"><label for="loginPassword">비밀번호</label><input type="password" id="loginPassword" required></div>
+            <button type="submit" class="btn primary" id="loginSubmitBtn">로그인하고 입장</button>
           </form>
         </div>
 
-        <!-- 2. 예비 회원가입 폼 -->
-        <form id="paneRegister" class="hidden" onsubmit="handleRegister(event)" style="display:flex; flex-direction:column; gap:10px;">
-          <div class="field">
-            <label for="regUserId">아이디 (학번 또는 영문/이름)</label>
-            <input type="text" id="regUserId" minlength="2" placeholder="예: 20231234" required>
+        <!-- 2. 비밀번호 찾기 (초기 설정 완료자만 가능, 1가지 선택) -->
+        <div id="paneReset" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
+          <div style="font-size:0.78rem; font-weight:800; background:#f4f4f0; border:2px solid #111; padding:8px 10px;">
+            초기 설정(비밀번호 변경·생일·학번·커스텀 질문 등록)을 마친 계정만 이용할 수 있습니다.
           </div>
           <div class="field">
-            <label for="regName">이름</label>
-            <input type="text" id="regName" placeholder="실명 입력" required>
+            <label for="resetUserId">이름 또는 아이디</label>
+            <div style="display:grid; grid-template-columns:1fr auto; gap:6px;">
+              <input type="text" id="resetUserId" placeholder="예: 문태양">
+              <button type="button" class="btn cyan" onclick="lookupSecurityQuestion()">계정 조회</button>
+            </div>
           </div>
-          <div class="field">
-            <label for="regBirthDate">생년월일</label>
-            <input type="date" id="regBirthDate" required>
-          </div>
-          <div class="field">
-            <label for="regPassword">비밀번호 (4자 이상 · 1234 불가)</label>
-            <input type="password" id="regPassword" minlength="4" placeholder="새 비밀번호" required>
-          </div>
-          <button type="submit" class="btn green" id="regSubmitBtn">가입하고 바로 입장</button>
-        </form>
 
-        <!-- 3. 비밀번호 찾기/재설정 폼 -->
-        <form id="paneReset" class="hidden" onsubmit="handleResetPassword(event)" style="display:flex; flex-direction:column; gap:10px;">
-          <div class="field">
-            <label for="resetUserId">아이디 (또는 이름)</label>
-            <input type="text" id="resetUserId" required>
-          </div>
-          <div class="field">
-            <label for="resetName">이름</label>
-            <input type="text" id="resetName" required>
-          </div>
-          <div class="field">
-            <label for="resetBirthDate">생년월일</label>
-            <input type="date" id="resetBirthDate" required>
-          </div>
-          <div class="field">
-            <label for="resetNewPassword">새 비밀번호 (4자 이상 · 1234 불가)</label>
-            <input type="password" id="resetNewPassword" minlength="4" required>
-          </div>
-          <button type="submit" class="btn cyan" id="resetSubmitBtn">비밀번호 재설정</button>
-        </form>
+          <form id="resetStep2Form" class="hidden" onsubmit="handleResetPassword(event)" style="display:flex; flex-direction:column; gap:10px; border-top:2px dashed #111; padding-top:10px;">
+            <div class="field">
+              <label for="resetMethod">확인 방법 1가지 선택</label>
+              <select id="resetMethod" onchange="updateResetMethodUI()">
+                <option value="birth">생년월일로 확인</option>
+                <option value="studentId">학번으로 확인</option>
+                <option value="question">커스텀 질문으로 확인</option>
+              </select>
+            </div>
+            <div class="field" id="resetQuestionLabelBox" style="display:none; background:#fffbe0; border:2px solid #111; padding:8px 10px; font-size:0.82rem; font-weight:900;"></div>
+            <div class="field">
+              <label for="resetAnswer" id="resetAnswerLabel">생년월일</label>
+              <input type="date" id="resetAnswer" required>
+            </div>
+            <div class="field">
+              <label for="resetNewPw">새 비밀번호 (4자 이상 · 1234 불가)</label>
+              <input type="password" id="resetNewPw" minlength="4" required>
+            </div>
+            <button type="submit" class="btn green" id="resetSubmitBtn">비밀번호 재설정</button>
+          </form>
+        </div>
       </section>
-
-      <footer class="mini-footer">
-        임용 2차 면접/수업시연 스터디룸 예약 시스템 · Imyong_Room
-      </footer>
     </div>
   </main>
 
-  <!-- 최초 로그인(초기 비밀번호 1234) 시 생년월일 + 비밀번호 필수 변경 모달 -->
-  <div class="modal-backdrop" id="firstSetupModal">
+  <!-- 최초 접속 온보딩 모달 -->
+  <div class="modal-backdrop" id="onboardingModal">
     <div class="modal-card">
       <div style="border-bottom:2px solid #111; padding-bottom:8px;">
-        <strong style="font-size:1.05rem;">최초 로그인 설정</strong>
+        <strong style="font-size:1.05rem;">최초 접속 필수 설정</strong>
       </div>
-      <div style="background:#fff3cd; border:2px solid #111; padding:9px 11px; font-size:0.8rem; font-weight:800; line-height:1.4;">
-        초기 비밀번호(1234)로 로그인하셨습니다. 비밀번호 찾기용 <strong>생년월일</strong>과 <strong>새 비밀번호</strong>를 설정해 주세요.
+      <div style="background:#fff3cd; border:2px solid #111; padding:9px 11px; font-size:0.8rem; font-weight:800;">
+        비밀번호 변경, 생일, 학번, 커스텀 질문·답변을 모두 등록해야 입장할 수 있습니다.
       </div>
-      <div class="feedback-box" id="setupFeedback"></div>
-      <form onsubmit="handleFirstSetup(event)" style="display:flex; flex-direction:column; gap:10px;">
-        <div class="field">
-          <label for="setupBirthDate">생년월일</label>
-          <input type="date" id="setupBirthDate" required>
-        </div>
-        <div class="field">
-          <label for="setupNewPw">새 비밀번호 (4자 이상 · 1234 불가)</label>
-          <input type="password" id="setupNewPw" minlength="4" required>
-        </div>
-        <div class="field">
-          <label for="setupNewPwConfirm">새 비밀번호 확인</label>
-          <input type="password" id="setupNewPwConfirm" minlength="4" required>
-        </div>
-        <button type="submit" class="btn green" id="setupSubmitBtn">설정 완료하고 입장</button>
+      <div class="feedback-box" id="onbFeedback"></div>
+      <form onsubmit="handleCompleteOnboarding(event)" style="display:flex; flex-direction:column; gap:9px;">
+        <div class="field"><label>새 비밀번호 (4자 이상 · 1234 불가)</label><input type="password" id="onbNewPw" minlength="4" required></div>
+        <div class="field"><label>새 비밀번호 확인</label><input type="password" id="onbNewPwConfirm" minlength="4" required></div>
+        <div class="field"><label>생년월일</label><input type="date" id="onbBirthDate" required></div>
+        <div class="field"><label>학번</label><input type="text" id="onbStudentId" placeholder="예: 202312345" required></div>
+        <div class="field"><label>커스텀 질문 (본인 확인용)</label><input type="text" id="onbQuestion" placeholder="예: 가장 좋아하는 음식은?" required></div>
+        <div class="field"><label>커스텀 질문 답변</label><input type="text" id="onbAnswer" placeholder="비밀번호 찾기 시 사용할 답변" required></div>
+        <button type="submit" class="btn green" id="onbSubmitBtn">등록 완료하고 입장</button>
       </form>
     </div>
   </div>
@@ -232,6 +145,7 @@
     const GAS_URL = 'https://script.google.com/macros/s/AKfycbwOW3e1P7ytnEFfPmGA4GMC_EaeOsGD_c0nT_wmQa31kMdFEOtHMJZgf3tHpWlXX-Bh/exec';
     const SESSION_KEY = 'imyong_room_session';
     let pendingSession = null;
+    let foundQuestionText = '';
 
     async function callApi(payload) {
       const res = await fetch(GAS_URL, {
@@ -242,9 +156,8 @@
       return res.json();
     }
 
-    function setBoxMessage(id, msg, type = 'ok') {
+    function setMsg(id, msg, type = 'ok') {
       const el = document.getElementById(id);
-      if (!el) return;
       if (!msg) { el.className = 'feedback-box'; el.textContent = ''; return; }
       el.className = `feedback-box is-show ${type === 'error' ? 'is-error' : 'is-ok'}`;
       el.textContent = msg;
@@ -252,169 +165,124 @@
 
     function switchAuthTab(tab) {
       document.getElementById('tabLoginBtn').classList.toggle('is-active', tab === 'login');
-      document.getElementById('tabRegisterBtn').classList.toggle('is-active', tab === 'register');
       document.getElementById('tabResetBtn').classList.toggle('is-active', tab === 'reset');
       document.getElementById('paneLogin').classList.toggle('hidden', tab !== 'login');
-      document.getElementById('paneRegister').classList.toggle('hidden', tab !== 'register');
       document.getElementById('paneReset').classList.toggle('hidden', tab !== 'reset');
-      setBoxMessage('mainFeedback', '');
+      setMsg('mainFeedback', '');
     }
 
-    function syncMemberChipActive(val) {
-      const clean = String(val || '').trim();
-      document.querySelectorAll('#memberQuickGrid .member-chip-btn').forEach(btn => {
-        btn.classList.toggle('is-selected', btn.dataset.member === clean);
-      });
-    }
-
-    function selectMemberName(name) {
+    function selectMember(name) {
       document.getElementById('loginUserId').value = name;
-      syncMemberChipActive(name);
-      setBoxMessage('mainFeedback', `${name} 계정이 선택되었습니다. 비밀번호를 입력해 주세요.`, 'ok');
-      setTimeout(() => document.getElementById('loginPassword').focus(), 20);
-    }
-
-    function saveSessionAndGo(data) {
-      localStorage.setItem(SESSION_KEY, JSON.stringify({
-        token: data.token,
-        user: data.user
-      }));
-      window.location.href = 'room.html';
+      document.querySelectorAll('.member-chip-btn').forEach(b => b.classList.toggle('is-selected', b.dataset.member === name));
+      document.getElementById('loginPassword').focus();
     }
 
     async function handleLogin(e) {
       e.preventDefault();
-      const userId = document.getElementById('loginUserId').value.trim();
-      const password = document.getElementById('loginPassword').value;
       const btn = document.getElementById('loginSubmitBtn');
       btn.disabled = true;
-      setBoxMessage('mainFeedback', '계정을 확인하는 중입니다...', 'ok');
+      setMsg('mainFeedback', '로그인 확인 중...', 'ok');
+      const res = await callApi({
+        action: 'login',
+        userId: document.getElementById('loginUserId').value.trim(),
+        password: document.getElementById('loginPassword').value
+      });
+      btn.disabled = false;
+      if (!res || !res.ok) return setMsg('mainFeedback', (res && res.error) || '로그인 실패', 'error');
 
-      try {
-        const res = await callApi({ action: 'login', userId, password });
-        if (!res || !res.ok) {
-          btn.disabled = false;
-          setBoxMessage('mainFeedback', (res && res.error) || '로그인에 실패했습니다.', 'error');
-          return;
-        }
-        if (res.mustChangePassword || res.needsBirthDate) {
-          pendingSession = res;
-          if (res.user && res.user.birthDate) {
-            document.getElementById('setupBirthDate').value = res.user.birthDate;
-          }
-          document.getElementById('firstSetupModal').classList.add('is-open');
-          btn.disabled = false;
-          setBoxMessage('mainFeedback', '');
-          return;
-        }
-        saveSessionAndGo(res);
-      } catch (err) {
-        btn.disabled = false;
-        setBoxMessage('mainFeedback', '서버 연결에 실패했습니다. 배포 상태를 확인해 주세요.', 'error');
-      }
-    }
-
-    async function handleFirstSetup(e) {
-      e.preventDefault();
-      if (!pendingSession) return;
-      const birthDate = document.getElementById('setupBirthDate').value;
-      const newPassword = document.getElementById('setupNewPw').value.trim();
-      const confirmPw = document.getElementById('setupNewPwConfirm').value.trim();
-      if (newPassword !== confirmPw) {
-        setBoxMessage('setupFeedback', '새 비밀번호가 서로 일치하지 않습니다.', 'error');
+      if (res.needsOnboarding) {
+        pendingSession = res;
+        document.getElementById('onboardingModal').classList.add('is-open');
+        setMsg('mainFeedback', '');
         return;
       }
-      const btn = document.getElementById('setupSubmitBtn');
-      btn.disabled = true;
-      setBoxMessage('setupFeedback', '저장 중입니다...', 'ok');
-
-      try {
-        const res = await callApi({
-          action: 'completeFirstSetup',
-          token: pendingSession.token,
-          birthDate,
-          newPassword
-        });
-        if (!res || !res.ok) {
-          btn.disabled = false;
-          setBoxMessage('setupFeedback', (res && res.error) || '설정에 실패했습니다.', 'error');
-          return;
-        }
-        saveSessionAndGo({ token: pendingSession.token, user: res.user });
-      } catch (err) {
-        btn.disabled = false;
-        setBoxMessage('setupFeedback', '서버 통신 오류가 발생했습니다.', 'error');
-      }
+      localStorage.setItem(SESSION_KEY, JSON.stringify({ token: res.token, user: res.user }));
+      window.location.href = 'room.html';
     }
 
-    async function handleRegister(e) {
+    async function handleCompleteOnboarding(e) {
       e.preventDefault();
-      const btn = document.getElementById('regSubmitBtn');
-      btn.disabled = true;
-      setBoxMessage('mainFeedback', '회원가입 처리 중입니다...', 'ok');
-      try {
-        const res = await callApi({
-          action: 'register',
-          userId: document.getElementById('regUserId').value.trim(),
-          name: document.getElementById('regName').value.trim(),
-          birthDate: document.getElementById('regBirthDate').value,
-          password: document.getElementById('regPassword').value.trim()
-        });
-        if (!res || !res.ok) {
-          btn.disabled = false;
-          setBoxMessage('mainFeedback', (res && res.error) || '회원가입에 실패했습니다.', 'error');
-          return;
-        }
-        saveSessionAndGo(res);
-      } catch (err) {
-        btn.disabled = false;
-        setBoxMessage('mainFeedback', '서버 통신 오류가 발생했습니다.', 'error');
+      if (!pendingSession) return;
+      const pw = document.getElementById('onbNewPw').value.trim();
+      if (pw !== document.getElementById('onbNewPwConfirm').value.trim()) {
+        return setMsg('onbFeedback', '새 비밀번호가 일치하지 않습니다.', 'error');
       }
+      const btn = document.getElementById('onbSubmitBtn');
+      btn.disabled = true;
+      const res = await callApi({
+        action: 'completeFirstSetup',
+        token: pendingSession.token,
+        newPassword: pw,
+        birthDate: document.getElementById('onbBirthDate').value,
+        studentId: document.getElementById('onbStudentId').value.trim(),
+        securityQuestion: document.getElementById('onbQuestion').value.trim(),
+        securityAnswer: document.getElementById('onbAnswer').value.trim()
+      });
+      btn.disabled = false;
+      if (!res || !res.ok) return setMsg('onbFeedback', (res && res.error) || '저장 실패', 'error');
+
+      localStorage.setItem(SESSION_KEY, JSON.stringify({ token: pendingSession.token, user: res.user }));
+      window.location.href = 'room.html';
+    }
+
+    async function lookupSecurityQuestion() {
+      const userId = document.getElementById('resetUserId').value.trim();
+      const res = await callApi({ action: 'getSecurityQuestion', userId });
+      if (!res || !res.ok) {
+        document.getElementById('resetStep2Form').classList.add('hidden');
+        return setMsg('mainFeedback', (res && res.error) || '조회 실패', 'error');
+      }
+      foundQuestionText = res.securityQuestion;
+      document.getElementById('resetStep2Form').classList.remove('hidden');
+      updateResetMethodUI();
+      setMsg('mainFeedback', `${res.name} 계정이 확인되었습니다. 아래에서 1가지 방법으로 인증해 주세요.`, 'ok');
+    }
+
+    function updateResetMethodUI() {
+      const m = document.getElementById('resetMethod').value;
+      const qBox = document.getElementById('resetQuestionLabelBox');
+      const ansLabel = document.getElementById('resetAnswerLabel');
+      const ansInput = document.getElementById('resetAnswer');
+      if (m === 'birth') {
+        qBox.style.display = 'none';
+        ansLabel.textContent = '생년월일';
+        ansInput.type = 'date'; ansInput.placeholder = '';
+      } else if (m === 'studentId') {
+        qBox.style.display = 'none';
+        ansLabel.textContent = '학번';
+        ansInput.type = 'text'; ansInput.placeholder = '등록한 학번 입력';
+      } else {
+        qBox.style.display = 'block';
+        qBox.textContent = `Q. ${foundQuestionText}`;
+        ansLabel.textContent = '커스텀 질문 답변';
+        ansInput.type = 'text'; ansInput.placeholder = '답변 입력';
+      }
+      ansInput.value = '';
     }
 
     async function handleResetPassword(e) {
       e.preventDefault();
-      const btn = document.getElementById('resetSubmitBtn');
-      btn.disabled = true;
-      setBoxMessage('mainFeedback', '정보를 확인하는 중입니다...', 'ok');
-      try {
-        const res = await callApi({
-          action: 'resetPasswordByBirth',
-          userId: document.getElementById('resetUserId').value.trim(),
-          name: document.getElementById('resetName').value.trim(),
-          birthDate: document.getElementById('resetBirthDate').value,
-          newPassword: document.getElementById('resetNewPassword').value.trim()
-        });
-        btn.disabled = false;
-        if (!res || !res.ok) {
-          setBoxMessage('mainFeedback', (res && res.error) || '재설정에 실패했습니다.', 'error');
-          return;
-        }
-        setBoxMessage('mainFeedback', '비밀번호가 변경되었습니다. 새 비밀번호로 로그인해 주세요.', 'ok');
-        switchAuthTab('login');
-      } catch (err) {
-        btn.disabled = false;
-        setBoxMessage('mainFeedback', '서버 통신 오류가 발생했습니다.', 'error');
-      }
+      const res = await callApi({
+        action: 'resetPasswordByRecovery',
+        userId: document.getElementById('resetUserId').value.trim(),
+        method: document.getElementById('resetMethod').value,
+        answer: document.getElementById('resetAnswer').value.trim(),
+        newPassword: document.getElementById('resetNewPw').value.trim()
+      });
+      if (!res || !res.ok) return setMsg('mainFeedback', (res && res.error) || '재설정 실패', 'error');
+      setMsg('mainFeedback', '비밀번호가 변경되었습니다. 새 비밀번호로 로그인해 주세요.', 'ok');
+      switchAuthTab('login');
     }
 
-    (function checkAutoRedirect() {
+    (function checkAuto() {
       const params = new URLSearchParams(window.location.search);
-      if (params.get('logout') === '1') {
+      if (params.get('logout') === '1' || params.get('expired') === '1') {
         localStorage.removeItem(SESSION_KEY);
-        setBoxMessage('mainFeedback', '로그아웃되었습니다.', 'ok');
-        return;
-      }
-      if (params.get('expired') === '1') {
-        localStorage.removeItem(SESSION_KEY);
-        setBoxMessage('mainFeedback', '세션이 만료되었습니다. 다시 로그인해 주세요.', 'error');
         return;
       }
       try {
-        const saved = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
-        if (saved && saved.token) {
-          window.location.replace('room.html');
-        }
+        const s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+        if (s && s.token) window.location.replace('room.html');
       } catch (_) {}
     })();
   </script>
