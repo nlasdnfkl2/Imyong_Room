@@ -4,6 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>임용 2차 스터디룸 예약 // 306·307·308호</title>
+  <script>
+    (function () {
+      const p = new URLSearchParams(window.location.search);
+      const r = (p.get('room') || p.get('checkin') || '').replace(/^ROOM_/i, '').trim();
+      if (r) window.location.replace('qr.html?room=' + encodeURIComponent(r));
+    })();
+  </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
@@ -1051,6 +1058,13 @@
     }
 
     (async function init() {
+      // 기존 QR코드 URL(?room=306 또는 ?checkin=306)로 접속 시 즉시 qr.html로 리다이렉트
+      const _qrParams = new URLSearchParams(window.location.search);
+      const _qrRoom = (_qrParams.get('room') || _qrParams.get('checkin') || '').replace(/^ROOM_/i, '').trim();
+      if (_qrRoom) {
+        return window.location.replace(`qr.html?room=${encodeURIComponent(_qrRoom)}`);
+      }
+
       if (await enforceMaintenanceFromIndex()) return;
       try { session = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch (_) {}
       if (!session || !session.token) return window.location.replace('index.html?expired=1');
