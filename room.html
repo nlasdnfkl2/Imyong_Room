@@ -700,7 +700,7 @@
 
     async function enforceMaintenanceFromIndex() {
       const params = new URLSearchParams(window.location.search);
-      if (params.get('bypass') === '1') return false;
+      if (params.get('bypass') === '1' || sessionStorage.getItem('imyong_maint_bypass') === '1') return false;
       try {
         const res = await fetch(`index.html?t=${Date.now()}`, { cache: 'no-store' });
         if (!res.ok) return false;
