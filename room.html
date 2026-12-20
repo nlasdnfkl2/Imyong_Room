@@ -112,7 +112,7 @@
     .modal-card { background: #fff; border: 4px solid #111; box-shadow: 10px 10px 0 #111; width: 100%; max-width: 440px; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
     #qrReaderBox { width: 100%; border: 3px solid #111; background: #111; overflow: hidden; min-height: 240px; }
 
-    /* 전역 로딩 오버레이 (배경 블러 + 회전하는 파이형 아이콘) */
+    /* 전역 로딩 오버레이 (배경 블러 + 속이 빈 도넛형 스피너) */
     .loading-overlay {
       display: none;
       position: fixed;
@@ -137,16 +137,16 @@
       align-items: center;
       gap: 12px;
     }
+    /* 속이 빈 도넛 모양 스피너 (index.html과 통일) */
     .pie-spinner {
-      width: 52px;
-      height: 52px;
+      width: 44px;
+      height: 44px;
       border-radius: 50%;
-      border: 3px solid #111;
-      background: conic-gradient(
-        #111 0deg 95deg,
-        #fef08a 95deg 360deg
-      );
-      animation: pieSpin 0.9s linear infinite;
+      border: 7px solid var(--yellow);
+      border-top-color: #111;
+      box-shadow: 0 0 0 2.5px #111;
+      background: transparent;
+      animation: pieSpin 1s linear infinite;
     }
     @keyframes pieSpin {
       from { transform: rotate(0deg); }
@@ -160,7 +160,7 @@
   </style>
 </head>
 <body>
-  <!-- 전역 로딩 화면 (배경 블러 + 파이형 스피너) -->
+  <!-- 전역 로딩 화면 (배경 블러 + 도넛형 스피너) -->
   <div class="loading-overlay" id="loadingOverlay" aria-live="polite" aria-busy="true">
     <div class="loading-card">
       <div class="pie-spinner"></div>
