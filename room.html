@@ -7,6 +7,7 @@
   <script>
     (function () {
       const p = new URLSearchParams(window.location.search);
+      if (p.get('quick') === '1') return;
       const r = (p.get('room') || p.get('checkin') || '').replace(/^ROOM_/i, '').trim();
       if (r) window.location.replace('qr.html?room=' + encodeURIComponent(r));
     })();
@@ -393,6 +394,7 @@
     const GAS_URL = 'https://script.google.com/macros/s/AKfycbwOW3e1P7ytnEFfPmGA4GMC_EaeOsGD_c0nT_wmQa31kMdFEOtHMJZgf3tHpWlXX-Bh/exec';
     const SESSION_KEY = 'imyong_room_session';
     const NOTICE_HIDE_KEY = 'imyong_notice_hide_date';
+    const DEVICE_KEY = 'imyong_device_token_v1';
 
     const TIME_SLOTS = [];
     for (let m = 9 * 60; m < 22 * 60; m += 30) {
@@ -409,6 +411,33 @@
     let calYear = new Date().getFullYear();
     let calMonth = new Date().getMonth();
     let loadingCounter = 0;
+
+    function getOrCreateDeviceToken() {
+      let t = '';
+      try { t = localStorage.getItem(DEVICE_KEY) || ''; } catch (_) {}
+      if (!t) {
+        t = 'dev_' + Math.random().toString(36).slice(2) + '_' + Date.now().toString(36);
+        try { localStorage.setItem(DEVICE_KEY, t); } catch (_) {}
+      }
+      return t;
+    }
+
+    async function collectDeviceFingerprint() {
+      const info = {
+        token: getOrCreateDeviceToken(),
+        ua: navigator.userAgent || '',
+        platform: navigator.platform || '',
+        lang: navigator.language || '',
+        tz: Intl.DateTimeFormat().resolvedOptions().timeZone || '',
+        screen: `${screen.width}x${screen.height}x${screen.colorDepth}`,
+        cores: navigator.hardwareConcurrency || 0,
+        mem: navigator.deviceMemory || 0
+      };
+      const raw = JSON.stringify(info);
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
+      const hash = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      return { deviceHash: hash, deviceInfo: info };
+    }
 
     function openModal(id) { document.getElementById(id).classList.add('is-open'); }
     function closeModal(id) { document.getElementById(id).classList.remove('is-open'); }
@@ -551,7 +580,7 @@
           : (todayList.length ? todayList.map(x => `
               <div class="today-res-item ${contSet.has(x.resId) ? 'is-continuous' : ''}">
                 <span>${x.startTime}~${x.endTime} · ${x.userName}(${x.memberCount}명)${contSet.has(x.resId) ? '<span class="cont-badge">연속</span>' : ''}${x.splitUsers ? `<span class="split-badge">분할:${x.splitUsers}</span>` : ''}</span>
-                <span style="font-size:0.72rem;">${x.checkInStatus === 'checked_in' ? '인증됨' : x.purpose}</span>
+                <span style="font-size:0.72rem;">${x.checkInStatus === 'checked_in' ? '인증됨' : `${x.memberCount}명`}</span>
               </div>`).join('') : `<div style="font-size:0.8rem; font-weight:700; color:#555;">오늘 예약이 없습니다.</div>`);
         return `
           <div class="room-status-card ${blk ? 'is-blocked' : ''}">
@@ -602,7 +631,7 @@
           if (!hit) return `<td><button type="button" class="slot-btn is-empty" onclick="openReserveModal('${r.roomId}','${date}','${startStr}','${endStr}')">예약 가능</button></td>`;
           const isCont = contSet.has(hit.resId);
           const isMine = String(hit.userId) === String(session.user.userId);
-          const label = `${hit.userName}(${hit.memberCount}명) · ${hit.purpose}${isCont ? '<span class="cont-badge">연속</span>' : ''}${hit.splitUsers ? '<span class="split-badge">분할</span>' : ''}`;
+          const label = `${hit.userName}(${hit.memberCount}명)${isCont ? '<span class="cont-badge">연속</span>' : ''}${hit.splitUsers ? '<span class="split-badge">분할</span>' : ''}`;
           if (isMine || isAdmin()) {
             return `<td><button type="button" class="slot-btn is-mine ${isCont ? 'is-continuous' : ''}" onclick="cancelRes('${hit.resId}')">${label}</button></td>`;
           }
@@ -627,7 +656,7 @@
       for (let d = 1; d <= lastDate; d++) {
         const iso = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
         const list = reservations.filter(r => r.date === iso);
-        const pills = list.slice(0, 3).map(r => `<span class="cal-pill ${contSet.has(r.resId) ? 'is-cont' : ''}">${r.roomId} ${r.startTime} ${r.userName}</span>`).join('');
+        const pills = list.slice(0, 3).map(r => `<span class="cal-pill ${contSet.has(r.resId) ? 'is-cont' : ''}">${r.roomId} ${r.startTime} ${r.userName}(${r.memberCount}명)</span>`).join('');
         cells.push(`<button type="button" class="cal-day ${iso === selectedDate ? 'is-selected' : ''}" onclick="pickCalendarDate('${iso}')"><strong>${d}</strong>${pills}${list.length > 3 ? `<small>+${list.length - 3}</small>` : ''}</button>`);
       }
       document.getElementById('calDaysGrid').innerHTML = cells.join('');
@@ -650,7 +679,7 @@
             ${r.splitUsers ? `<span class="split-badge">분할:${r.splitUsers}</span>` : ''}
             ${!isOwner ? '<span class="split-badge" style="background:#0284c7;">참여</span>' : ''}
             <div style="font-size:0.8rem; font-weight:800; margin-top:3px;">
-              예약자: ${r.userName} · ${r.memberCount}명 · ${r.purpose} ${r.memo ? `(${r.memo})` : ''} · 인증: ${r.checkInStatus === 'checked_in' ? '완료' : '대기'}
+              예약자: ${r.userName} · ${r.memberCount}명 · 인증: ${r.checkInStatus === 'checked_in' ? '완료' : '대기'}
               ${pIds.length ? `<br>참여 학번: ${pIds.join(', ')}` : ''}
             </div>
           </div>
@@ -771,7 +800,7 @@
       const target = reservations.find(r => r.resId === resId);
       if (!target) return;
       document.getElementById('splitTargetResId').value = resId;
-      document.getElementById('splitTargetInfo').textContent = `${target.roomId}호 · ${target.date} ${target.startTime}~${target.endTime} (원 예약자: ${target.userName})`;
+      document.getElementById('splitTargetInfo').textContent = `${target.roomId}호 · ${target.date} ${target.startTime}~${target.endTime} (원 예약자: ${target.userName}, ${target.memberCount}명)`;
       document.getElementById('splitMemo').value = '';
       openModal('splitModal');
     }
@@ -813,7 +842,7 @@
       });
     }
 
-    /* 학번 + 위치 입실 인증 (시작 30분 전~30분 후, 본인 또는 참여 스터디원) */
+    /* 학번 + 위치 입실 인증 (시작 30분 전~30분 후, 본인 또는 참여 스터디원 + 디바이스 핑거프린트) */
     function openVerifyModal(resId) {
       const mine = reservations.filter(r => r.checkInStatus !== 'checked_in' && (isAdmin() || isMyOrParticipantRes(r)));
       const sel = document.getElementById('verifyResId');
@@ -836,13 +865,16 @@
         hideLoading();
       }
 
+      const dev = await collectDeviceFingerprint();
       const res = await callApi({
         action: 'verifyByStudentId',
         resId: document.getElementById('verifyResId').value,
         studentId: document.getElementById('verifyStudentId').value.trim(),
         lat: coords.lat,
         lng: coords.lng,
-        accuracy: coords.accuracy
+        accuracy: coords.accuracy,
+        deviceHash: dev.deviceHash,
+        deviceInfo: dev.deviceInfo
       }, '학번 및 위치 인증 확인 중...');
       if (!res) return alert('인증 응답 오류');
       if (res.ok) {
@@ -941,7 +973,7 @@
       document.querySelector('#adminResTable thead').innerHTML = `<tr><th>호실</th><th>날짜</th><th>시간</th><th>예약자</th><th>인증</th><th>관리</th></tr>`;
       document.querySelector('#adminResTable tbody').innerHTML = reservations.map(r => `
         <tr>
-          <td>${r.roomId}호</td><td>${r.date}</td><td>${r.startTime}~${r.endTime}</td><td>${r.userName}</td>
+          <td>${r.roomId}호</td><td>${r.date}</td><td>${r.startTime}~${r.endTime}</td><td>${r.userName} (${r.memberCount}명)</td>
           <td>${r.checkInStatus === 'checked_in' ? '완료' : '대기'}</td>
           <td>
             <div class="row-actions">
@@ -1058,10 +1090,10 @@
     }
 
     (async function init() {
-      // 기존 QR코드 URL(?room=306 또는 ?checkin=306)로 접속 시 즉시 qr.html로 리다이렉트
       const _qrParams = new URLSearchParams(window.location.search);
+      const _isQuick = _qrParams.get('quick') === '1';
       const _qrRoom = (_qrParams.get('room') || _qrParams.get('checkin') || '').replace(/^ROOM_/i, '').trim();
-      if (_qrRoom) {
+      if (!_isQuick && _qrRoom) {
         return window.location.replace(`qr.html?room=${encodeURIComponent(_qrRoom)}`);
       }
 
@@ -1070,10 +1102,15 @@
       if (!session || !session.token) return window.location.replace('index.html?expired=1');
       document.getElementById('sessionInfoText').textContent = `${session.user.name} (${isAdmin() ? '관리자' : '스터디원'})`;
       if (isAdmin()) document.getElementById('navAdminBtn').classList.remove('hidden');
-      document.getElementById('filterDate').value = todayIso();
+      document.getElementById('filterDate').value = _qrParams.get('date') || todayIso();
       populateStartSlots();
       await refreshAll('강의실 현황을 불러오는 중입니다...');
-      await checkAndShowNotice();
+      if (_isQuick && _qrRoom) {
+        switchView('board');
+        openReserveModal(_qrRoom, _qrParams.get('date') || todayIso(), _qrParams.get('start') || '');
+      } else {
+        await checkAndShowNotice();
+      }
     })();
   </script>
 </body>
