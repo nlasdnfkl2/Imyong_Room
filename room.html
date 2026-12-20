@@ -558,33 +558,49 @@
     function closeReserveModal() { document.getElementById('reserveModal').classList.remove('is-open'); }
 
     async function handleCreateReservation(e) {
-      e.preventDefault();
-      const btn = document.getElementById('resSubmitBtn');
-      btn.disabled = true;
+  e.preventDefault();
+  const btn = document.getElementById('resSubmitBtn');
+  btn.disabled = true;
 
-      const selectedDate = document.getElementById('resDate').value;
-      const res = await callApi({
-        action: 'createReservation',
-        roomId: String(document.getElementById('resRoomId').value),
-        date: selectedDate,
-        startTime: document.getElementById('resStartTime').value,
-        endTime: document.getElementById('resEndTime').value,
-        memberCount: Number(document.getElementById('resMemberCount').value || 1),
-        purpose: document.getElementById('resPurpose').value,
-        memo: document.getElementById('resMemo').value.trim()
-      }, '예약을 등록하는 중입니다...');
+  const selectedDate = document.getElementById('resDate').value;
 
-      btn.disabled = false;
-      if (!res || !res.ok) {
-        alert((res && res.error) || '예약 등록에 실패했습니다.');
-        return;
-      }
+  // 전체 과정 동안 로딩 화면이 끊기지 않도록 바깥에서 한 번 감싸기
+  showLoading('예약 요청 중...');
+  try {
+    const res = await callApi({
+      action: 'createReservation',
+      roomId: String(document.getElementById('resRoomId').value),
+      date: selectedDate,
+      startTime: document.getElementById('resStartTime').value,
+      endTime: document.getElementById('resEndTime').value,
+      memberCount: Number(document.getElementById('resMemberCount').value || 1),
+      purpose: document.getElementById('resPurpose').value,
+      memo: document.getElementById('resMemo').value.trim()
+    }, '예약 요청 중...');
 
-      document.getElementById('filterDate').value = selectedDate;
-      closeReserveModal();
-      await refreshAll('예약 현황을 새로고침하는 중입니다...');
-      alert('예약이 완료되었습니다.');
+    if (!res || !res.ok) {
+      hideLoading(); // alert 뜨기 전에 로딩 먼저 닫기
+      alert((res && res.error) || '예약 등록에 실패했습니다.');
+      return;
     }
+
+    document.getElementById('filterDate').value = selectedDate;
+    closeReserveModal();
+
+    // 로딩 문구를 '새로고침 중'으로 전환
+    document.getElementById('loadingText').textContent = '예약 현황을 새로고침 중...';
+    await refreshAll('예약 현황을 새로고침 중...');
+
+    hideLoading(); // 완료 alert 전에 로딩 닫기
+    alert('예약이 완료되었습니다.');
+  } finally {
+    btn.disabled = false;
+    // 예외 발생 등으로 아직 열려 있을 경우 안전하게 닫기
+    loadingCounter = 0;
+    document.getElementById('loadingOverlay').classList.remove('is-active');
+  }
+}
+
 
     async function cancelRes(resId) {
       if (!confirm('이 예약을 취소할까요?')) return;
