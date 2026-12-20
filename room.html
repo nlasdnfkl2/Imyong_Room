@@ -331,6 +331,45 @@
       return d.getHours() * 60 + d.getMinutes();
     }
 
+    /* index.html의 MAINTENANCE_MODE 확인 후 점검 시 서버 토큰 삭제 + 강제 로그아웃 + 이동 */
+    async function enforceMaintenanceFromIndex() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('bypass') === '1') return false;
+
+      try {
+        const res = await fetch(`index.html?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return false;
+        const html = await res.text();
+        const isMaintenance = /const\s+MAINTENANCE_MODE\s*=\s*true\s*;/.test(html);
+
+        if (isMaintenance) {
+          let storedToken = '';
+          try {
+            const saved = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+            if (saved && saved.token) storedToken = saved.token;
+          } catch (_) {}
+
+          // 서버 Sessions 시트에서 기존 토큰 삭제 (점검 종료 후 재로그인으로 새로 발급)
+          if (storedToken) {
+            try {
+              await fetch(GAS_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({ action: 'logout', token: storedToken })
+              });
+            } catch (_) {}
+          }
+
+          localStorage.removeItem(SESSION_KEY);
+          window.location.replace('index.html?maintenance=1');
+          return true;
+        }
+      } catch (err) {
+        console.warn('점검 상태 확인 실패:', err);
+      }
+      return false;
+    }
+
     async function callApi(payload, loadingMessage = '서버와 통신 중입니다...') {
       showLoading(loadingMessage);
       try {
@@ -707,6 +746,10 @@
     }
 
     (async function init() {
+      // 1) 점검 모드 확인 (true일 경우 서버 토큰 삭제 + 로컬 세션 삭제 + index.html 이동)
+      const blocked = await enforceMaintenanceFromIndex();
+      if (blocked) return;
+
       try { session = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch (_) {}
       if (!session || !session.token) return window.location.replace('index.html?expired=1');
       document.getElementById('sessionInfoText').textContent = `${session.user.name} (${session.user.role === 'admin' ? '관리자' : '스터디원'})`;
