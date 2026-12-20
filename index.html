@@ -91,6 +91,29 @@
       line-height: 1.65;
       color: #333;
     }
+    .maint-reason-box {
+      width: 100%;
+      background: #fffbeb;
+      border: 2.5px solid #111;
+      box-shadow: 3px 3px 0 #111;
+      padding: 12px 14px;
+      text-align: left;
+    }
+    .maint-reason-label {
+      display: block;
+      font-size: 0.76rem;
+      font-weight: 900;
+      margin-bottom: 4px;
+      color: #111;
+    }
+    .maint-reason-text {
+      margin: 0;
+      font-size: 0.88rem;
+      font-weight: 800;
+      line-height: 1.55;
+      color: #111;
+      white-space: pre-line;
+    }
     .maint-info-box {
       width: 100%;
       background: var(--bg-subtle);
@@ -122,9 +145,17 @@
       <div class="maint-spinner"></div>
       <h2 class="maint-title">시스템 점검 중입니다</h2>
       <p class="maint-desc">
-        보다 안정적인 스터디룸 예약 및 QR 인증 서비스를 위해<br>
-        현재 시스템 업데이트와 점검을 진행하고 있습니다.
+        서비스 실효성 확보를 위해<br>
+        현재 점검과 논의를 진행하고 있습니다.<br>
+        향후 공지 이후 정식 서비스가 시작됩니다.
       </p>
+
+      <!-- 점검 사유 표시 구간 -->
+      <div class="maint-reason-box" id="maintReasonBox">
+        <span class="maint-reason-label">점검 사유</span>
+        <p class="maint-reason-text" id="maintReasonText"></p>
+      </div>
+
       <div class="maint-info-box">
         대상: 임용 2차 스터디룸 예약 (306 · 307 · 308호)<br>
         점검이 완료되는 대로 정상 이용이 가능합니다.
@@ -232,8 +263,14 @@
   </div>
 
   <script>
-    /* 점검 모드 스위치: true = 점검 페이지 표시 / false = 기존 로그인 페이지 표시 */
+    /* ==============================================================
+       [점검 설정] 여기만 수정하면 점검 화면에 바로 반영됩니다.
+       - MAINTENANCE_MODE: true = 점검 페이지 표시 / false = 로그인 페이지 표시
+       - MAINTENANCE_REASON: 점검 사유 문구 (비워두면 사유 박스 자동 숨김)
+         줄바꿈이 필요하면 \n 을 넣으세요.
+       ============================================================== */
     const MAINTENANCE_MODE = true;
+    const MAINTENANCE_REASON = '예약 시트 구조 및 QR 위치 인증 기능 점검 중입니다.';
 
     const GAS_URL = 'https://script.google.com/macros/s/AKfycbwOW3e1P7ytnEFfPmGA4GMC_EaeOsGD_c0nT_wmQa31kMdFEOtHMJZgf3tHpWlXX-Bh/exec';
     const SESSION_KEY = 'imyong_room_session';
@@ -372,7 +409,15 @@
       const bypass = params.get('bypass') === '1';
 
       if (MAINTENANCE_MODE && !bypass) {
-        // 점검 중일 때는 오버레이를 유지하고 자동 이동도 막음
+        const reasonBox = document.getElementById('maintReasonBox');
+        const reasonText = document.getElementById('maintReasonText');
+        const trimmedReason = String(MAINTENANCE_REASON || '').trim();
+        if (trimmedReason) {
+          reasonText.textContent = trimmedReason;
+          reasonBox.style.display = 'block';
+        } else {
+          reasonBox.style.display = 'none';
+        }
         return;
       }
 
