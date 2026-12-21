@@ -112,6 +112,15 @@
     .admin-table th { background: var(--bg-subtle); font-weight: 900; }
     .admin-grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 12px; background: var(--bg-subtle); border: 2px solid #111; padding: 10px; }
 
+    .saved-notice-card {
+      background: #fff; border: 2px solid #111; box-shadow: var(--shadow-sm);
+      padding: 12px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .saved-notice-body {
+      font-size: 0.84rem; font-weight: 700; line-height: 1.5; white-space: pre-line;
+      background: var(--bg-subtle); border: 1.5px solid #111; padding: 9px;
+    }
+
     input[type="date"], input[type="text"], input[type="password"], input[type="number"], select, textarea {
       width: 100%; border: 2px solid #111; padding: 8px 10px; font-family: inherit; font-size: 0.86rem; font-weight: 700; background: #fff;
     }
@@ -314,13 +323,22 @@
       </div>
 
       <div id="admPaneNotice" class="hidden">
+        <div id="savedNoticePreview"></div>
         <form onsubmit="adminSaveNotice(event)" style="display:flex; flex-direction:column; gap:8px; background:var(--bg-subtle); border:2px solid #111; padding:12px;">
           <label style="font-size:0.8rem; font-weight:900;">공지 제목<input type="text" id="admNoticeTitle" placeholder="예: 동계 스터디룸 이용 안내" required></label>
           <label style="font-size:0.8rem; font-weight:900;">공지 내용<textarea id="admNoticeBody" rows="4" placeholder="공지 내용을 입력하세요." required></textarea></label>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <label style="font-size:0.8rem; font-weight:900;">노출 시작일 (선택)<input type="date" id="admNoticeStartDate"></label>
+            <label style="font-size:0.8rem; font-weight:900;">노출 종료일 (선택 · 이후 자동 비활성)<input type="date" id="admNoticeEndDate"></label>
+          </div>
           <label style="font-size:0.82rem; font-weight:900; display:flex; align-items:center; gap:6px;">
             <input type="checkbox" id="admNoticeActive" style="width:auto;"> 활성화 (체크 시 로그인 후 팝업 노출)
           </label>
-          <button type="submit" class="btn green">공지 저장</button>
+          <div class="row-actions">
+            <button type="submit" class="btn green">공지 저장 / 수정 반영</button>
+            <button type="button" class="btn" onclick="resetNoticeForm()">입력 초기화</button>
+            <button type="button" class="btn red" onclick="adminDeleteNotice()">저장된 공지 삭제</button>
+          </div>
         </form>
       </div>
     </section>
@@ -447,6 +465,7 @@
     <div class="modal-card">
       <div style="border-bottom:2px solid #111; padding-bottom:8px;">
         <strong style="font-size:1.05rem;" id="noticeModalTitle">전체 공지</strong>
+        <div id="noticeModalPeriod" style="font-size:0.75rem; font-weight:800; color:#555; margin-top:4px;"></div>
       </div>
       <div id="noticeModalBody" style="font-size:0.9rem; font-weight:700; line-height:1.6; white-space:pre-line; background:var(--bg-subtle); border:2px solid #111; padding:12px;"></div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
@@ -514,6 +533,7 @@
     let adminUsers = [];
     let adminCleanupLogs = [];
     let adminRuleConsents = [];
+    let currentNotice = { title: '', body: '', active: false, startDate: '', endDate: '' };
     let calYear = new Date().getFullYear();
     let calMonth = new Date().getMonth();
     let loadingCounter = 0;
@@ -1271,12 +1291,102 @@
       }
     }
 
+    /* ==========================================================================
+       전체 공지: 기간 설정, 자동 비활성화, 수정, 삭제
+       ========================================================================== */
+    function isNoticeWithinPeriod(notice, refDate = todayIso()) {
+      if (!notice) return false;
+      const start = String(notice.startDate || '').trim();
+      const end = String(notice.endDate || '').trim();
+      if (start && refDate < start) return false;
+      if (end && refDate > end) return false;
+      return true;
+    }
+
+    function getNoticeStatusInfo(notice) {
+      const today = todayIso();
+      if (!notice || (!notice.title && !notice.body)) {
+        return { visible: false, label: '저장된 공지 없음', badgeClass: 'blocked' };
+      }
+      if (!notice.active) {
+        return { visible: false, label: '비활성화됨', badgeClass: 'blocked' };
+      }
+      const start = String(notice.startDate || '').trim();
+      const end = String(notice.endDate || '').trim();
+      if (start && today < start) {
+        return { visible: false, label: `노출 예정 (${start} 시작)`, badgeClass: 'busy' };
+      }
+      if (end && today > end) {
+        return { visible: false, label: `기간 만료 (자동 비활성)`, badgeClass: 'blocked' };
+      }
+      return { visible: true, label: '노출 중', badgeClass: 'ok' };
+    }
+
+    function formatNoticePeriodText(notice) {
+      const s = String(notice.startDate || '').trim();
+      const e = String(notice.endDate || '').trim();
+      if (s && e) return `노출 기간: ${s} ~ ${e}`;
+      if (s) return `노출 기간: ${s}부터 상시`;
+      if (e) return `노출 기간: ~ ${e}까지`;
+      return '노출 기간: 상시 노출';
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function renderSavedNoticePreview() {
+      const box = document.getElementById('savedNoticePreview');
+      if (!box) return;
+      const n = currentNotice || {};
+      const status = getNoticeStatusInfo(n);
+      if (!n.title && !n.body) {
+        box.innerHTML = `<div class="saved-notice-card"><strong>저장된 공지가 없습니다.</strong><span style="font-size:0.78rem; color:#555;">아래 폼에 제목과 내용을 입력해 공지를 등록해 주세요.</span></div>`;
+        return;
+      }
+      box.innerHTML = `
+        <div class="saved-notice-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <strong>저장된 공지: ${escapeHtml(n.title || '(제목 없음)')}</strong>
+            <span class="status-badge ${status.badgeClass}">${status.label}</span>
+          </div>
+          <div style="font-size:0.76rem; font-weight:800; color:#555;">${formatNoticePeriodText(n)}</div>
+          <div class="saved-notice-body">${escapeHtml(n.body || '')}</div>
+          <div class="row-actions">
+            <button type="button" class="btn yellow" onclick="loadNoticeToForm()">이 공지 수정하기</button>
+            <button type="button" class="btn red" onclick="adminDeleteNotice()">저장된 공지 삭제</button>
+          </div>
+        </div>`;
+    }
+
+    function loadNoticeToForm() {
+      const n = currentNotice || {};
+      document.getElementById('admNoticeTitle').value = n.title || '';
+      document.getElementById('admNoticeBody').value = n.body || '';
+      document.getElementById('admNoticeStartDate').value = n.startDate || '';
+      document.getElementById('admNoticeEndDate').value = n.endDate || '';
+      document.getElementById('admNoticeActive').checked = !!n.active;
+      document.getElementById('admNoticeTitle').focus();
+    }
+
+    function resetNoticeForm() {
+      document.getElementById('admNoticeTitle').value = '';
+      document.getElementById('admNoticeBody').value = '';
+      document.getElementById('admNoticeStartDate').value = '';
+      document.getElementById('admNoticeEndDate').value = '';
+      document.getElementById('admNoticeActive').checked = false;
+    }
+
     async function checkAndShowNotice() {
       const res = await callApi({ action: 'getActiveNotice' }, '공지 확인 중...');
-      if (!res || !res.ok || !res.notice || !res.notice.active) return;
+      if (!res || !res.ok || !res.notice) return;
+      currentNotice = res.notice;
+      if (!currentNotice.active || (!currentNotice.title && !currentNotice.body)) return;
+      if (!isNoticeWithinPeriod(currentNotice, todayIso())) return;
       if (localStorage.getItem(NOTICE_HIDE_KEY) === todayIso()) return;
-      document.getElementById('noticeModalTitle').textContent = res.notice.title || '전체 공지';
-      document.getElementById('noticeModalBody').textContent = res.notice.body || '';
+      document.getElementById('noticeModalTitle').textContent = currentNotice.title || '전체 공지';
+      document.getElementById('noticeModalPeriod').textContent = formatNoticePeriodText(currentNotice);
+      document.getElementById('noticeModalBody').textContent = currentNotice.body || '';
       openModal('noticeModal');
     }
     function hideNoticeToday() { localStorage.setItem(NOTICE_HIDE_KEY, todayIso()); closeModal('noticeModal'); }
@@ -1290,10 +1400,12 @@
       ]);
       if (uRes && uRes.ok) { adminUsers = uRes.users || []; renderAdminUsers(); }
       if (nRes && nRes.ok && nRes.notice) {
-        document.getElementById('admNoticeTitle').value = nRes.notice.title || '';
-        document.getElementById('admNoticeBody').value = nRes.notice.body || '';
-        document.getElementById('admNoticeActive').checked = !!nRes.notice.active;
+        currentNotice = nRes.notice;
+        loadNoticeToForm();
+      } else {
+        currentNotice = { title: '', body: '', active: false, startDate: '', endDate: '' };
       }
+      renderSavedNoticePreview();
       adminCleanupLogs = (cRes && cRes.ok && cRes.logs) ? cRes.logs : [];
       adminRuleConsents = (cnRes && cnRes.ok && cnRes.consents) ? cnRes.consents : [];
       renderAdminRes();
@@ -1472,14 +1584,44 @@
 
     async function adminSaveNotice(e) {
       e.preventDefault();
+      const title = document.getElementById('admNoticeTitle').value.trim();
+      const body = document.getElementById('admNoticeBody').value.trim();
+      const startDate = document.getElementById('admNoticeStartDate').value;
+      const endDate = document.getElementById('admNoticeEndDate').value;
+      const active = document.getElementById('admNoticeActive').checked;
+
+      if (startDate && endDate && endDate < startDate) {
+        return showSystemAlert('노출 종료일은 시작일보다 빠를 수 없습니다.', '기간 설정 오류', false);
+      }
+
       const res = await callApi({
         action: 'adminSaveNotice',
-        title: document.getElementById('admNoticeTitle').value.trim(),
-        body: document.getElementById('admNoticeBody').value.trim(),
-        active: document.getElementById('admNoticeActive').checked
+        title, body, startDate, endDate, active
       }, '공지 저장 중...');
       if (!res || !res.ok) return showSystemAlert((res && res.error) || '저장에 실패했습니다.');
+
+      currentNotice = { title, body, startDate, endDate, active };
+      localStorage.removeItem(NOTICE_HIDE_KEY);
+      renderSavedNoticePreview();
       showSystemAlert('전체 공지가 저장되었습니다.', '저장 완료', false);
+    }
+
+    async function adminDeleteNotice() {
+      if (!currentNotice || (!currentNotice.title && !currentNotice.body)) {
+        return showSystemAlert('삭제할 저장된 공지가 없습니다.', '안내', false);
+      }
+      if (!confirm('저장된 전체 공지를 삭제할까요?')) return;
+      const res = await callApi({
+        action: 'adminSaveNotice',
+        title: '', body: '', startDate: '', endDate: '', active: false
+      }, '공지 삭제 중...');
+      if (!res || !res.ok) return showSystemAlert((res && res.error) || '삭제에 실패했습니다.');
+
+      currentNotice = { title: '', body: '', startDate: '', endDate: '', active: false };
+      localStorage.removeItem(NOTICE_HIDE_KEY);
+      resetNoticeForm();
+      renderSavedNoticePreview();
+      showSystemAlert('저장된 공지가 삭제되었습니다.', '삭제 완료', false);
     }
 
     async function refreshAll(msg = '예약 정보를 불러오는 중입니다...') {
