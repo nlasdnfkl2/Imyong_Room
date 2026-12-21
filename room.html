@@ -69,6 +69,7 @@
       font-family: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 3px; overflow: hidden;
     }
     .cal-day.is-muted { background: #f1f1f1; color: #888; }
+    .cal-day:disabled { cursor: not-allowed; opacity: 0.75; }
     .cal-day.is-selected { background: var(--cyan); }
     .cal-pill { font-size: 0.66rem; font-weight: 800; background: var(--green); border: 1.5px solid #111; padding: 1px 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .cal-pill.is-cont { border-color: #dc2626; background: #fee2e2; color: #991b1b; }
@@ -156,7 +157,7 @@
         <button type="button" class="btn" id="navCalBtn" onclick="switchView('calendar')">캘린더</button>
         <button type="button" class="btn" id="navMineBtn" onclick="switchView('mine')">내 예약</button>
         <button type="button" class="btn purple hidden" id="navAdminBtn" onclick="switchView('admin')">관리자 모드</button>
-        <button type="button" class="btn cyan" onclick="openVerifyModal()">입실 인증</button>
+        <button type="button" class="btn cyan" onclick="openVerifyModal()">학번+위치 입실 인증</button>
         <button type="button" class="btn green" onclick="refreshAll()">새로고침</button>
         <button type="button" class="btn red" onclick="handleLogout()">로그아웃</button>
       </div>
@@ -176,7 +177,7 @@
       <div class="panel-head">
         <h2>예약하기 (30분 단위 · 최대 3시간 · 당일 우선 오픈 · 1일 최대 2회)</h2>
         <div class="row-actions">
-          <input type="date" id="filterDate" style="width:auto;" onchange="renderTimetable()">
+          <input type="date" id="filterDate" style="width:auto;" onchange="onFilterDateChange()">
           <button type="button" class="btn yellow" onclick="openReserveModal()">+ 직접 예약</button>
         </div>
       </div>
@@ -461,6 +462,7 @@
     const SESSION_KEY = 'imyong_room_session';
     const NOTICE_HIDE_KEY = 'imyong_notice_hide_date';
     const DEVICE_KEY = 'imyong_device_token_v1';
+    const MAX_ADVANCE_DAYS = 2;
 
     const TIME_SLOTS = [];
     for (let m = 9 * 60; m < 22 * 60; m += 30) {
@@ -543,6 +545,53 @@
     }
     function isAdmin() { return session && session.user && session.user.role === 'admin'; }
 
+    function getAllowedDateRange() {
+      const minDate = todayIso();
+      const maxDate = addDaysIso(minDate, MAX_ADVANCE_DAYS);
+      return { minDate, maxDate };
+    }
+    function isDateWithinAllowedRange(iso) {
+      if (!iso) return false;
+      if (isAdmin()) return true;
+      const { minDate, maxDate } = getAllowedDateRange();
+      return iso >= minDate && iso <= maxDate;
+    }
+    function syncFilterDateBounds() {
+      const input = document.getElementById('filterDate');
+      if (!input) return;
+      if (isAdmin()) {
+        input.removeAttribute('min');
+        input.removeAttribute('max');
+        return;
+      }
+      const { minDate, maxDate } = getAllowedDateRange();
+      input.min = minDate;
+      input.max = maxDate;
+    }
+    function clampFilterDate(notify = false) {
+      const input = document.getElementById('filterDate');
+      if (!input) return todayIso();
+      syncFilterDateBounds();
+      const val = input.value || todayIso();
+      if (isAdmin()) return val;
+      const { minDate, maxDate } = getAllowedDateRange();
+      if (val < minDate) {
+        input.value = minDate;
+        if (notify) showSystemAlert(`오늘(${minDate}) 이전 날짜는 조회할 수 없습니다.`, '조회 기간 제한', false);
+        return minDate;
+      }
+      if (val > maxDate) {
+        input.value = maxDate;
+        if (notify) showSystemAlert(`예약 및 조회는 이틀 후(${maxDate})까지만 가능합니다.`, '조회 기간 제한', false);
+        return maxDate;
+      }
+      return val;
+    }
+    function onFilterDateChange() {
+      clampFilterDate(true);
+      renderTimetable();
+    }
+
     function parseParticipantIds(res) {
       return String(res.participantStudentIds || '').split(',').map(s => s.trim()).filter(Boolean);
     }
@@ -624,9 +673,9 @@
       const r = lastCreatedReservation;
       if (!r) return;
       const icsLines = [
-        'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ImyongStudyRoom//Reservation//KO',
+        'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//WinterStudyRoom//Reservation//KO',
         'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
-        `UID:${r.resId || Date.now()}@imyong-studyroom`,
+        `UID:${r.resId || Date.now()}@winter-studyroom`,
         `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z'}`,
         `DTSTART;TZID=Asia/Seoul:${formatIcsDateTime(r.date, r.startTime)}`,
         `DTEND;TZID=Asia/Seoul:${formatIcsDateTime(r.date, r.endTime)}`,
@@ -738,7 +787,7 @@
         if (sec) sec.classList.toggle('hidden', k !== v);
       });
       if (v === 'home') renderHomeDashboard();
-      if (v === 'board') renderTimetable();
+      if (v === 'board') { clampFilterDate(false); renderTimetable(); }
       if (v === 'calendar') renderCalendar();
       if (v === 'mine') { renderMyReservations(); renderSplitRequests(); }
       if (v === 'admin' && isAdmin()) loadAdminData();
@@ -782,6 +831,7 @@
 
     function goReserveForRoom(roomId) {
       document.getElementById('filterDate').value = todayIso();
+      clampFilterDate(false);
       switchView('board');
       openReserveModal(roomId, todayIso());
     }
@@ -800,37 +850,36 @@
       document.getElementById('resEndTime').innerHTML = opts.map(t => `<option value="${t}">${t}</option>`).join('');
     }
 
-function renderTimetable() {
-  const date = document.getElementById('filterDate').value || todayIso();
-  const contSet = getContinuousSet(reservations);
-  const isToday = (date === todayIso());
-  const isPastDate = (date < todayIso());
-  const nowMin = nowMinutes();
-  document.querySelector('#timetableGrid thead').innerHTML = `<tr><th style="width:104px;">시간</th>${rooms.map(r => {
-    const blk = findBlockReason(r.roomId, date);
-    return `<th>${r.roomName}${blk ? `<br><small style="color:#dc2626;">사용불가</small>` : ''}</th>`;
-  }).join('')}</tr>`;
-  document.querySelector('#timetableGrid tbody').innerHTML = TIME_SLOTS.map(startStr => {
-    const startMin = toMin(startStr), endMin = startMin + 30;
-    const endStr = `${String(Math.floor(endMin / 60)).padStart(2, '0')}:${String(endMin % 60).padStart(2, '0')}`;
-    const isNowRow = isToday && nowMin >= startMin && nowMin < endMin;
-    const isPastSlot = isPastDate || (isToday && endMin <= nowMin);
-    if (isPastSlot) return ''; // 지난 시간 행 자체를 안 보이게 하려면 이 줄 유지 (회색 잠금으로만 남기려면 제거)
-    const cells = rooms.map(r => {
-      const blk = findBlockReason(r.roomId, date);
-      if (blk) return `<td><div class="slot-btn is-blocked" title="${blk}">사용 불가</div></td>`;
-      const hit = reservations.find(x => x.date === date && String(x.roomId) === String(r.roomId) && x.startTime < endStr && x.endTime > startStr);
-      if (!hit) return `<td><button type="button" class="slot-btn is-empty" onclick="openReserveModal('${r.roomId}','${date}','${startStr}','${endStr}')">예약 가능</button></td>`;
-      const isCont = contSet.has(hit.resId);
-      const isMine = String(hit.userId) === String(session.user.userId);
-      const label = `${hit.userName}(${hit.memberCount}명)${isCont ? '<span class="cont-badge">연속</span>' : ''}${hit.splitUsers ? '<span class="split-badge">분할</span>' : ''}`;
-      if (isMine || isAdmin()) return `<td><button type="button" class="slot-btn is-mine ${isCont ? 'is-continuous' : ''}" onclick="cancelRes('${hit.resId}')">${label}</button></td>`;
-      return `<td><button type="button" class="slot-btn is-other ${isCont ? 'is-continuous' : ''}" title="클릭하여 분할 사용 신청" onclick="openSplitModal('${hit.resId}')">${label}</button></td>`;
-    }).join('');
-    return `<tr class="${isNowRow ? 'is-now-row' : ''}"><th>${startStr}~${endStr}${isNowRow ? '<span class="now-badge">현재</span>' : ''}</th>${cells}</tr>`;
-  }).join('');
-}
-
+    function renderTimetable() {
+      const date = clampFilterDate(false);
+      const contSet = getContinuousSet(reservations);
+      const isToday = (date === todayIso());
+      const isPastDate = (date < todayIso());
+      const nowMin = nowMinutes();
+      document.querySelector('#timetableGrid thead').innerHTML = `<tr><th style="width:104px;">시간</th>${rooms.map(r => {
+        const blk = findBlockReason(r.roomId, date);
+        return `<th>${r.roomName}${blk ? `<br><small style="color:#dc2626;">사용불가</small>` : ''}</th>`;
+      }).join('')}</tr>`;
+      document.querySelector('#timetableGrid tbody').innerHTML = TIME_SLOTS.map(startStr => {
+        const startMin = toMin(startStr), endMin = startMin + 30;
+        const endStr = `${String(Math.floor(endMin / 60)).padStart(2, '0')}:${String(endMin % 60).padStart(2, '0')}`;
+        const isNowRow = isToday && nowMin >= startMin && nowMin < endMin;
+        const isPastSlot = !isAdmin() && (isPastDate || (isToday && endMin <= nowMin));
+        if (isPastSlot) return '';
+        const cells = rooms.map(r => {
+          const blk = findBlockReason(r.roomId, date);
+          if (blk) return `<td><div class="slot-btn is-blocked" title="${blk}">사용 불가</div></td>`;
+          const hit = reservations.find(x => x.date === date && String(x.roomId) === String(r.roomId) && x.startTime < endStr && x.endTime > startStr);
+          if (!hit) return `<td><button type="button" class="slot-btn is-empty" onclick="openReserveModal('${r.roomId}','${date}','${startStr}','${endStr}')">예약 가능</button></td>`;
+          const isCont = contSet.has(hit.resId);
+          const isMine = String(hit.userId) === String(session.user.userId);
+          const label = `${hit.userName}(${hit.memberCount}명)${isCont ? '<span class="cont-badge">연속</span>' : ''}${hit.splitUsers ? '<span class="split-badge">분할</span>' : ''}`;
+          if (isMine || isAdmin()) return `<td><button type="button" class="slot-btn is-mine ${isCont ? 'is-continuous' : ''}" onclick="cancelRes('${hit.resId}')">${label}</button></td>`;
+          return `<td><button type="button" class="slot-btn is-other ${isCont ? 'is-continuous' : ''}" title="클릭하여 분할 사용 신청" onclick="openSplitModal('${hit.resId}')">${label}</button></td>`;
+        }).join('');
+        return `<tr class="${isNowRow ? 'is-now-row' : ''}"><th>${startStr}~${endStr}${isNowRow ? '<span class="now-badge">현재</span>' : ''}</th>${cells}</tr>`;
+      }).join('');
+    }
 
     function shiftMonth(delta) {
       calMonth += delta;
@@ -846,13 +895,22 @@ function renderTimetable() {
       for (let i = 0; i < firstDay; i++) cells.push(`<div class="cal-day is-muted"></div>`);
       for (let d = 1; d <= lastDate; d++) {
         const iso = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-        const list = reservations.filter(r => r.date === iso);
+        const allowed = isDateWithinAllowedRange(iso);
+        const list = allowed ? reservations.filter(r => r.date === iso) : [];
         const pills = list.slice(0, 3).map(r => `<span class="cal-pill ${contSet.has(r.resId) ? 'is-cont' : ''}">${r.roomId} ${r.startTime} ${r.userName}(${r.memberCount}명)</span>`).join('');
-        cells.push(`<button type="button" class="cal-day ${iso === selectedDate ? 'is-selected' : ''}" onclick="pickCalendarDate('${iso}')"><strong>${d}</strong>${pills}${list.length > 3 ? `<small>+${list.length - 3}</small>` : ''}</button>`);
+        cells.push(`<button type="button" class="cal-day ${iso === selectedDate ? 'is-selected' : ''} ${!allowed ? 'is-muted' : ''}" ${!allowed ? 'disabled title="이틀 후까지만 조회 가능"' : ''} onclick="pickCalendarDate('${iso}')"><strong>${d}</strong>${pills}${list.length > 3 ? `<small>+${list.length - 3}</small>` : ''}</button>`);
       }
       document.getElementById('calDaysGrid').innerHTML = cells.join('');
     }
-    function pickCalendarDate(iso) { document.getElementById('filterDate').value = iso; switchView('board'); }
+    function pickCalendarDate(iso) {
+      if (!isDateWithinAllowedRange(iso)) {
+        const { maxDate } = getAllowedDateRange();
+        return showSystemAlert(`예약 및 조회는 이틀 후(${maxDate})까지만 가능합니다.`, '조회 기간 제한', false);
+      }
+      document.getElementById('filterDate').value = iso;
+      clampFilterDate(false);
+      switchView('board');
+    }
 
     function renderMyReservations() {
       const contSet = getContinuousSet(reservations);
@@ -914,7 +972,7 @@ function renderTimetable() {
       const res = await callApi({
         action: 'reportCleanupIssue',
         roomId: document.getElementById('rptRoomId').value,
-        date: document.getElementById('filterDate').value || todayIso(),
+        date: clampFilterDate(false),
         memo: document.getElementById('rptMemo').value.trim()
       }, '신고 접수 중...');
       if (!res || !res.ok) return showSystemAlert((res && res.error) || '신고 접수 실패');
@@ -937,10 +995,11 @@ function renderTimetable() {
     function openReserveModal(roomId, date, startTime, endTime) {
       if (roomId) document.getElementById('resRoomId').value = roomId;
       const dateInput = document.getElementById('resDate');
-      const today = todayIso();
-      if (!isAdmin()) { dateInput.min = today; dateInput.max = addDaysIso(today, 2); }
+      const { minDate, maxDate } = getAllowedDateRange();
+      if (!isAdmin()) { dateInput.min = minDate; dateInput.max = maxDate; }
       else { dateInput.removeAttribute('min'); dateInput.removeAttribute('max'); }
-      dateInput.value = date || document.getElementById('filterDate').value || today;
+      const rawDate = date || clampFilterDate(false);
+      dateInput.value = isAdmin() ? rawDate : (rawDate < minDate ? minDate : (rawDate > maxDate ? maxDate : rawDate));
       if (startTime) document.getElementById('resStartTime').value = startTime;
       syncEndTimeOptions();
       if (endTime) document.getElementById('resEndTime').value = endTime;
@@ -951,6 +1010,10 @@ function renderTimetable() {
     async function handleCreateReservation(e) {
       e.preventDefault();
       const selectedDate = document.getElementById('resDate').value;
+      if (!isDateWithinAllowedRange(selectedDate)) {
+        const { maxDate } = getAllowedDateRange();
+        return showSystemAlert(`예약은 이틀 후(${maxDate})까지만 가능합니다.`, '예약 기간 제한', false);
+      }
       const btn = document.getElementById('resSubmitBtn');
       btn.disabled = true;
       const res = await callApi({
@@ -977,6 +1040,7 @@ function renderTimetable() {
         memberCount: Number(document.getElementById('resMemberCount').value || 1)
       };
       document.getElementById('filterDate').value = selectedDate;
+      clampFilterDate(false);
       closeModal('reserveModal');
       await refreshAll('예약 현황을 새로고침 중...');
       openReserveDoneModal(createdPayload);
@@ -1293,6 +1357,7 @@ function renderTimetable() {
       document.getElementById('sessionInfoText').textContent = `${session.user.name} (${isAdmin() ? '관리자' : '스터디원'})`;
       if (isAdmin()) document.getElementById('navAdminBtn').classList.remove('hidden');
       document.getElementById('filterDate').value = _qrParams.get('date') || todayIso();
+      clampFilterDate(false);
       populateStartSlots();
       await refreshAll('강의실 현황을 불러오는 중입니다...');
       if (_isQuick && _qrRoom) { switchView('board'); openReserveModal(_qrRoom, _qrParams.get('date') || todayIso(), _qrParams.get('start') || ''); }
