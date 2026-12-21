@@ -255,7 +255,7 @@
     <!-- 2. 예약하기 -->
     <section class="panel hidden" id="viewBoard">
       <div class="panel-head">
-        <h2>예약하기 (30분 단위 · 최대 3시간 · 당일 우선 오픈 · 1일 최대 2회)</h2>
+        <h2>예약하기 (30분 단위 · 최대 3시간 · <span id="boardRangeLabel">당일/기간 우선 오픈</span> · 1일 최대 2회)</h2>
         <div class="row-actions">
           <input type="date" id="filterDate" style="width:auto;" onchange="onFilterDateChange()">
           <button type="button" class="btn yellow" onclick="openReserveModal()">+ 직접 예약</button>
@@ -563,7 +563,9 @@
     const SESSION_KEY = 'imyong_room_session';
     const NOTICE_HIDE_KEY = 'imyong_notice_hide_date';
     const DEVICE_KEY = 'imyong_device_token_v1';
-    const MAX_ADVANCE_DAYS = 0;
+
+    const SAME_DAY_BOOKING_CUTOFF_DATE = '2026-12-23';
+    const DEFAULT_MAX_ADVANCE_DAYS = 2;
 
     const FIXED_SOLAR_HOLIDAYS_MMDD = new Set([
       '01-01', '03-01', '05-05', '06-06', '08-15', '10-03', '10-09', '12-25'
@@ -611,10 +613,20 @@
     let adminCleanupLogs = [];
     let adminRuleConsents = [];
     let currentNotice = { title: '', body: '', active: false, startDate: '', endDate: '' };
+    let allowedRangeMeta = { minDate: '', maxDate: '', maxAdvanceDays: 0 };
     let calYear = new Date().getFullYear();
     let calMonth = new Date().getMonth();
     let loadingCounter = 0;
     let lastCreatedReservation = null;
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
 
     function isKoreanHoliday(dateStr) {
       const s = String(dateStr || '').trim();
@@ -692,6 +704,24 @@
       return `${String(d.getHours()).padStart(2, '0')}:${d.getMinutes() < 30 ? '00' : '30'}`;
     }
     function isAdmin() { return session && session.user && session.user.role === 'admin'; }
+
+    function getAllowedDateRange() {
+      const minDate = todayIso();
+      if (allowedRangeMeta && allowedRangeMeta.minDate === minDate && allowedRangeMeta.maxDate) {
+        return { minDate, maxDate: allowedRangeMeta.maxDate, maxAdvanceDays: Number(allowedRangeMeta.maxAdvanceDays || 0) };
+      }
+      const maxAdvanceDays = minDate <= SAME_DAY_BOOKING_CUTOFF_DATE ? 0 : DEFAULT_MAX_ADVANCE_DAYS;
+      return { minDate, maxDate: addDaysIso(minDate, maxAdvanceDays), maxAdvanceDays };
+    }
+
+    function updateRangeLabels() {
+      const { maxDate, maxAdvanceDays } = getAllowedDateRange();
+      const el = document.getElementById('boardRangeLabel');
+      if (!el) return;
+      if (isAdmin()) el.textContent = '관리자 전체 기간';
+      else if (maxAdvanceDays === 0) el.textContent = '당일 우선 오픈';
+      else el.textContent = `${maxDate}까지 예약 가능`;
+    }
 
     function getEffectiveBlocks() {
       const list = Array.isArray(blocks) ? blocks.slice() : [];
@@ -777,17 +807,13 @@
       return Array.from(new Set(labels)).join(' · ');
     }
 
-    function getAllowedDateRange() {
-      const minDate = todayIso();
-      const maxDate = addDaysIso(minDate, MAX_ADVANCE_DAYS);
-      return { minDate, maxDate };
-    }
     function isDateWithinAllowedRange(iso) {
       if (!iso) return false;
       if (isAdmin()) return true;
       const { minDate, maxDate } = getAllowedDateRange();
       return iso >= minDate && iso <= maxDate;
     }
+
     function syncFilterDateBounds() {
       const input = document.getElementById('filterDate');
       if (!input) return;
@@ -800,10 +826,12 @@
       input.min = minDate;
       input.max = maxDate;
     }
+
     function clampFilterDate(notify = false) {
       const input = document.getElementById('filterDate');
       if (!input) return todayIso();
       syncFilterDateBounds();
+      updateRangeLabels();
       const val = input.value || todayIso();
       if (isAdmin()) return val;
       const { minDate, maxDate } = getAllowedDateRange();
@@ -814,11 +842,12 @@
       }
       if (val > maxDate) {
         input.value = maxDate;
-        if (notify) showSystemAlert(`예약 및 조회는 이틀 후(${maxDate})까지만 가능합니다.`, '조회 기간 제한', false);
+        if (notify) showSystemAlert(`예약 및 조회는 ${maxDate}까지만 가능합니다.`, '조회 기간 제한', false);
         return maxDate;
       }
       return val;
     }
+
     function onFilterDateChange() {
       clampFilterDate(true);
       renderTimetable();
@@ -837,7 +866,6 @@
     function canExtendReservation(r) {
       const nextEndMin = toMin(r.endTime) + 30;
       if (nextEndMin > 24 * 60 || nextEndMin - toMin(r.startTime) > 180) return false;
-
       const nextEndStr = minsToHhmm(nextEndMin);
       if (findBlockReason(r.roomId, r.date, r.endTime, nextEndStr)) return false;
       return !reservations.some(x =>
@@ -1001,7 +1029,7 @@
       const set = new Set();
       for (let i = 0; i < list.length; i++) {
         for (let j = 0; j < list.length; j++) {
-          if (i !== j && list[i].roomId === list[j].roomId && list[i].date === list[j].date && list[i].endTime === list[j].startTime) {
+          if (i !== j && String(list[i].roomId) === String(list[j].roomId) && list[i].date === list[j].date && list[i].endTime === list[j].startTime) {
             set.add(list[i].resId); set.add(list[j].resId);
           }
         }
@@ -1037,33 +1065,32 @@
       const isHoliday = isKoreanHoliday(today);
       document.getElementById('homeTodayLabel').textContent = isHoliday ? `${today} · 공휴일 24시간 개방` : today;
       document.getElementById('homeRoomCards').innerHTML = rooms.map(r => {
-        const is307 = String(r.roomId) === '307';
         const fullBlocked = isFullDayBlocked(r.roomId, today);
         const curBlk = findBlockReason(r.roomId, today, curStart, curEnd);
-        const dayBlkNote = is307 ? '' : getDayBlockSummary(r.roomId, today);
+        const dayBlkNote = getDayBlockSummary(r.roomId, today);
         const todayList = reservations.filter(x => String(x.roomId) === String(r.roomId) && x.date === today).sort((a, b) => a.startTime.localeCompare(b.startTime));
         const activeNow = todayList.find(x => toMin(x.startTime) <= nowMin && nowMin < toMin(x.endTime));
         let badge = `<span class="status-badge ok">예약 가능</span>`;
         if (fullBlocked) badge = `<span class="status-badge blocked">종일 사용 불가</span>`;
         else if (curBlk) badge = `<span class="status-badge blocked">현재 시간 제한</span>`;
-        else if (activeNow) badge = `<span class="status-badge busy">사용 중 (${activeNow.userName})</span>`;
-        const noteHtml = dayBlkNote ? `<div class="block-note">시간 제한 안내: ${dayBlkNote}</div>` : '';
+        else if (activeNow) badge = `<span class="status-badge busy">사용 중 (${escapeHtml(activeNow.userName)})</span>`;
+        const noteHtml = dayBlkNote ? `<div class="block-note">시간 제한 안내: ${escapeHtml(dayBlkNote)}</div>` : '';
         const listHtml = fullBlocked
-          ? `<div style="font-size:0.8rem; font-weight:800; color:#b91c1c;">${is307 ? '사용 불가' : (dayBlkNote || '사용 불가')}</div>`
+          ? `<div style="font-size:0.8rem; font-weight:800; color:#b91c1c;">${escapeHtml(dayBlkNote || '사용 불가')}</div>`
           : (todayList.length ? todayList.map(x => `
               <div class="today-res-item ${contSet.has(x.resId) ? 'is-continuous' : ''}">
-                <span>${x.startTime}~${x.endTime} · ${x.userName}(${x.memberCount}명)${contSet.has(x.resId) ? '<span class="cont-badge">연속</span>' : ''}${x.splitUsers ? `<span class="split-badge">분할:${x.splitUsers}</span>` : ''}</span>
-                <span style="font-size:0.72rem;">${x.checkInStatus === 'checked_in' ? '인증됨' : `${x.memberCount}명`}</span>
+                <span>${escapeHtml(x.startTime)}~${escapeHtml(x.endTime)} · ${escapeHtml(x.userName)}(${Number(x.memberCount || 1)}명)${contSet.has(x.resId) ? '<span class="cont-badge">연속</span>' : ''}${x.splitUsers ? `<span class="split-badge">분할:${escapeHtml(x.splitUsers)}</span>` : ''}</span>
+                <span style="font-size:0.72rem;">${x.checkInStatus === 'checked_in' ? '인증됨' : `${Number(x.memberCount || 1)}명`}</span>
               </div>`).join('') : `<div style="font-size:0.8rem; font-weight:700; color:#555;">오늘 예약이 없습니다.</div>`);
         return `
           <div class="room-status-card ${fullBlocked ? 'is-blocked' : ''}">
             <div class="room-card-head">
-              <div><strong style="font-size:1.1rem;">${r.roomName}</strong><div style="font-size:0.74rem; font-weight:800; color:#444;">${r.location}</div></div>
+              <div><strong style="font-size:1.1rem;">${escapeHtml(r.roomName)}</strong><div style="font-size:0.74rem; font-weight:800; color:#444;">${escapeHtml(r.location)}</div></div>
               ${badge}
             </div>
             ${fullBlocked ? '' : noteHtml}
             <div style="display:flex; flex-direction:column; gap:6px; flex:1;">${listHtml}</div>
-            ${!fullBlocked ? `<button type="button" class="btn yellow" onclick="goReserveForRoom('${r.roomId}')">${r.roomName} 예약하기</button>` : ''}
+            ${!fullBlocked ? `<button type="button" class="btn yellow" onclick="goReserveForRoom('${escapeHtml(r.roomId)}')">${escapeHtml(r.roomName)} 예약하기</button>` : ''}
           </div>`;
       }).join('');
     }
@@ -1072,7 +1099,6 @@
       const now = nowMinutes();
       const firstSlot = TIME_SLOTS[0];
       const lastStartSlot = TIME_SLOTS[TIME_SLOTS.length - 1];
-
       let startSlot = firstSlot;
       if (now >= 24 * 60) {
         startSlot = lastStartSlot;
@@ -1085,8 +1111,7 @@
         }
       }
       const nextEndMin = Math.min(toMin(startSlot) + 60, 24 * 60);
-      const endSlot = minsToHhmm(nextEndMin);
-      return { startSlot, endSlot };
+      return { startSlot, endSlot: minsToHhmm(nextEndMin) };
     }
 
     function goReserveForRoom(roomId) {
@@ -1121,8 +1146,8 @@
       const isPastDate = (date < todayIso());
       const nowMin = nowMinutes();
       document.querySelector('#timetableGrid thead').innerHTML = `<tr><th style="width:104px;">시간</th>${rooms.map(r => {
-        const note = String(r.roomId) === '307' ? '' : getDayBlockSummary(r.roomId, date);
-        return `<th>${r.roomName}${note ? `<br><small style="color:#b45309;">${note}</small>` : ''}</th>`;
+        const note = getDayBlockSummary(r.roomId, date);
+        return `<th>${escapeHtml(r.roomName)}${note ? `<br><small style="color:#b45309;">${escapeHtml(note)}</small>` : ''}</th>`;
       }).join('')}</tr>`;
       document.querySelector('#timetableGrid tbody').innerHTML = TIME_SLOTS.map(startStr => {
         const startMin = toMin(startStr), endMin = startMin + 30;
@@ -1137,12 +1162,12 @@
             return `<td><div class="slot-btn is-blocked" title="${escapeHtml(blk)}">${escapeHtml(shortBlk)}</div></td>`;
           }
           const hit = reservations.find(x => x.date === date && String(x.roomId) === String(r.roomId) && x.startTime < endStr && x.endTime > startStr);
-          if (!hit) return `<td><button type="button" class="slot-btn is-empty" onclick="openReserveModal('${r.roomId}','${date}','${startStr}','${endStr}')">예약 가능</button></td>`;
+          if (!hit) return `<td><button type="button" class="slot-btn is-empty" onclick="openReserveModal('${escapeHtml(r.roomId)}','${date}','${startStr}','${endStr}')">예약 가능</button></td>`;
           const isCont = contSet.has(hit.resId);
           const isMine = String(hit.userId) === String(session.user.userId);
-          const label = `${hit.userName}(${hit.memberCount}명)${isCont ? '<span class="cont-badge">연속</span>' : ''}${hit.splitUsers ? '<span class="split-badge">분할</span>' : ''}`;
-          if (isMine || isAdmin()) return `<td><button type="button" class="slot-btn is-mine ${isCont ? 'is-continuous' : ''}" onclick="cancelRes('${hit.resId}')">${label}</button></td>`;
-          return `<td><button type="button" class="slot-btn is-other ${isCont ? 'is-continuous' : ''}" title="클릭하여 분할 사용 신청" onclick="openSplitModal('${hit.resId}')">${label}</button></td>`;
+          const label = `${escapeHtml(hit.userName)}(${Number(hit.memberCount || 1)}명)${isCont ? '<span class="cont-badge">연속</span>' : ''}${hit.splitUsers ? '<span class="split-badge">분할</span>' : ''}`;
+          if (isMine || isAdmin()) return `<td><button type="button" class="slot-btn is-mine ${isCont ? 'is-continuous' : ''}" onclick="cancelRes('${escapeHtml(hit.resId)}')">${label}</button></td>`;
+          return `<td><button type="button" class="slot-btn is-other ${isCont ? 'is-continuous' : ''}" title="클릭하여 분할 사용 신청" onclick="openSplitModal('${escapeHtml(hit.resId)}')">${label}</button></td>`;
         }).join('');
         return `<tr class="${isNowRow ? 'is-now-row' : ''}"><th>${startStr}~${endStr}${isNowRow ? '<span class="now-badge">현재</span>' : ''}</th>${cells}</tr>`;
       }).join('');
@@ -1156,6 +1181,7 @@
     }
     function renderCalendar() {
       const selectedDate = document.getElementById('filterDate').value, contSet = getContinuousSet(reservations);
+      const { maxDate } = getAllowedDateRange();
       document.getElementById('calMonthTitle').textContent = `${calYear}년 ${calMonth + 1}월`;
       const firstDay = new Date(calYear, calMonth, 1).getDay(), lastDate = new Date(calYear, calMonth + 1, 0).getDate();
       const cells = [];
@@ -1164,15 +1190,15 @@
         const iso = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
         const allowed = isDateWithinAllowedRange(iso);
         const list = allowed ? reservations.filter(r => r.date === iso) : [];
-        const pills = list.slice(0, 3).map(r => `<span class="cal-pill ${contSet.has(r.resId) ? 'is-cont' : ''}">${r.roomId} ${r.startTime} ${r.userName}(${r.memberCount}명)</span>`).join('');
-        cells.push(`<button type="button" class="cal-day ${iso === selectedDate ? 'is-selected' : ''} ${!allowed ? 'is-muted' : ''}" ${!allowed ? 'disabled title="이틀 후까지만 조회 가능"' : ''} onclick="pickCalendarDate('${iso}')"><strong>${d}${isKoreanHoliday(iso) ? ' <small style="color:#dc2626;">공휴일</small>' : ''}</strong>${pills}${list.length > 3 ? `<small>+${list.length - 3}</small>` : ''}</button>`);
+        const pills = list.slice(0, 3).map(r => `<span class="cal-pill ${contSet.has(r.resId) ? 'is-cont' : ''}">${escapeHtml(r.roomId)} ${escapeHtml(r.startTime)} ${escapeHtml(r.userName)}(${Number(r.memberCount || 1)}명)</span>`).join('');
+        cells.push(`<button type="button" class="cal-day ${iso === selectedDate ? 'is-selected' : ''} ${!allowed ? 'is-muted' : ''}" ${!allowed ? `disabled title="${maxDate}까지만 조회 가능"` : ''} onclick="pickCalendarDate('${iso}')"><strong>${d}${isKoreanHoliday(iso) ? ' <small style="color:#dc2626;">공휴일</small>' : ''}</strong>${pills}${list.length > 3 ? `<small>+${list.length - 3}</small>` : ''}</button>`);
       }
       document.getElementById('calDaysGrid').innerHTML = cells.join('');
     }
     function pickCalendarDate(iso) {
       if (!isDateWithinAllowedRange(iso)) {
         const { maxDate } = getAllowedDateRange();
-        return showSystemAlert(`예약 및 조회는 이틀 후(${maxDate})까지만 가능합니다.`, '조회 기간 제한', false);
+        return showSystemAlert(`예약 및 조회는 ${maxDate}까지만 가능합니다.`, '조회 기간 제한', false);
       }
       document.getElementById('filterDate').value = iso;
       clampFilterDate(false);
@@ -1192,22 +1218,22 @@
         return `
         <div class="res-card ${contSet.has(r.resId) ? 'is-continuous' : ''}">
           <div>
-            <strong>${r.roomId}호 · ${r.date} ${r.startTime}~${r.endTime}</strong>
+            <strong>${escapeHtml(r.roomId)}호 · ${escapeHtml(r.date)} ${escapeHtml(r.startTime)}~${escapeHtml(r.endTime)}</strong>
             ${contSet.has(r.resId) ? '<span class="cont-badge">연속</span>' : ''}
-            ${r.splitUsers ? `<span class="split-badge">분할:${r.splitUsers}</span>` : ''}
+            ${r.splitUsers ? `<span class="split-badge">분할:${escapeHtml(r.splitUsers)}</span>` : ''}
             ${!isOwner ? '<span class="split-badge" style="background:#0284c7;">참여</span>' : ''}
             <div style="font-size:0.8rem; font-weight:800; margin-top:3px;">
-              예약자: ${r.userName} · ${r.memberCount}명 · 인증: ${r.checkInStatus === 'checked_in' ? '완료' : '대기'}
-              ${pIds.length ? `<br>참여 학번: ${pIds.join(', ')}` : ''}
+              예약자: ${escapeHtml(r.userName)} · ${Number(r.memberCount || 1)}명 · 인증: ${r.checkInStatus === 'checked_in' ? '완료' : '대기'}
+              ${pIds.length ? `<br>참여 학번: ${escapeHtml(pIds.join(', '))}` : ''}
             </div>
           </div>
           <div class="row-actions">
-            ${(isOwner || isAdmin()) && canExtendReservation(r) ? `<button type="button" class="btn yellow" onclick="extendRes30('${r.resId}')">30분 연장</button>` : ''}
-            ${(isOwner || isAdmin()) && r.date === today ? `<button type="button" class="btn" onclick="cancelResFromTime('${r.resId}','${curBlock}')">${curBlock}부터 비우기</button>` : ''}
-            <button type="button" class="btn green" onclick="triggerIcsByResId('${r.resId}')">일정 저장</button>
-            <button type="button" class="btn" onclick="triggerShareByResId('${r.resId}')">공유</button>
-            ${r.checkInStatus !== 'checked_in' ? `<button type="button" class="btn cyan" onclick="openVerifyModal('${r.resId}')">입실 인증</button>` : ''}
-            ${(isOwner || isAdmin()) ? `<button type="button" class="btn red" onclick="cancelRes('${r.resId}')">전체 취소</button>` : ''}
+            ${(isOwner || isAdmin()) && canExtendReservation(r) ? `<button type="button" class="btn yellow" onclick="extendRes30('${escapeHtml(r.resId)}')">30분 연장</button>` : ''}
+            ${(isOwner || isAdmin()) && r.date === today ? `<button type="button" class="btn" onclick="cancelResFromTime('${escapeHtml(r.resId)}','${curBlock}')">${curBlock}부터 비우기</button>` : ''}
+            <button type="button" class="btn green" onclick="triggerIcsByResId('${escapeHtml(r.resId)}')">일정 저장</button>
+            <button type="button" class="btn" onclick="triggerShareByResId('${escapeHtml(r.resId)}')">공유</button>
+            ${r.checkInStatus !== 'checked_in' ? `<button type="button" class="btn cyan" onclick="openVerifyModal('${escapeHtml(r.resId)}')">입실 인증</button>` : ''}
+            ${(isOwner || isAdmin()) ? `<button type="button" class="btn red" onclick="cancelRes('${escapeHtml(r.resId)}')">전체 취소</button>` : ''}
           </div>
         </div>`;
       }).join('');
@@ -1222,13 +1248,13 @@
         return `
           <div class="res-card">
             <div>
-              <strong>[${statusLabel}] ${sq.roomId}호 · ${sq.date} ${sq.startTime}~${sq.endTime}</strong>
-              <div style="font-size:0.8rem; font-weight:800; margin-top:3px;">신청자: ${sq.requesterName}(${sq.memberCount}명) / 원예약자: ${sq.ownerName} · 사유: ${sq.memo}</div>
+              <strong>[${statusLabel}] ${escapeHtml(sq.roomId)}호 · ${escapeHtml(sq.date)} ${escapeHtml(sq.startTime)}~${escapeHtml(sq.endTime)}</strong>
+              <div style="font-size:0.8rem; font-weight:800; margin-top:3px;">신청자: ${escapeHtml(sq.requesterName)}(${Number(sq.memberCount || 1)}명) / 원예약자: ${escapeHtml(sq.ownerName)} · 사유: ${escapeHtml(sq.memo)}</div>
             </div>
             ${isOwner && sq.status === 'pending' ? `
               <div class="row-actions">
-                <button type="button" class="btn green" onclick="respondSplit('${sq.splitId}','accepted')">수락</button>
-                <button type="button" class="btn red" onclick="respondSplit('${sq.splitId}','rejected')">거절</button>
+                <button type="button" class="btn green" onclick="respondSplit('${escapeHtml(sq.splitId)}','accepted')">수락</button>
+                <button type="button" class="btn red" onclick="respondSplit('${escapeHtml(sq.splitId)}','rejected')">거절</button>
               </div>` : ''}
           </div>`;
       }).join('');
@@ -1252,7 +1278,7 @@
       const box = document.getElementById('participantListBox');
       const row = document.createElement('div');
       row.style.cssText = 'display:grid; grid-template-columns:1fr auto; gap:6px;';
-      row.innerHTML = `<input type="text" class="participant-sid-input" value="${val}" placeholder="참여 스터디원 학번 입력"><button type="button" class="btn red" style="padding:4px 9px;" onclick="this.parentElement.remove()">삭제</button>`;
+      row.innerHTML = `<input type="text" class="participant-sid-input" value="${escapeHtml(val)}" placeholder="참여 스터디원 학번 입력"><button type="button" class="btn red" style="padding:4px 9px;" onclick="this.parentElement.remove()">삭제</button>`;
       box.appendChild(row);
     }
     function getParticipantStudentIds() {
@@ -1284,7 +1310,7 @@
       const selectedDate = document.getElementById('resDate').value;
       if (!isDateWithinAllowedRange(selectedDate)) {
         const { maxDate } = getAllowedDateRange();
-        return showSystemAlert(`예약은 이틀 후(${maxDate})까지만 가능합니다.`, '예약 기간 제한', false);
+        return showSystemAlert(`예약은 ${maxDate}까지만 가능합니다.`, '예약 기간 제한', false);
       }
       const btn = document.getElementById('resSubmitBtn');
       btn.disabled = true;
@@ -1367,7 +1393,7 @@
       const mine = reservations.filter(r => r.checkInStatus !== 'checked_in' && (isAdmin() || isMyOrParticipantRes(r)));
       const sel = document.getElementById('verifyResId');
       if (!mine.length) return showSystemAlert('인증 대기 중인 예약이 없습니다.', '안내', false);
-      sel.innerHTML = mine.map(r => `<option value="${r.resId}">${r.roomId}호 · ${r.date} ${r.startTime}~${r.endTime} (${r.userName})</option>`).join('');
+      sel.innerHTML = mine.map(r => `<option value="${escapeHtml(r.resId)}">${escapeHtml(r.roomId)}호 · ${escapeHtml(r.date)} ${escapeHtml(r.startTime)}~${escapeHtml(r.endTime)} (${escapeHtml(r.userName)})</option>`).join('');
       if (resId) sel.value = resId;
       document.getElementById('verifyStudentId').value = String(session.user.studentId || '').trim();
       openModal('verifyModal');
@@ -1420,7 +1446,7 @@
         return { visible: false, label: `노출 예정 (${start} 시작)`, badgeClass: 'busy' };
       }
       if (end && today > end) {
-        return { visible: false, label: `기간 만료 (자동 비활성)`, badgeClass: 'blocked' };
+        return { visible: false, label: '기간 만료 (자동 비활성)', badgeClass: 'blocked' };
       }
       return { visible: true, label: '노출 중', badgeClass: 'ok' };
     }
@@ -1432,10 +1458,6 @@
       if (s) return `노출 기간: ${s}부터 상시`;
       if (e) return `노출 기간: ~ ${e}까지`;
       return '노출 기간: 상시 노출';
-    }
-
-    function escapeHtml(str) {
-      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
     function renderSavedNoticePreview() {
@@ -1451,9 +1473,9 @@
         <div class="saved-notice-card">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
             <strong>저장된 공지: ${escapeHtml(n.title || '(제목 없음)')}</strong>
-            <span class="status-badge ${status.badgeClass}">${status.label}</span>
+            <span class="status-badge ${status.badgeClass}">${escapeHtml(status.label)}</span>
           </div>
-          <div style="font-size:0.76rem; font-weight:800; color:#555;">${formatNoticePeriodText(n)}</div>
+          <div style="font-size:0.76rem; font-weight:800; color:#555;">${escapeHtml(formatNoticePeriodText(n))}</div>
           <div class="saved-notice-body">${escapeHtml(n.body || '')}</div>
           <div class="row-actions">
             <button type="button" class="btn yellow" onclick="loadNoticeToForm()">이 공지 수정하기</button>
@@ -1520,21 +1542,21 @@
       document.querySelector('#adminUsersTable thead').innerHTML = `<tr><th>아이디</th><th>이름</th><th>권한</th><th>학번</th><th>규칙동의</th><th>경고</th><th>이용 제한</th><th>기기</th><th>관리</th></tr>`;
       document.querySelector('#adminUsersTable tbody').innerHTML = adminUsers.map(u => `
         <tr>
-          <td>${u.userId}</td>
-          <td>${u.name}</td>
+          <td>${escapeHtml(u.userId)}</td>
+          <td>${escapeHtml(u.name)}</td>
           <td>${u.role === 'admin' ? '관리자' : '일반'}</td>
-          <td>${u.studentId || '-'}</td>
+          <td>${escapeHtml(u.studentId || '-')}</td>
           <td>${u.rulesAgreed ? '<strong style="color:#166534;">동의완료</strong>' : '미동의'}</td>
-          <td>${u.warnings || 0}회</td>
+          <td>${Number(u.warnings || 0)}회</td>
           <td>${u.restricted ? '<strong style="color:#dc2626;">제한됨</strong>' : '정상'}</td>
           <td>${u.deviceBound ? '등록됨' : '없음'}</td>
           <td>
             <div class="row-actions">
-              <button type="button" class="btn" onclick="adminUpdateUserWarn('${u.userId}', ${(u.warnings || 0) + 1})">경고+1</button>
-              <button type="button" class="btn" onclick="adminUpdateUserWarn('${u.userId}', 0)">초기화</button>
-              <button type="button" class="btn ${u.restricted ? 'green' : 'yellow'}" onclick="adminToggleRestrict('${u.userId}', ${!u.restricted})">${u.restricted ? '제한해제' : '이용제한'}</button>
-              <button type="button" class="btn cyan" onclick="adminResetDevice('${u.userId}')">기기초기화</button>
-              <button type="button" class="btn red" onclick="adminDeleteUser('${u.userId}')">삭제</button>
+              <button type="button" class="btn" onclick="adminUpdateUserWarn('${escapeHtml(u.userId)}', ${Number(u.warnings || 0) + 1})">경고+1</button>
+              <button type="button" class="btn" onclick="adminUpdateUserWarn('${escapeHtml(u.userId)}', 0)">초기화</button>
+              <button type="button" class="btn ${u.restricted ? 'green' : 'yellow'}" onclick="adminToggleRestrict('${escapeHtml(u.userId)}', ${!u.restricted})">${u.restricted ? '제한해제' : '이용제한'}</button>
+              <button type="button" class="btn cyan" onclick="adminResetDevice('${escapeHtml(u.userId)}')">기기초기화</button>
+              <button type="button" class="btn red" onclick="adminDeleteUser('${escapeHtml(u.userId)}')">삭제</button>
             </div>
           </td>
         </tr>`).join('');
@@ -1579,13 +1601,13 @@
       document.querySelector('#adminResTable thead').innerHTML = `<tr><th>호실</th><th>날짜</th><th>시간</th><th>예약자</th><th>인증</th><th>관리</th></tr>`;
       document.querySelector('#adminResTable tbody').innerHTML = reservations.map(r => `
         <tr>
-          <td>${r.roomId}호</td><td>${r.date}</td><td>${r.startTime}~${r.endTime}</td><td>${r.userName} (${r.memberCount}명)</td>
+          <td>${escapeHtml(r.roomId)}호</td><td>${escapeHtml(r.date)}</td><td>${escapeHtml(r.startTime)}~${escapeHtml(r.endTime)}</td><td>${escapeHtml(r.userName)} (${Number(r.memberCount || 1)}명)</td>
           <td>${r.checkInStatus === 'checked_in' ? '완료' : '대기'}</td>
           <td>
             <div class="row-actions">
-              <button type="button" class="btn green" onclick="adminForceCheckIn('${r.resId}')">강제인증</button>
-              <button type="button" class="btn cyan" onclick="openAdminEditRes('${r.resId}')">수정</button>
-              <button type="button" class="btn red" onclick="cancelRes('${r.resId}')">삭제</button>
+              <button type="button" class="btn green" onclick="adminForceCheckIn('${escapeHtml(r.resId)}')">강제인증</button>
+              <button type="button" class="btn cyan" onclick="openAdminEditRes('${escapeHtml(r.resId)}')">수정</button>
+              <button type="button" class="btn red" onclick="cancelRes('${escapeHtml(r.resId)}')">삭제</button>
             </div>
           </td>
         </tr>`).join('');
@@ -1628,12 +1650,12 @@
         const isFixed = !b.blockId;
         return `
         <tr>
-          <td>${b.roomId}호</td>
-          <td>${b.startDate} ~ ${b.endDate}</td>
-          <td>${(b.startTime && b.endTime) ? `${b.startTime}~${b.endTime}` : '종일'}</td>
-          <td>${b.daysOfWeek || '매일'}</td>
-          <td>${b.reason}</td>
-          <td>${isFixed ? '<small style="color:#666;">기본규칙</small>' : `<button type="button" class="btn red" onclick="adminRemoveBlock('${b.blockId}')">해제</button>`}</td>
+          <td>${escapeHtml(b.roomId)}호</td>
+          <td>${escapeHtml(b.startDate)} ~ ${escapeHtml(b.endDate)}</td>
+          <td>${(b.startTime && b.endTime) ? `${escapeHtml(b.startTime)}~${escapeHtml(b.endTime)}` : '종일'}</td>
+          <td>${escapeHtml(b.daysOfWeek || '매일')}</td>
+          <td>${escapeHtml(b.reason)}</td>
+          <td>${isFixed ? '<small style="color:#666;">기본규칙</small>' : `<button type="button" class="btn red" onclick="adminRemoveBlock('${escapeHtml(b.blockId)}')">해제</button>`}</td>
         </tr>`;
       }).join('');
     }
@@ -1668,20 +1690,20 @@
       document.querySelector('#adminCleanupTable thead').innerHTML = `<tr><th>접수시각</th><th>호실</th><th>신고자</th><th>짐방치</th><th>뒷정리</th><th>메모</th></tr>`;
       document.querySelector('#adminCleanupTable tbody').innerHTML = adminCleanupLogs.map(l => `
         <tr>
-          <td>${l.date} ${String(l.createdAt || '').slice(11, 16)}</td>
-          <td>${l.roomId}호</td>
-          <td>${l.reporterName} (${l.reporterUserId})</td>
+          <td>${escapeHtml(l.date)} ${escapeHtml(String(l.createdAt || '').slice(11, 16))}</td>
+          <td>${escapeHtml(l.roomId)}호</td>
+          <td>${escapeHtml(l.reporterName)} (${escapeHtml(l.reporterUserId)})</td>
           <td>${l.hasLeftItems ? '<strong style="color:#dc2626;">신고됨</strong>' : '없음'}</td>
           <td>${l.cleanupConfirmed ? '완료' : '미확인'}</td>
-          <td>${l.memo || '-'}</td>
+          <td>${escapeHtml(l.memo || '-')}</td>
         </tr>`).join('') || '<tr><td colspan="6">신고/퇴실 로그가 없습니다.</td></tr>';
 
       document.querySelector('#adminConsentsTable thead').innerHTML = `<tr><th>동의시각</th><th>이름(ID)</th><th>버전</th></tr>`;
       document.querySelector('#adminConsentsTable tbody').innerHTML = adminRuleConsents.map(c => `
         <tr>
-          <td>${String(c.agreedAt || '').replace('T', ' ').slice(0, 16)}</td>
-          <td>${c.userName} (${c.userId})</td>
-          <td>${c.rulesVersion}</td>
+          <td>${escapeHtml(String(c.agreedAt || '').replace('T', ' ').slice(0, 16))}</td>
+          <td>${escapeHtml(c.userName)} (${escapeHtml(c.userId)})</td>
+          <td>${escapeHtml(c.rulesVersion)}</td>
         </tr>`).join('') || '<tr><td colspan="3">동의 기록이 없습니다.</td></tr>';
     }
 
@@ -1731,21 +1753,29 @@
       showLoading(msg);
       try {
         const [rRes, bRes, resRes, sRes] = await Promise.all([
-          callApi({ action: 'listRooms' }, msg),
-          callApi({ action: 'listRoomBlocks' }, msg),
-          callApi({ action: 'listReservations' }, msg),
-          callApi({ action: 'listSplitRequests' }, msg)
+          callApi({ action: 'listRooms' }, ''),
+          callApi({ action: 'listRoomBlocks' }, ''),
+          callApi({ action: 'listReservations' }, ''),
+          callApi({ action: 'listSplitRequests' }, '')
         ]);
         if (rRes && rRes.ok) {
           rooms = rRes.rooms || [];
-          const opts = rooms.map(r => `<option value="${r.roomId}">${r.roomName}</option>`).join('');
+          const opts = rooms.map(r => `<option value="${escapeHtml(r.roomId)}">${escapeHtml(r.roomName)}</option>`).join('');
           document.getElementById('resRoomId').innerHTML = opts;
           document.getElementById('admEditRoomId').innerHTML = opts;
           document.getElementById('admBlkRoomId').innerHTML = opts;
+          if (rRes.minDate && rRes.maxDate) {
+            allowedRangeMeta = {
+              minDate: String(rRes.minDate),
+              maxDate: String(rRes.maxDate),
+              maxAdvanceDays: Number(rRes.maxAdvanceDays || 0)
+            };
+          }
         }
         if (bRes && bRes.ok) blocks = bRes.blocks || [];
         if (resRes && resRes.ok) reservations = resRes.reservations || [];
         if (sRes && sRes.ok) splitRequests = sRes.requests || [];
+        clampFilterDate(false);
         renderHomeDashboard(); renderTimetable(); renderCalendar(); renderMyReservations(); renderSplitRequests();
         if (isAdmin()) { renderAdminRes(); renderAdminBlocks(); }
       } finally { hideLoading(); }
