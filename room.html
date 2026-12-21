@@ -1103,7 +1103,7 @@
             ${(isOwner || isAdmin()) && r.date === today ? `<button type="button" class="btn" onclick="cancelResFromTime('${r.resId}','${curBlock}')">${curBlock}부터 비우기</button>` : ''}
             <button type="button" class="btn green" onclick="triggerIcsByResId('${r.resId}')">일정 저장</button>
             <button type="button" class="btn" onclick="triggerShareByResId('${r.resId}')">공유</button>
-            ${r.checkInStatus !== 'checked_in' ? `<button type="button" class="btn cyan" onclick="openVerifyModal('${r.resId}')">위치 인증</button>` : ''}
+            ${r.checkInStatus !== 'checked_in' ? `<button type="button" class="btn cyan" onclick="openVerifyModal('${r.resId}')">입실 인증</button>` : ''}
             ${(isOwner || isAdmin()) ? `<button type="button" class="btn red" onclick="cancelRes('${r.resId}')">전체 취소</button>` : ''}
           </div>
         </div>`;
