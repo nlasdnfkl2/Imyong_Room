@@ -519,11 +519,12 @@
       ruleType: 'seasonal'
     };
 
+    // 기존: 9 * 60 ~ 22 * 60
     const TIME_SLOTS = [];
-    for (let m = 9 * 60; m < 22 * 60; m += 30) {
+    for (let m = 0; m < 24 * 60; m += 30) {
       TIME_SLOTS.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
     }
-    const END_SLOTS = [...TIME_SLOTS.slice(1), '22:00'];
+    const END_SLOTS = [...TIME_SLOTS.slice(1), '24:00'];
 
     let session = null;
     let rooms = [];
@@ -735,7 +736,9 @@
 
     function canExtendReservation(r) {
       const nextEndMin = toMin(r.endTime) + 30;
-      if (nextEndMin > 22 * 60 || nextEndMin - toMin(r.startTime) > 180) return false;
+      // 기존: if (nextEndMin > 22 * 60 || ...)
+      if (nextEndMin > 24 * 60 || nextEndMin - toMin(r.startTime) > 180) return false;
+
       const nextEndStr = minsToHhmm(nextEndMin);
       if (findBlockReason(r.roomId, r.date, r.endTime, nextEndStr)) return false;
       return !reservations.some(x =>
@@ -969,8 +972,9 @@
       const firstSlot = TIME_SLOTS[0];
       const lastStartSlot = TIME_SLOTS[TIME_SLOTS.length - 1];
 
+      // 기존: 22 * 60
       let startSlot = firstSlot;
-      if (now >= 22 * 60) {
+      if (now >= 24 * 60) {
         startSlot = lastStartSlot;
       } else {
         for (let i = TIME_SLOTS.length - 1; i >= 0; i--) {
@@ -980,8 +984,8 @@
           }
         }
       }
+      const nextEndMin = Math.min(toMin(startSlot) + 60, 24 * 60);
 
-      const nextEndMin = Math.min(toMin(startSlot) + 60, 22 * 60);
       const endSlot = minsToHhmm(nextEndMin);
       return { startSlot, endSlot };
     }
@@ -1001,8 +1005,9 @@
       document.getElementById('resStartTime').innerHTML = sOpts;
       document.getElementById('admEditStart').innerHTML = sOpts;
       document.getElementById('admEditEnd').innerHTML = eOpts;
-      document.getElementById('admBlkStartTime').innerHTML = `<option value="">종일 (09:00~22:00)</option>` + sOpts;
-      document.getElementById('admBlkEndTime').innerHTML = `<option value="">종일 (22:00)</option>` + eOpts;
+      document.getElementById('admBlkStartTime').innerHTML = `<option value="">종일 (00:00~24:00)</option>` + sOpts;
+      document.getElementById('admBlkEndTime').innerHTML = `<option value="">종일 (24:00)</option>` + eOpts;
+
       syncEndTimeOptions();
     }
     function syncEndTimeOptions() {
