@@ -297,13 +297,18 @@
     }
 
     function enterAfterRulesConsent(sessionData, redirectUrl) {
+      if (sessionData && sessionData.user) {
+        sessionData.user.rulesAgreed = true;
+        sessionData.user.rulesVersion = RULES_VERSION;
+      }
       localStorage.setItem(SESSION_KEY, JSON.stringify(sessionData));
       window.location.href = redirectUrl || 'room.html';
     }
 
     function proceedWithRulesGate(sessionData, redirectUrl, serverAgreed) {
       const uid = sessionData && sessionData.user ? sessionData.user.userId : '';
-      const agreed = (typeof serverAgreed === 'boolean') ? serverAgreed : hasAgreedRulesCache(uid);
+      const userAgreed = !!(sessionData && sessionData.user && sessionData.user.rulesAgreed);
+      const agreed = (serverAgreed === true) || userAgreed || hasAgreedRulesCache(uid);
       if (agreed) {
         try { localStorage.setItem(getRulesConsentKey(uid), '1'); } catch (_) {}
         enterAfterRulesConsent(sessionData, redirectUrl);
@@ -348,6 +353,10 @@
         }
 
         try { localStorage.setItem(getRulesConsentKey(uid), '1'); } catch (_) {}
+        if (targetSession && targetSession.user) {
+          targetSession.user.rulesAgreed = true;
+          targetSession.user.rulesVersion = res.rulesVersion || RULES_VERSION;
+        }
         document.getElementById('rulesConsentModal').classList.remove('is-open');
         pendingSession = null;
         enterAfterRulesConsent(targetSession, targetUrl);
@@ -655,7 +664,8 @@
         if (s && s.token && s.user) {
           const v = await callApi({ action: 'verifySession', token: s.token });
           if (v && v.ok && v.valid) {
-            if (v.rulesAgreed) {
+            const isAgreed = (v.rulesAgreed === true) || !!(v.user && v.user.rulesAgreed) || hasAgreedRulesCache(s.user.userId);
+            if (isAgreed) {
               try { localStorage.setItem(getRulesConsentKey(s.user.userId), '1'); } catch (_) {}
               window.location.replace('room.html');
             } else {
