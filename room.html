@@ -800,33 +800,37 @@
       document.getElementById('resEndTime').innerHTML = opts.map(t => `<option value="${t}">${t}</option>`).join('');
     }
 
-    function renderTimetable() {
-      const date = document.getElementById('filterDate').value || todayIso();
-      const contSet = getContinuousSet(reservations);
-      const isToday = (date === todayIso());
-      const nowMin = nowMinutes();
-      document.querySelector('#timetableGrid thead').innerHTML = `<tr><th style="width:104px;">시간</th>${rooms.map(r => {
-        const blk = findBlockReason(r.roomId, date);
-        return `<th>${r.roomName}${blk ? `<br><small style="color:#dc2626;">사용불가</small>` : ''}</th>`;
-      }).join('')}</tr>`;
-      document.querySelector('#timetableGrid tbody').innerHTML = TIME_SLOTS.map(startStr => {
-        const startMin = toMin(startStr), endMin = startMin + 30;
-        const endStr = `${String(Math.floor(endMin / 60)).padStart(2, '0')}:${String(endMin % 60).padStart(2, '0')}`;
-        const isNowRow = isToday && nowMin >= startMin && nowMin < endMin;
-        const cells = rooms.map(r => {
-          const blk = findBlockReason(r.roomId, date);
-          if (blk) return `<td><div class="slot-btn is-blocked" title="${blk}">사용 불가</div></td>`;
-          const hit = reservations.find(x => x.date === date && String(x.roomId) === String(r.roomId) && x.startTime < endStr && x.endTime > startStr);
-          if (!hit) return `<td><button type="button" class="slot-btn is-empty" onclick="openReserveModal('${r.roomId}','${date}','${startStr}','${endStr}')">예약 가능</button></td>`;
-          const isCont = contSet.has(hit.resId);
-          const isMine = String(hit.userId) === String(session.user.userId);
-          const label = `${hit.userName}(${hit.memberCount}명)${isCont ? '<span class="cont-badge">연속</span>' : ''}${hit.splitUsers ? '<span class="split-badge">분할</span>' : ''}`;
-          if (isMine || isAdmin()) return `<td><button type="button" class="slot-btn is-mine ${isCont ? 'is-continuous' : ''}" onclick="cancelRes('${hit.resId}')">${label}</button></td>`;
-          return `<td><button type="button" class="slot-btn is-other ${isCont ? 'is-continuous' : ''}" title="클릭하여 분할 사용 신청" onclick="openSplitModal('${hit.resId}')">${label}</button></td>`;
-        }).join('');
-        return `<tr class="${isNowRow ? 'is-now-row' : ''}"><th>${startStr}~${endStr}${isNowRow ? '<span class="now-badge">현재</span>' : ''}</th>${cells}</tr>`;
-      }).join('');
-    }
+function renderTimetable() {
+  const date = document.getElementById('filterDate').value || todayIso();
+  const contSet = getContinuousSet(reservations);
+  const isToday = (date === todayIso());
+  const isPastDate = (date < todayIso());
+  const nowMin = nowMinutes();
+  document.querySelector('#timetableGrid thead').innerHTML = `<tr><th style="width:104px;">시간</th>${rooms.map(r => {
+    const blk = findBlockReason(r.roomId, date);
+    return `<th>${r.roomName}${blk ? `<br><small style="color:#dc2626;">사용불가</small>` : ''}</th>`;
+  }).join('')}</tr>`;
+  document.querySelector('#timetableGrid tbody').innerHTML = TIME_SLOTS.map(startStr => {
+    const startMin = toMin(startStr), endMin = startMin + 30;
+    const endStr = `${String(Math.floor(endMin / 60)).padStart(2, '0')}:${String(endMin % 60).padStart(2, '0')}`;
+    const isNowRow = isToday && nowMin >= startMin && nowMin < endMin;
+    const isPastSlot = isPastDate || (isToday && endMin <= nowMin);
+    if (isPastSlot) return ''; // 지난 시간 행 자체를 안 보이게 하려면 이 줄 유지 (회색 잠금으로만 남기려면 제거)
+    const cells = rooms.map(r => {
+      const blk = findBlockReason(r.roomId, date);
+      if (blk) return `<td><div class="slot-btn is-blocked" title="${blk}">사용 불가</div></td>`;
+      const hit = reservations.find(x => x.date === date && String(x.roomId) === String(r.roomId) && x.startTime < endStr && x.endTime > startStr);
+      if (!hit) return `<td><button type="button" class="slot-btn is-empty" onclick="openReserveModal('${r.roomId}','${date}','${startStr}','${endStr}')">예약 가능</button></td>`;
+      const isCont = contSet.has(hit.resId);
+      const isMine = String(hit.userId) === String(session.user.userId);
+      const label = `${hit.userName}(${hit.memberCount}명)${isCont ? '<span class="cont-badge">연속</span>' : ''}${hit.splitUsers ? '<span class="split-badge">분할</span>' : ''}`;
+      if (isMine || isAdmin()) return `<td><button type="button" class="slot-btn is-mine ${isCont ? 'is-continuous' : ''}" onclick="cancelRes('${hit.resId}')">${label}</button></td>`;
+      return `<td><button type="button" class="slot-btn is-other ${isCont ? 'is-continuous' : ''}" title="클릭하여 분할 사용 신청" onclick="openSplitModal('${hit.resId}')">${label}</button></td>`;
+    }).join('');
+    return `<tr class="${isNowRow ? 'is-now-row' : ''}"><th>${startStr}~${endStr}${isNowRow ? '<span class="now-badge">현재</span>' : ''}</th>${cells}</tr>`;
+  }).join('');
+}
+
 
     function shiftMonth(delta) {
       calMonth += delta;
