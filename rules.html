@@ -81,7 +81,6 @@
       cursor: pointer;
     }
     .btn.cyan { background: var(--cyan); }
-    .btn.green { background: var(--green); }
     .alert-banner {
       background: var(--red-bg);
       border: var(--border-thick);
@@ -178,8 +177,7 @@
         <h1>동계 스터디룸 이용 규칙 안내</h1>
       </div>
       <div class="nav-actions">
-        <a class="btn cyan" href="room.html">예약 현황 보드</a>
-        <a class="btn green" href="index.html">로그인 / 회원가입</a>
+        <button type="button" class="btn cyan" onclick="goBack()">← 이전 화면으로</button>
       </div>
     </header>
 
@@ -286,5 +284,20 @@
       동계 스터디룸 예약 시스템 (306 · 307 · 308호) · 로그인 화면의 이름·비밀번호 또는 우측 하단 관리자 버튼으로 접속
     </footer>
   </div>
+
+  <script>
+    function goBack() {
+      if (window.history.length > 1) {
+        window.history.back();
+        return;
+      }
+      if (document.referrer) {
+        window.location.href = document.referrer;
+        return;
+      }
+      window.close();
+      window.location.href = 'index.html';
+    }
+  </script>
 </body>
 </html>
