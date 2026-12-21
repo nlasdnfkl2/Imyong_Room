@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>이용 규칙 안내 // 동계 스터디룸 예약 (306·307·308호)</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <style>
+    :root {
+      --black: #111;
+      --bg: #f8f7f2;
+      --bg-subtle: #f4f4f0;
+      --yellow: #fef08a;
+      --cyan: #67e8f9;
+      --green: #86efac;
+      --red-bg: #fee2e2;
+      --red-text: #7f1d1d;
+      --border: 2px solid #111;
+      --border-thick: 3px solid #111;
+      --shadow-sm: 3px 3px 0 #111;
+      --shadow-lg: 8px 8px 0 #111;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Pretendard Variable', Pretendard, sans-serif;
+      background: var(--bg);
+      color: var(--black);
+      padding: 18px;
+      line-height: 1.55;
+    }
+    .wrap {
+      max-width: 900px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .header {
+      background: var(--yellow);
+      border: var(--border-thick);
+      box-shadow: var(--shadow-lg);
+      padding: 18px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .badge {
+      display: inline-block;
+      background: var(--green);
+      border: var(--border);
+      padding: 2px 9px;
+      font-size: 0.74rem;
+      font-weight: 900;
+      margin-bottom: 6px;
+    }
+    .header h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+    }
+    .nav-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-block;
+      background: #fff;
+      color: #111;
+      border: var(--border);
+      box-shadow: 2px 2px 0 #111;
+      padding: 8px 13px;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 900;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn.cyan { background: var(--cyan); }
+    .btn.green { background: var(--green); }
+    .alert-banner {
+      background: var(--red-bg);
+      border: var(--border-thick);
+      box-shadow: var(--shadow-sm);
+      padding: 14px 16px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--red-text);
+    }
+    .card {
+      background: #fff;
+      border: var(--border-thick);
+      box-shadow: var(--shadow-lg);
+      padding: 18px 20px;
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1.08rem;
+      font-weight: 900;
+      border-bottom: 2px solid #111;
+      padding-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      background: var(--yellow);
+      border: 2px solid #111;
+      font-size: 0.8rem;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 720px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    .sub-box {
+      background: var(--bg-subtle);
+      border: var(--border);
+      padding: 12px 14px;
+    }
+    .sub-box strong.label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 900;
+      margin-bottom: 4px;
+    }
+    .rule-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+    .rule-list li + li { margin-top: 6px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      font-weight: 800;
+    }
+    th, td {
+      border: var(--border);
+      padding: 9px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: var(--bg-subtle);
+      font-weight: 900;
+    }
+    .footer {
+      text-align: center;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #444;
+      padding: 6px 0 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="header">
+      <div>
+        <span class="badge">WINTER STUDYROOM · 306 · 307 · 308호</span>
+        <h1>동계 스터디룸 이용 규칙 안내</h1>
+      </div>
+      <div class="nav-actions">
+        <a class="btn cyan" href="room.html">예약 현황 보드</a>
+        <a class="btn green" href="index.html">로그인 / 회원가입</a>
+      </div>
+    </header>
+
+    <div class="alert-banner">
+      계정 도용 · 부정 이용 · 독점 · 갈등 유발 적발 시 연루된 모든 계정이 한 번에 이용 정지됩니다.
+    </div>
+
+    <!-- 1. 기본 운영 및 예약 규칙 -->
+    <section class="card">
+      <h2><span class="num">1</span>기본 운영 및 예약 규칙</h2>
+      <div class="grid-2">
+        <div class="sub-box">
+          <strong class="label">운영 시간 · 예약 단위</strong>
+          <ul class="rule-list">
+            <li>운영 시간: <strong>09:00 ~ 22:00</strong></li>
+            <li>예약·연장 단위: <strong>30분 단위</strong></li>
+            <li>1회 최대 이용: <strong>3시간(180분)</strong></li>
+          </ul>
+        </div>
+        <div class="sub-box">
+          <strong class="label">오픈 범위 · 횟수 제한</strong>
+          <ul class="rule-list">
+            <li>대상: <strong>전체 학년</strong> 이용 가능 (회원가입 필요)</li>
+            <li>예약 가능일: 현재 서비스 시작 단계로 <strong>당일 예약만 가능</strong></li>
+            <li>예약 횟수: <strong>1일 최대 2회</strong></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 호실별 인원·시간 및 차단 일정 -->
+    <section class="card">
+      <h2><span class="num">2</span>호실별 이용 기준 및 제한 일정</h2>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 14%;">호실</th>
+            <th style="width: 44%;">인원 · 시간 기준</th>
+            <th>주요 사용 불가 / 변동 안내</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>306호</strong></td>
+            <td>개인(1명) 예약 시 <strong>최대 2시간(120분)</strong><br>2인 이상 최대 3시간(180분)</td>
+            <td rowspan="2">계절학기 운영 시간(월~토 09:00~12:00) 및 공식 행사·기타 사정에 따라 사용이 제한될 수 있습니다.</td>
+          </tr>
+          <tr>
+            <td><strong>307호</strong></td>
+            <td>비당일: <strong>2인 이상</strong> 예약 가능<br>당일: <strong>개인 예약 오픈</strong> (최대 3시간)</td>
+          </tr>
+          <tr>
+            <td><strong>308호</strong></td>
+            <td>비당일: <strong>2인 이상</strong> 예약 가능<br>당일: <strong>개인 예약 오픈</strong> (최대 3시간)</td>
+            <td><strong>교육대학원 수업 차단</strong><br>2027-01-11 ~ 2027-01-22 매일 09:00 ~ 17:30</td>
+          </tr>
+        </tbody>
+      </table>
+      <ul class="rule-list" style="margin-top: 12px;">
+        <li><strong>당일 빈 시간 2시간 단위 추가:</strong> 당일 남은 빈 시간에 한해 개인 2시간(120분) 단위로 추가 예약할 수 있습니다.</li>
+        <li><strong>30분 연장:</strong> 다음 시간대에 다른 예약이나 차단 일정이 없는 경우 30분 단위로 연장할 수 있습니다.</li>
+        <li><strong>빈 시간 임시 사용:</strong> 예약이 없는 시간대는 임시로 사용할 수 있으나, 예약이 잡히면 <strong>즉시 퇴실</strong>해야 합니다.</li>
+        <li><strong>공식 행사 비움 안내:</strong> 학과 공식 행사나 기타 사정으로 인해 기존 예약 중이라도 강의실을 비워야 할 수 있습니다.</li>
+      </ul>
+    </section>
+
+    <!-- 3. 계정 · 기기 등록 · 입퇴실 인증 -->
+    <section class="card">
+      <h2><span class="num">3</span>계정 · 기기 1대 등록 · QR 입·퇴실 인증</h2>
+      <ul class="rule-list">
+        <li><strong>계정당 기기 1대 등록:</strong> 최초 가입 또는 로그인 시 사용한 기기 1대가 계정에 등록되며, 다른 기기에서는 접근이 차단됩니다. 기기 변경 시 관리자에게 초기화를 요청해 주세요.</li>
+        <li><strong>입실 인증:</strong> 우정연수관 <strong>반경 100m 이내 GPS 위치 인증</strong>과 예약자 비밀번호 또는 등록된 참여 스터디원 학번으로 인증합니다.</li>
+        <li><strong>동일 기기 중복 제한:</strong> 같은 기기로 하루에 다른 계정의 입실 인증을 대신할 수 없습니다.</li>
+        <li><strong>노쇼(미입실) 자동 취소:</strong> 시작 시각 후 허용 시간이 지나도록 입실 인증을 하지 않으면 예약이 자동 취소되며 <strong>경고 1회</strong>가 누적됩니다.</li>
+      </ul>
+    </section>
+
+    <!-- 4. 뒷정리 · 짐 방치 · 제재 -->
+    <section class="card">
+      <h2><span class="num">4</span>세미나실 짐 빼기 · 뒷정리 · 제재 기준</h2>
+      <div class="grid-2">
+        <div class="sub-box">
+          <strong class="label">퇴실 시 필수 사항</strong>
+          <ul class="rule-list">
+            <li>세미나실 내에 개인 짐을 두고 가지 마세요.</li>
+            <li>QR 퇴실 시 <strong>뒷정리 완료 여부 확인</strong>을 필수로 체크합니다.</li>
+            <li>직전 이용자의 짐 방치·오염은 입실 화면이나 예약 보드의 <strong>짐 방치·뒷정리 신고</strong>로 접수할 수 있습니다.</li>
+          </ul>
+        </div>
+        <div class="sub-box" style="background: #fff5f5;">
+          <strong class="label" style="color: #7f1d1d;">즉시 정지(일괄 제재) 대상</strong>
+          <ul class="rule-list">
+            <li>계정 도용 및 대리 입실 인증</li>
+            <li>허위·부정 예약 및 장시간 독점</li>
+            <li>스터디원 간 갈등 유발 및 비매너 이용</li>
+            <li>적발 시 예약자·참여자·분할 이용자 등 <strong>연루 전원 일괄 정지</strong></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      동계 스터디룸 예약 시스템 (306 · 307 · 308호) · 오류 및 기기 초기화 문의: 관리자
+    </footer>
+  </div>
+</body>
+</html>
