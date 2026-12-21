@@ -82,7 +82,7 @@
     .timetable tr.is-now-row th { background: var(--yellow); border: 3px solid #111; }
     .timetable tr.is-now-row td { background: #fef9c3; }
     .now-badge { display: inline-block; background: #111; color: var(--yellow); font-size: 0.62rem; font-weight: 900; padding: 1px 4px; margin-left: 3px; }
-    .timetable { width: 100%; border-collapse: collapse; min-width: 640px; }
+    .timetable { width: 100%; border-collapse: collapse; min-width: 640px; table-layout: fixed; }
     .timetable th, .timetable td { border: 2px solid #111; padding: 4px 6px; text-align: center; font-size: 0.78rem; font-weight: 800; }
     .timetable th { background: var(--bg-subtle); font-weight: 900; }
     .slot-btn {
@@ -91,7 +91,10 @@
     }
     .slot-btn.is-empty { background: #f8fff7; color: #166534; }
     .slot-btn.is-empty:hover { background: var(--green); }
-    .slot-btn.is-blocked { background: #e5e7eb; color: #6b7280; cursor: not-allowed; }
+    .slot-btn.is-blocked {
+  background: #e5e7eb; color: #6b7280; cursor: not-allowed;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
     .slot-btn.is-other { background: #fef3c7; color: #78350f; }
     .slot-btn.is-other:hover { background: #fde68a; }
     .slot-btn.is-mine { background: var(--cyan); color: #111; }
@@ -497,27 +500,27 @@
     const DEVICE_KEY = 'imyong_device_token_v1';
     const MAX_ADVANCE_DAYS = 2;
 
-    const GRAD_SCHOOL_308_BLOCK = {
-      roomId: '308',
-      startDate: '2027-01-11',
-      endDate: '2027-01-22',
-      daysOfWeek: '0,1,2,3,4,5,6',
-      startTime: '09:00',
-      endTime: '17:30',
-      reason: '교육대학원 수업 (01.11~01.22 매일 09:00~17:30)',
-      ruleType: 'time_range'
-    };
-
-    const SEASONAL_DEFAULT_RULE = {
-      roomId: '307',
-      startDate: '2026-12-22',
-      endDate: '2027-02-28',
-      daysOfWeek: '1,2,3,4,5,6',
-      startTime: '09:00',
-      endTime: '12:00',
-      reason: '계절학기 운영 시간 (307호 전용 · 월~토 09:00~12:00)',
-      ruleType: 'seasonal'
-    };
+      const GRAD_SCHOOL_308_BLOCK = {
+        roomId: '308',
+        startDate: '2027-01-11',
+        endDate: '2027-01-22',
+        daysOfWeek: '1,2,3,4,5,6',
+        startTime: '09:00',
+        endTime: '17:30',
+        reason: '대학원 수업',
+        ruleType: 'time_range'
+      };
+      
+      const SEASONAL_DEFAULT_RULE = {
+        roomId: '307',
+        startDate: '2026-12-22',
+        endDate: '2027-02-28',
+        daysOfWeek: '1,2,3,4,5,6',
+        startTime: '09:00',
+        endTime: '12:00',
+        reason: '계절학기 운영 시간',
+        ruleType: 'seasonal'
+      };
 
     const TIME_SLOTS = [];
     for (let m = 0; m < 24 * 60; m += 30) {
@@ -657,6 +660,12 @@
       }
       return '';
     }
+    function formatBlockLabel(reason) {
+  const s = String(reason || '').trim();
+  if (/계절학기/.test(s)) return '계절학기 운영 시간';
+  if (/대학원/.test(s)) return '대학원 수업';
+  return s || '사용 불가';
+}
 
     function isFullDayBlocked(roomId, date) {
       const hits = getMatchingBlocks(roomId, date);
@@ -1032,7 +1041,11 @@
         if (isPastSlot) return '';
         const cells = rooms.map(r => {
           const blk = findBlockReason(r.roomId, date, startStr, endStr);
-          if (blk) return `<td><div class="slot-btn is-blocked" title="${blk}">${blk}</div></td>`;
+          if (blk) {
+            const shortBlk = formatBlockLabel(blk);
+            return `<td><div class="slot-btn is-blocked" title="${escapeHtml(blk)}">${escapeHtml(shortBlk)}</div></td>`;
+          }
+
           const hit = reservations.find(x => x.date === date && String(x.roomId) === String(r.roomId) && x.startTime < endStr && x.endTime > startStr);
           if (!hit) return `<td><button type="button" class="slot-btn is-empty" onclick="openReserveModal('${r.roomId}','${date}','${startStr}','${endStr}')">예약 가능</button></td>`;
           const isCont = contSet.has(hit.resId);
