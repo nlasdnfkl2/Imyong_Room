@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>점검 중 // 임용 2차 스터디룸 예약</title>
+  <title>동계 스터디룸 예약 // 306 · 307 · 308호</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <style>
     :root {
@@ -13,12 +13,13 @@
     *, *::before, *::after { box-sizing: border-box; }
     body { margin: 0; font-family: 'Pretendard Variable', Pretendard, sans-serif; background: #f8f7f2; color: var(--black); }
     .login-page-wrap { min-height: 100vh; padding: 20px; display: flex; align-items: center; justify-content: center; }
-    .login-shell { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 14px; }
+    .login-shell { width: 100%; max-width: 500px; display: flex; flex-direction: column; gap: 14px; }
     .brand-header, .login-card { background: #fff; border: var(--border-thick); box-shadow: var(--shadow-lg); padding: 18px 20px; }
     .brand-pill { display: inline-block; background: var(--green); border: 2px solid #111; padding: 2px 9px; font-size: 0.74rem; font-weight: 900; }
-    .brand-title { font-size: 1.18rem; font-weight: 900; margin: 6px 0 0; }
-    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
-    .tab-btn { background: #fff; border: 2px solid #111; box-shadow: 2px 2px 0 #111; padding: 9px; font-family: inherit; font-weight: 900; cursor: pointer; }
+    .brand-title { font-size: 1.2rem; font-weight: 900; margin: 6px 0 0; }
+    .policy-banner { background: #fff3cd; border: 2px solid #111; padding: 9px 11px; font-size: 0.78rem; font-weight: 800; line-height: 1.5; margin-bottom: 12px; }
+    .auth-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 14px; }
+    .tab-btn { background: #fff; border: 2px solid #111; box-shadow: 2px 2px 0 #111; padding: 9px 4px; font-family: inherit; font-size: 0.84rem; font-weight: 900; cursor: pointer; }
     .tab-btn.is-active { background: var(--yellow); }
     .member-quick-box { background: var(--bg-subtle); border: 2px solid #111; padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; }
     .member-quick-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
@@ -128,7 +129,6 @@
       line-height: 1.6;
     }
 
-    /* 기본 로딩 아이콘: 속이 빈 도넛 모양 */
     .maint-spinner {
       width: 44px;
       height: 44px;
@@ -142,7 +142,6 @@
       justify-content: center;
       animation: maintSpin 1s linear infinite;
     }
-    /* 첫 클릭 후: 돌아가는 개구리 이모지로 전환 */
     .maint-spinner.is-frog {
       border: none;
       box-shadow: none;
@@ -157,7 +156,6 @@
       to { transform: rotate(360deg); }
     }
 
-    /* 돌아가는 개구리 버튼 (항상 최상단 노출) */
     .frog-btn {
       position: relative;
       z-index: 100002;
@@ -178,7 +176,6 @@
       box-shadow: 2px 2px 0 #111;
     }
 
-    /* 랜덤 개구리 이모지 레이어 (클릭 방해 없음, 버튼보다 아래층) */
     .frog-layer {
       position: fixed;
       inset: 0;
@@ -198,7 +195,6 @@
       to { transform: rotate(360deg); }
     }
 
-    /* 점검 화면 우측 하단 관리자 열쇠 버튼 */
     .maint-key-btn {
       position: fixed;
       right: 18px;
@@ -224,7 +220,7 @@
   </style>
 </head>
 <body>
-  <!-- 점검 중 페이지 오버레이 (true일 때 기존 화면을 덮음) -->
+  <!-- 점검 중 페이지 오버레이 -->
   <div class="maintenance-overlay" id="maintenanceOverlay" role="status" aria-live="polite">
     <div class="frog-layer" id="frogLayer" aria-hidden="true"></div>
     <div class="maintenance-card">
@@ -236,14 +232,13 @@
         현재 시스템 업데이트와 점검을 진행하고 있습니다.
       </p>
 
-      <!-- 점검 사유 표시 구간 -->
       <div class="maint-reason-box" id="maintReasonBox">
         <span class="maint-reason-label">점검 사유</span>
         <p class="maint-reason-text" id="maintReasonText"></p>
       </div>
 
       <div class="maint-info-box">
-        대상: 임용 2차 스터디룸 예약 (306 · 307 · 308호)<br>
+        대상: 동계 스터디룸 예약 (306 · 307 · 308호)<br>
         점검이 완료되는 대로 정상 이용이 가능합니다.
       </div>
 
@@ -257,17 +252,23 @@
     </button>
   </div>
 
-  <!-- 기존 index.html 내용 (그대로 보존) -->
+  <!-- 메인 로그인 / 회원가입 화면 -->
   <main class="login-page-wrap">
     <div class="login-shell">
       <header class="brand-header">
-        <span class="brand-pill">Imyong_Room · 306 · 307 · 308호</span>
-        <h1 class="brand-title">임용 2차 면접/수업시연 예약</h1>
+        <span class="brand-pill">Winter_StudyRoom · 306 · 307 · 308호</span>
+        <h1 class="brand-title">스터디룸 예약 (동계)</h1>
       </header>
 
       <section class="login-card">
+        <div class="policy-banner">
+          전체 학년 이용 가능 · 당일 예약 우선 오픈 · 계정당 기기 1대 등록<br>
+          계정 도용·부정 이용·독점·갈등 유발 적발 시 연루 전원 일괄 정지됩니다.
+        </div>
+
         <div class="auth-tabs">
           <button type="button" class="tab-btn is-active" id="tabLoginBtn" onclick="switchAuthTab('login')">로그인</button>
+          <button type="button" class="tab-btn" id="tabRegisterBtn" onclick="switchAuthTab('register')">회원가입</button>
           <button type="button" class="tab-btn" id="tabResetBtn" onclick="switchAuthTab('reset')">비밀번호 찾기</button>
         </div>
 
@@ -276,7 +277,7 @@
         <!-- 1. 로그인 -->
         <div id="paneLogin" style="display:flex; flex-direction:column; gap:12px;">
           <div class="member-quick-box">
-            <span style="font-size:0.75rem; font-weight:900;">멤버 선택 (초기 비번: 1234)</span>
+            <span style="font-size:0.75rem; font-weight:900;">멤버 빠른 선택 (초기 비번: 1234)</span>
             <div class="member-quick-grid" id="memberQuickGrid">
               <button type="button" class="member-chip-btn" data-member="문태양" onclick="selectMember('문태양')">문태양</button>
               <button type="button" class="member-chip-btn" data-member="김은서" onclick="selectMember('김은서')">김은서</button>
@@ -296,10 +297,28 @@
           </form>
         </div>
 
-        <!-- 2. 비밀번호 찾기 (초기 설정 완료자만 가능, 1가지 선택) -->
+        <!-- 2. 회원가입 (전체 학년 오픈) -->
+        <div id="paneRegister" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
+          <div style="font-size:0.78rem; font-weight:800; background:#f4f4f0; border:2px solid #111; padding:8px 10px;">
+            최초 가입 시 현재 접속한 기기가 계정에 등록됩니다. (계정당 기기 1대 제한)
+          </div>
+          <form onsubmit="handleRegister(event)" style="display:flex; flex-direction:column; gap:9px;">
+            <div class="field"><label for="regUserId">아이디</label><input type="text" id="regUserId" placeholder="예: hong2024" required></div>
+            <div class="field"><label for="regName">실명</label><input type="text" id="regName" placeholder="예: 홍길동" required></div>
+            <div class="field"><label for="regPassword">비밀번호 (4자 이상 · 1234 불가)</label><input type="password" id="regPassword" minlength="4" required></div>
+            <div class="field"><label for="regPasswordConfirm">비밀번호 확인</label><input type="password" id="regPasswordConfirm" minlength="4" required></div>
+            <div class="field"><label for="regBirthDate">생년월일</label><input type="date" id="regBirthDate" required></div>
+            <div class="field"><label for="regStudentId">학번</label><input type="text" id="regStudentId" placeholder="예: 202412345" required></div>
+            <div class="field"><label for="regQuestion">커스텀 질문 (본인 확인용)</label><input type="text" id="regQuestion" placeholder="예: 가장 좋아하는 음식은?" required></div>
+            <div class="field"><label for="regAnswer">커스텀 질문 답변</label><input type="text" id="regAnswer" placeholder="비밀번호 찾기 시 사용할 답변" required></div>
+            <button type="submit" class="btn green" id="regSubmitBtn">회원가입하고 입장</button>
+          </form>
+        </div>
+
+        <!-- 3. 비밀번호 찾기 -->
         <div id="paneReset" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
           <div style="font-size:0.78rem; font-weight:800; background:#f4f4f0; border:2px solid #111; padding:8px 10px;">
-            초기 설정(비밀번호 변경·생일·학번·커스텀 질문 등록)을 마친 계정만 이용할 수 있습니다.
+            초기 설정 또는 회원가입을 마친 계정만 이용할 수 있습니다.
           </div>
           <div class="field">
             <label for="resetUserId">이름 또는 아이디</label>
@@ -356,7 +375,7 @@
     </div>
   </div>
 
-  <!-- 관리자 점검 예외 접속 모달 -->
+  <!-- 관리자 점검 예외 접속 모달 (문태양 / 익명 관리자2 지원) -->
   <div class="modal-backdrop" id="adminBypassModal" style="z-index: 100005;">
     <div class="modal-card" style="max-width: 360px;">
       <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #111; padding-bottom:8px;">
@@ -364,12 +383,19 @@
         <button type="button" class="btn red" style="padding:4px 9px; font-size:0.78rem;" onclick="closeAdminBypassModal()">닫기</button>
       </div>
       <div style="font-size:0.8rem; font-weight:800; background:var(--bg-subtle); border:2px solid #111; padding:9px 11px;">
-        점검 모드 예외 접속을 위해 <strong>문태양(관리자)</strong> 계정의 비밀번호를 입력해 주세요.
+        점검 모드 예외 접속할 관리자 계정을 선택하고 비밀번호를 입력해 주세요.
       </div>
       <div class="feedback-box" id="adminBypassFeedback"></div>
       <form onsubmit="handleAdminBypassLogin(event)" style="display:flex; flex-direction:column; gap:10px;">
         <div class="field">
-          <label for="adminBypassPw">문태양 계정 비밀번호</label>
+          <label for="adminBypassUser">관리자 계정</label>
+          <select id="adminBypassUser">
+            <option value="문태양">문태양</option>
+            <option value="익명관리자2">익명 관리자2</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="adminBypassPw">비밀번호</label>
           <input type="password" id="adminBypassPw" placeholder="비밀번호 입력" required>
         </div>
         <button type="submit" class="btn green" id="adminBypassSubmitBtn">인증하고 접속</button>
@@ -379,20 +405,45 @@
 
   <script>
     /* ==============================================================
-       [점검 설정] 여기만 수정하면 점검 화면에 바로 반영됩니다.
-       - MAINTENANCE_MODE: true = 점검 페이지 표시 / false = 로그인 페이지 표시
-       - MAINTENANCE_REASON: 점검 사유 문구 (비워두면 사유 박스 자동 숨김)
-         줄바꿈이 필요하면 \n 을 넣으세요.
+       [점검 설정] 서비스 오픈 시 MAINTENANCE_MODE = false 로 변경하세요.
        ============================================================== */
-    const MAINTENANCE_MODE = true;
-    const MAINTENANCE_REASON = '서비스 실효성 논의 중입니다. 향후 공지 이후 서비스가 시작됩니다.';
+    const MAINTENANCE_MODE = false;
+    const MAINTENANCE_REASON = '서비스 오픈 준비 중입니다.';
 
     const GAS_URL = 'https://script.google.com/macros/s/AKfycbwOW3e1P7ytnEFfPmGA4GMC_EaeOsGD_c0nT_wmQa31kMdFEOtHMJZgf3tHpWlXX-Bh/exec';
     const SESSION_KEY = 'imyong_room_session';
     const MAINT_BYPASS_KEY = 'imyong_maint_bypass';
+    const DEVICE_KEY = 'imyong_device_token_v1';
     let pendingSession = null;
     let foundQuestionText = '';
     let frogReplacedSpinner = false;
+
+    function getOrCreateDeviceToken() {
+      let t = '';
+      try { t = localStorage.getItem(DEVICE_KEY) || ''; } catch (_) {}
+      if (!t) {
+        t = 'dev_' + Math.random().toString(36).slice(2) + '_' + Date.now().toString(36);
+        try { localStorage.setItem(DEVICE_KEY, t); } catch (_) {}
+      }
+      return t;
+    }
+
+    async function collectDeviceFingerprint() {
+      const info = {
+        token: getOrCreateDeviceToken(),
+        ua: navigator.userAgent || '',
+        platform: navigator.platform || '',
+        lang: navigator.language || '',
+        tz: Intl.DateTimeFormat().resolvedOptions().timeZone || '',
+        screen: `${screen.width}x${screen.height}x${screen.colorDepth}`,
+        cores: navigator.hardwareConcurrency || 0,
+        mem: navigator.deviceMemory || 0
+      };
+      const raw = JSON.stringify(info);
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
+      const hash = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      return { deviceHash: hash, deviceInfo: info };
+    }
 
     function openAdminBypassModal() {
       setMsg('adminBypassFeedback', '');
@@ -407,6 +458,7 @@
 
     async function handleAdminBypassLogin(e) {
       e.preventDefault();
+      const targetUser = document.getElementById('adminBypassUser').value;
       const pw = document.getElementById('adminBypassPw').value;
       const btn = document.getElementById('adminBypassSubmitBtn');
       btn.disabled = true;
@@ -415,7 +467,7 @@
       try {
         const res = await callApi({
           action: 'login',
-          userId: '문태양',
+          userId: targetUser,
           password: pw
         });
 
@@ -432,7 +484,7 @@
         if (res.needsOnboarding) {
           pendingSession = res;
           document.getElementById('maintenanceOverlay').classList.add('is-hidden');
-          document.title = '로그인 // 임용 2차 스터디룸 예약';
+          document.title = '로그인 // 스터디룸 예약 (동계)';
           document.getElementById('onboardingModal').classList.add('is-open');
           return;
         }
@@ -446,7 +498,6 @@
       }
     }
 
-    /* 1회차 클릭: 로딩 도넛 -> 돌아가는 개구리 / 2회차 이후: 랜덤 위치·크기·속도 개구리 추가 */
     function spawnSpinningFrog() {
       if (!frogReplacedSpinner) {
         const spinner = document.getElementById('maintSpinner');
@@ -455,35 +506,25 @@
         frogReplacedSpinner = true;
         return;
       }
-
       const layer = document.getElementById('frogLayer');
       const btn = document.getElementById('spawnFrogBtn');
       const btnRect = btn ? btn.getBoundingClientRect() : null;
-
-      const size = Math.floor(Math.random() * 62) + 26; // 26px ~ 88px
-      const duration = (Math.random() * 2.8 + 0.4).toFixed(2); // 0.40s ~ 3.20s
+      const size = Math.floor(Math.random() * 62) + 26;
+      const duration = (Math.random() * 2.8 + 0.4).toFixed(2);
       const direction = Math.random() < 0.5 ? 'normal' : 'reverse';
-
       const maxX = Math.max(0, window.innerWidth - size);
       const maxY = Math.max(0, window.innerHeight - size);
       const pad = 10;
-
-      let x = 0;
-      let y = 0;
+      let x = 0, y = 0;
       for (let attempt = 0; attempt < 30; attempt++) {
         x = Math.random() * maxX;
         y = Math.random() * maxY;
         if (!btnRect) break;
-
         const overlapsBtn =
-          x < btnRect.right + pad &&
-          x + size > btnRect.left - pad &&
-          y < btnRect.bottom + pad &&
-          y + size > btnRect.top - pad;
-
+          x < btnRect.right + pad && x + size > btnRect.left - pad &&
+          y < btnRect.bottom + pad && y + size > btnRect.top - pad;
         if (!overlapsBtn) break;
       }
-
       const frog = document.createElement('span');
       frog.className = 'spinning-frog';
       frog.textContent = '🐸';
@@ -513,8 +554,10 @@
 
     function switchAuthTab(tab) {
       document.getElementById('tabLoginBtn').classList.toggle('is-active', tab === 'login');
+      document.getElementById('tabRegisterBtn').classList.toggle('is-active', tab === 'register');
       document.getElementById('tabResetBtn').classList.toggle('is-active', tab === 'reset');
       document.getElementById('paneLogin').classList.toggle('hidden', tab !== 'login');
+      document.getElementById('paneRegister').classList.toggle('hidden', tab !== 'register');
       document.getElementById('paneReset').classList.toggle('hidden', tab !== 'reset');
       setMsg('mainFeedback', '');
     }
@@ -530,22 +573,62 @@
       const btn = document.getElementById('loginSubmitBtn');
       btn.disabled = true;
       setMsg('mainFeedback', '로그인 확인 중...', 'ok');
-      const res = await callApi({
-        action: 'login',
-        userId: document.getElementById('loginUserId').value.trim(),
-        password: document.getElementById('loginPassword').value
-      });
-      btn.disabled = false;
-      if (!res || !res.ok) return setMsg('mainFeedback', (res && res.error) || '로그인 실패', 'error');
+      try {
+        const dev = await collectDeviceFingerprint();
+        const res = await callApi({
+          action: 'login',
+          userId: document.getElementById('loginUserId').value.trim(),
+          password: document.getElementById('loginPassword').value,
+          deviceHash: dev.deviceHash
+        });
+        if (!res || !res.ok) return setMsg('mainFeedback', (res && res.error) || '로그인 실패', 'error');
 
-      if (res.needsOnboarding) {
-        pendingSession = res;
-        document.getElementById('onboardingModal').classList.add('is-open');
-        setMsg('mainFeedback', '');
-        return;
+        if (res.needsOnboarding) {
+          pendingSession = res;
+          document.getElementById('onboardingModal').classList.add('is-open');
+          setMsg('mainFeedback', '');
+          return;
+        }
+        localStorage.setItem(SESSION_KEY, JSON.stringify({ token: res.token, user: res.user }));
+        window.location.href = 'room.html';
+      } catch (_) {
+        setMsg('mainFeedback', '네트워크 오류가 발생했습니다.', 'error');
+      } finally {
+        btn.disabled = false;
       }
-      localStorage.setItem(SESSION_KEY, JSON.stringify({ token: res.token, user: res.user }));
-      window.location.href = 'room.html';
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      const pw = document.getElementById('regPassword').value.trim();
+      if (pw !== document.getElementById('regPasswordConfirm').value.trim()) {
+        return setMsg('mainFeedback', '비밀번호가 일치하지 않습니다.', 'error');
+      }
+      const btn = document.getElementById('regSubmitBtn');
+      btn.disabled = true;
+      setMsg('mainFeedback', '회원가입 처리 중...', 'ok');
+      try {
+        const dev = await collectDeviceFingerprint();
+        const res = await callApi({
+          action: 'register',
+          userId: document.getElementById('regUserId').value.trim(),
+          name: document.getElementById('regName').value.trim(),
+          password: pw,
+          birthDate: document.getElementById('regBirthDate').value,
+          studentId: document.getElementById('regStudentId').value.trim(),
+          securityQuestion: document.getElementById('regQuestion').value.trim(),
+          securityAnswer: document.getElementById('regAnswer').value.trim(),
+          deviceHash: dev.deviceHash
+        });
+        if (!res || !res.ok) return setMsg('mainFeedback', (res && res.error) || '회원가입 실패', 'error');
+
+        localStorage.setItem(SESSION_KEY, JSON.stringify({ token: res.token, user: res.user }));
+        window.location.href = 'room.html';
+      } catch (_) {
+        setMsg('mainFeedback', '네트워크 오류가 발생했습니다.', 'error');
+      } finally {
+        btn.disabled = false;
+      }
     }
 
     async function handleCompleteOnboarding(e) {
@@ -640,7 +723,7 @@
       }
 
       document.getElementById('maintenanceOverlay').classList.add('is-hidden');
-      document.title = '로그인 // 임용 2차 스터디룸 예약';
+      document.title = '로그인 // 스터디룸 예약 (동계)';
 
       if (params.get('logout') === '1' || params.get('expired') === '1') {
         localStorage.removeItem(SESSION_KEY);
