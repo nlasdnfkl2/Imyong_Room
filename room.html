@@ -519,7 +519,6 @@
       ruleType: 'seasonal'
     };
 
-    // 기존: 9 * 60 ~ 22 * 60
     const TIME_SLOTS = [];
     for (let m = 0; m < 24 * 60; m += 30) {
       TIME_SLOTS.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
@@ -736,7 +735,6 @@
 
     function canExtendReservation(r) {
       const nextEndMin = toMin(r.endTime) + 30;
-      // 기존: if (nextEndMin > 22 * 60 || ...)
       if (nextEndMin > 24 * 60 || nextEndMin - toMin(r.startTime) > 180) return false;
 
       const nextEndStr = minsToHhmm(nextEndMin);
@@ -937,9 +935,10 @@
       const curEnd = minsToHhmm(toMin(curStart) + 30);
       document.getElementById('homeTodayLabel').textContent = today;
       document.getElementById('homeRoomCards').innerHTML = rooms.map(r => {
+        const is307 = String(r.roomId) === '307';
         const fullBlocked = isFullDayBlocked(r.roomId, today);
         const curBlk = findBlockReason(r.roomId, today, curStart, curEnd);
-        const dayBlkNote = getDayBlockSummary(r.roomId, today);
+        const dayBlkNote = is307 ? '' : getDayBlockSummary(r.roomId, today);
         const todayList = reservations.filter(x => String(x.roomId) === String(r.roomId) && x.date === today).sort((a, b) => a.startTime.localeCompare(b.startTime));
         const activeNow = todayList.find(x => toMin(x.startTime) <= nowMin && nowMin < toMin(x.endTime));
         let badge = `<span class="status-badge ok">예약 가능</span>`;
@@ -948,7 +947,7 @@
         else if (activeNow) badge = `<span class="status-badge busy">사용 중 (${activeNow.userName})</span>`;
         const noteHtml = dayBlkNote ? `<div class="block-note">시간 제한 안내: ${dayBlkNote}</div>` : '';
         const listHtml = fullBlocked
-          ? `<div style="font-size:0.8rem; font-weight:800; color:#b91c1c;">${dayBlkNote || '사용 불가'}</div>`
+          ? `<div style="font-size:0.8rem; font-weight:800; color:#b91c1c;">${is307 ? '사용 불가' : (dayBlkNote || '사용 불가')}</div>`
           : (todayList.length ? todayList.map(x => `
               <div class="today-res-item ${contSet.has(x.resId) ? 'is-continuous' : ''}">
                 <span>${x.startTime}~${x.endTime} · ${x.userName}(${x.memberCount}명)${contSet.has(x.resId) ? '<span class="cont-badge">연속</span>' : ''}${x.splitUsers ? `<span class="split-badge">분할:${x.splitUsers}</span>` : ''}</span>
@@ -972,7 +971,6 @@
       const firstSlot = TIME_SLOTS[0];
       const lastStartSlot = TIME_SLOTS[TIME_SLOTS.length - 1];
 
-      // 기존: 22 * 60
       let startSlot = firstSlot;
       if (now >= 24 * 60) {
         startSlot = lastStartSlot;
@@ -1023,7 +1021,7 @@
       const isPastDate = (date < todayIso());
       const nowMin = nowMinutes();
       document.querySelector('#timetableGrid thead').innerHTML = `<tr><th style="width:104px;">시간</th>${rooms.map(r => {
-        const note = getDayBlockSummary(r.roomId, date);
+        const note = String(r.roomId) === '307' ? '' : getDayBlockSummary(r.roomId, date);
         return `<th>${r.roomName}${note ? `<br><small style="color:#b45309;">${note}</small>` : ''}</th>`;
       }).join('')}</tr>`;
       document.querySelector('#timetableGrid tbody').innerHTML = TIME_SLOTS.map(startStr => {
@@ -1296,9 +1294,6 @@
       }
     }
 
-    /* ==========================================================================
-       전체 공지: 기간 설정, 자동 비활성화, 수정, 삭제
-       ========================================================================== */
     function isNoticeWithinPeriod(notice, refDate = todayIso()) {
       if (!notice) return false;
       const start = String(notice.startDate || '').trim();
