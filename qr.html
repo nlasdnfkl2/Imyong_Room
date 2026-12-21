@@ -71,7 +71,7 @@
       <div>
         <span class="badge">WINTER STUDYROOM QR · 306 · 307 · 308호</span>
         <h1 id="roomTitle">강의실 QR 인증</h1>
-        <div class="sub">우정연수관 반경 100m 이내 GPS 위치(2회 검증) + 예약자 비밀번호 또는 참여 스터디원 학번으로 입·퇴실합니다.</div>
+        <div class="sub">우정연수관 반경 100m 이내 GPS 위치(2회 검증)로 입실하며, 퇴실·취소는 예약자 비밀번호만 가능합니다.</div>
       </div>
 
       <div class="policy-note">
@@ -94,7 +94,7 @@
       <div id="candidateBox" class="hidden" style="display:flex; flex-direction:column; gap:8px;"></div>
 
       <div id="authFormWrap" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
-        <div class="field">
+        <div class="field" id="authTypeField">
           <label for="authType">인증 수단</label>
           <select id="authType" onchange="updateAuthPlaceholder()">
             <option value="password">예약자 비밀번호</option>
@@ -271,28 +271,38 @@
       const btn = document.getElementById('submitBtn');
       const inBox = document.getElementById('checkinCleanupBox');
       const outBox = document.getElementById('checkoutCleanupBox');
+      const authTypeField = document.getElementById('authTypeField');
+      const authTypeSelect = document.getElementById('authType');
 
       if (mode === 'checkin') {
         authWrap.classList.remove('hidden');
         emptyWrap.classList.add('hidden');
+        authTypeField.classList.remove('hidden');
         inBox.classList.remove('hidden');
         outBox.classList.add('hidden');
+        updateAuthPlaceholder();
         btn.textContent = '입실 인증 완료하기';
         btn.className = 'btn green';
         setStatus(`입실 대상 예약\n예약자: ${reservation.userName} (${reservation.memberCount}명)\n시간: ${reservation.date} ${reservation.startTime} ~ ${reservation.endTime}`, 'ok');
       } else if (mode === 'checkout') {
         authWrap.classList.remove('hidden');
         emptyWrap.classList.add('hidden');
+        authTypeField.classList.add('hidden');
+        authTypeSelect.value = 'password';
         inBox.classList.add('hidden');
         outBox.classList.remove('hidden');
+        updateAuthPlaceholder();
+        document.getElementById('authValueLabel').textContent = '예약자 비밀번호 (퇴실·취소 전용)';
         btn.textContent = '퇴실 처리 및 뒷정리 확인';
         btn.className = 'btn yellow';
         setStatus(`퇴실 대상 예약 (현재 이용 중)\n예약자: ${reservation.userName} (${reservation.memberCount}명)\n시간: ${reservation.date} ${reservation.startTime} ~ ${reservation.endTime}`, 'ok');
       } else if (mode === 'select') {
         authWrap.classList.remove('hidden');
         emptyWrap.classList.add('hidden');
+        authTypeField.classList.remove('hidden');
         inBox.classList.add('hidden');
         outBox.classList.add('hidden');
+        updateAuthPlaceholder();
         btn.textContent = '선택한 예약 인증하기';
         setStatus('동일 시간대에 입실/퇴실 대상 예약이 여러 건 있습니다. 아래에서 먼저 선택해 주세요.', '');
       } else {
@@ -357,21 +367,22 @@
       const target = selectedCandidate || currentStatus.reservation;
       if (!target) return setStatus('대상 예약을 선택해 주세요.', 'err');
 
-      const authType = document.getElementById('authType').value;
+      const isCheckout = target.mode === 'checkout';
+      const authType = isCheckout ? 'password' : document.getElementById('authType').value;
       const authValue = document.getElementById('authValue').value.trim();
-      if (!authValue) return setStatus('비밀번호 또는 학번을 입력해 주세요.', 'err');
+      if (!authValue) return setStatus(isCheckout ? '예약자 비밀번호를 입력해 주세요.' : '비밀번호 또는 학번을 입력해 주세요.', 'err');
 
       const roomId = document.getElementById('roomSelect').value;
       const dev = await collectDeviceFingerprint();
 
-      if (target.mode === 'checkout') {
+      if (isCheckout) {
         const cleanupConfirmed = document.getElementById('checkoutConfirmedCheck').checked;
         if (!cleanupConfirmed) return setStatus('퇴실 시 짐 빼기 및 뒷정리 확인을 체크해 주세요.', 'err');
         const res = await callApi({
           action: 'qrCheckOut',
           roomId,
           resId: target.resId,
-          authType,
+          authType: 'password',
           authValue,
           cleanupConfirmed: true,
           hasLeftItems: document.getElementById('checkoutHasLeftItemsCheck').checked,
@@ -438,3 +449,4 @@
   </script>
 </body>
 </html>
+```[cite: 12]
