@@ -3,60 +3,163 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>스터디룸 QR 입실 · 이용 종료</title>
+  <title>스터디룸 QR 입·퇴실 인증 // 동계</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <style>
-    :root { --yellow:#fef08a; --cyan:#67e8f9; --green:#86efac; --red:#fca5a5; --black:#111; }
-    * { box-sizing: border-box; }
-    body { margin:0; font-family:'Pretendard Variable',sans-serif; background:#f8f7f2; color:var(--black); display:flex; align-items:center; justify-content:center; min-height:100vh; padding:16px; }
-    .card { width:100%; max-width:420px; background:#fff; border:4px solid #111; box-shadow:8px 8px 0 #111; padding:20px; display:flex; flex-direction:column; gap:12px; }
-    .title { background:var(--yellow); border:2px solid #111; padding:10px 12px; font-weight:900; font-size:1.1rem; }
-    .info { background:#f4f4f0; border:2px solid #111; padding:10px 12px; font-size:0.86rem; font-weight:800; line-height:1.5; white-space:pre-line; }
-    .select-list { display:flex; flex-direction:column; gap:8px; }
-    .pick-btn { width:100%; text-align:left; border:3px solid #111; box-shadow:4px 4px 0 #111; padding:11px 12px; font-weight:900; cursor:pointer; font-family:inherit; background:#fff; }
-    .pick-btn.checkin { background:var(--cyan); }
-    .pick-btn.checkout { background:var(--red); }
-    .tabs { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-    .tab-btn { border:2px solid #111; background:#fff; padding:8px; font-weight:900; cursor:pointer; font-family:inherit; }
-    .tab-btn.is-active { background:#111; color:var(--yellow); }
-    input { width:100%; border:2px solid #111; padding:10px; font-size:0.95rem; font-weight:800; font-family:inherit; }
-    .submit-btn { width:100%; border:3px solid #111; box-shadow:4px 4px 0 #111; padding:12px; font-size:0.98rem; font-weight:900; cursor:pointer; font-family:inherit; background:var(--cyan); }
-    .submit-btn.checkout { background:var(--red); }
-    .back-btn { width:100%; border:2px solid #111; padding:8px; font-weight:900; background:#f4f4f0; cursor:pointer; font-family:inherit; }
-    .msg { font-size:0.86rem; font-weight:800; padding:10px; border:2px solid #111; background:var(--green); display:none; }
-    .msg.err { background:#fee2e2; color:#7f1d1d; }
+    :root {
+      --black: #111; --bg: #f8f7f2; --bg-subtle: #f4f4f0; --yellow: #fef08a;
+      --cyan: #67e8f9; --green: #86efac; --red: #fca5a5;
+      --border-thick: 3px solid #111; --shadow-lg: 8px 8px 0 #111;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font-family: 'Pretendard Variable', Pretendard, sans-serif; background: var(--bg); color: var(--black); padding: 18px; }
+    .shell { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .card { background: #fff; border: var(--border-thick); box-shadow: var(--shadow-lg); padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+    .badge { display: inline-block; background: var(--yellow); border: 2px solid #111; padding: 3px 9px; font-size: 0.76rem; font-weight: 900; }
+    h1 { margin: 4px 0 0; font-size: 1.28rem; font-weight: 900; }
+    .sub { font-size: 0.84rem; font-weight: 700; color: #333; line-height: 1.5; }
+    .policy-note { background: #fff3cd; border: 2px solid #111; padding: 10px 12px; font-size: 0.78rem; font-weight: 800; line-height: 1.5; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 0.8rem; font-weight: 900; }
+    input, select, textarea { width: 100%; border: 2px solid #111; padding: 10px 11px; font-family: inherit; font-size: 0.92rem; font-weight: 700; background: #fff; }
+    .btn { background: #fff; color: #111; border: 2px solid #111; box-shadow: 3px 3px 0 #111; padding: 11px 14px; font-family: inherit; font-size: 0.92rem; font-weight: 900; cursor: pointer; text-align: center; text-decoration: none; }
+    .btn.yellow { background: var(--yellow); }
+    .btn.cyan { background: var(--cyan); }
+    .btn.green { background: var(--green); }
+    .btn.red { background: var(--red); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .status-box { border: 2px solid #111; padding: 11px 12px; font-size: 0.84rem; font-weight: 800; line-height: 1.5; background: var(--bg-subtle); white-space: pre-line; }
+    .status-box.ok { background: #e8fbe4; color: #114718; }
+    .status-box.err { background: #fff0f3; color: #8a001e; }
+    .check-row { display: flex; align-items: flex-start; gap: 8px; font-size: 0.82rem; font-weight: 800; background: var(--bg-subtle); border: 2px solid #111; padding: 9px 11px; }
+    .check-row input { width: auto; margin-top: 2px; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .hidden { display: none !important; }
+    .candidate-card { border: 2px solid #111; background: var(--bg-subtle); padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .candidate-card.is-selected { background: var(--yellow); }
+
+    .loading-overlay {
+      display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(255, 255, 255, 0.45);
+      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+      align-items: center; justify-content: center; flex-direction: column; gap: 14px;
+    }
+    .loading-overlay.is-active { display: flex; }
+    .loading-card {
+      background: #fff; border: 3px solid #111; box-shadow: 6px 6px 0 #111;
+      padding: 20px 28px; display: flex; flex-direction: column; align-items: center; gap: 12px;
+    }
+    .pie-spinner {
+      width: 44px; height: 44px; border-radius: 50%;
+      border: 7px solid var(--yellow); border-top-color: #111;
+      box-shadow: 0 0 0 2.5px #111; background: transparent;
+      animation: pieSpin 1s linear infinite;
+    }
+    @keyframes pieSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .loading-text { font-size: 0.9rem; font-weight: 900; color: #111; }
   </style>
 </head>
 <body>
-  <div class="card">
-    <div class="title" id="headerTitle">강의실 상태 확인 중...</div>
-    <div class="info" id="resInfoBox">잠시만 기다려 주세요.</div>
-
-    <div id="selectBox" class="select-list" style="display:none;"></div>
-
-    <div id="actionForm" style="display:none; flex-direction:column; gap:10px;">
-      <div class="tabs">
-        <button type="button" class="tab-btn is-active" id="tabPw" onclick="setAuthType('password')">예약자 비밀번호</button>
-        <button type="button" class="tab-btn" id="tabSid" onclick="setAuthType('studentId')">스터디원 학번</button>
-      </div>
-      <input type="password" id="authInput" placeholder="예약자 비밀번호 입력" required>
-      <button type="button" class="submit-btn" id="actionBtn" onclick="submitAction()">위치 인증하기</button>
-      <button type="button" class="back-btn" id="backToListBtn" style="display:none;" onclick="loadStatus()">← 다른 예약 선택하기</button>
+  <div class="loading-overlay" id="loadingOverlay" aria-live="polite" aria-busy="true">
+    <div class="loading-card">
+      <div class="pie-spinner"></div>
+      <div class="loading-text" id="loadingText">위치 및 예약 정보를 확인 중입니다...</div>
     </div>
+  </div>
 
-    <div class="msg" id="resultMsg"></div>
+  <div class="shell">
+    <div class="card">
+      <div>
+        <span class="badge">WINTER STUDYROOM QR · 306 · 307 · 308호</span>
+        <h1 id="roomTitle">강의실 QR 인증</h1>
+        <div class="sub">우정연수관 반경 100m 이내 GPS 위치(2회 검증) + 예약자 비밀번호 또는 참여 스터디원 학번으로 입·퇴실합니다.</div>
+      </div>
+
+      <div class="policy-note">
+        <strong>세미나실 짐 빼기 및 뒷정리 필수:</strong> 다음 이용자가 확인할 수 있도록 정리해 주세요. 공식 행사·기타 사정으로 비워야 할 수 있으며, 도용·독점·갈등 유발 적발 시 연루 전원 일괄 정지됩니다.
+      </div>
+
+      <div class="field">
+        <label for="roomSelect">강의실 선택</label>
+        <div class="row2">
+          <select id="roomSelect" onchange="onRoomChange()">
+            <option value="306">306호</option>
+            <option value="307">307호</option>
+            <option value="308">308호</option>
+          </select>
+          <button type="button" class="btn yellow" onclick="loadRoomStatus()">상태 새로고침</button>
+        </div>
+      </div>
+
+      <div id="statusBox" class="status-box">예약 상태를 확인하는 중입니다...</div>
+      <div id="candidateBox" class="hidden" style="display:flex; flex-direction:column; gap:8px;"></div>
+
+      <div id="authFormWrap" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="field">
+          <label for="authType">인증 수단</label>
+          <select id="authType" onchange="updateAuthPlaceholder()">
+            <option value="password">예약자 비밀번호 (익명 관리자2는 PIN)</option>
+            <option value="studentId">참여 스터디원 학번</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="authValue" id="authValueLabel">예약자 비밀번호</label>
+          <input type="password" id="authValue" placeholder="예약자 비밀번호 입력" required>
+        </div>
+
+        <div id="checkinCleanupBox" class="hidden" style="display:flex; flex-direction:column; gap:6px;">
+          <label class="check-row">
+            <input type="checkbox" id="hasLeftItemsCheck">
+            <span>입실 전 직전 이용자의 짐 방치·뒷정리 미흡이 확인됨</span>
+          </label>
+          <input type="text" id="checkinCleanupMemo" placeholder="짐 방치·뒷정리 메모 (선택)">
+        </div>
+
+        <div id="checkoutCleanupBox" class="hidden" style="display:flex; flex-direction:column; gap:6px;">
+          <label class="check-row">
+            <input type="checkbox" id="checkoutConfirmedCheck" checked>
+            <span>퇴실 시 짐을 모두 빼고 뒷정리를 완료했습니다. (다음 이용자 확인)</span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="checkoutHasLeftItemsCheck">
+            <span>현장에 남은 짐/오염 신고가 있습니다.</span>
+          </label>
+          <input type="text" id="checkoutCleanupMemo" placeholder="퇴실 정리 메모 (선택)">
+        </div>
+
+        <button type="button" class="btn green" id="submitBtn" onclick="submitQrAction()">인증하기</button>
+      </div>
+
+      <div id="emptyActions" class="hidden" style="display:flex; flex-direction:column; gap:8px;">
+        <button type="button" class="btn cyan" id="quickReserveBtn" onclick="goQuickReserve()">빈 시간 바로 예약하기 (로그인 필요)</button>
+        <div style="font-size:0.78rem; font-weight:800; color:#444;">
+          * 예약이 없는 빈 시간은 임시 사용할 수 있으나, 예약이 잡히면 즉시 퇴실해야 합니다.
+        </div>
+      </div>
+
+      <div class="row2">
+        <a class="btn" href="room.html">예약 현황 보드로 이동</a>
+        <a class="btn" href="index.html">로그인 화면</a>
+      </div>
+    </div>
   </div>
 
   <script>
     const GAS_URL = 'https://script.google.com/macros/s/AKfycbwOW3e1P7ytnEFfPmGA4GMC_EaeOsGD_c0nT_wmQa31kMdFEOtHMJZgf3tHpWlXX-Bh/exec';
     const DEVICE_KEY = 'imyong_device_token_v1';
-    const params = new URLSearchParams(window.location.search);
-    const roomId = (params.get('room') || params.get('checkin') || '').replace(/^ROOM_/i, '').trim();
 
-    let currentMode = 'empty';
-    let currentRes = null;
-    let authType = 'password';
-    let allCandidates = [];
+    let currentStatus = null;
+    let selectedCandidate = null;
+    let loadingCounter = 0;
+
+    function showLoading(msg = '위치 및 예약 정보를 확인 중입니다...') {
+      loadingCounter += 1;
+      document.getElementById('loadingText').textContent = msg;
+      document.getElementById('loadingOverlay').classList.add('is-active');
+    }
+    function hideLoading() {
+      loadingCounter = Math.max(0, loadingCounter - 1);
+      if (loadingCounter === 0) document.getElementById('loadingOverlay').classList.remove('is-active');
+    }
 
     function getOrCreateDeviceToken() {
       let t = '';
@@ -85,165 +188,253 @@
       return { deviceHash: hash, deviceInfo: info };
     }
 
-    function setAuthType(type) {
-      authType = type;
-      document.getElementById('tabPw').classList.toggle('is-active', type === 'password');
-      document.getElementById('tabSid').classList.toggle('is-active', type === 'studentId');
-      const input = document.getElementById('authInput');
-      input.type = type === 'password' ? 'password' : 'text';
-      input.placeholder = type === 'password' ? '예약자 비밀번호 입력' : '참여 스터디원 학번 입력';
-      input.value = '';
+    function extractRoomFromUrl() {
+      const p = new URLSearchParams(window.location.search);
+      const raw = p.get('room') || p.get('checkin') || '';
+      const cleaned = raw.replace(/^ROOM_/i, '').trim();
+      return ['306', '307', '308'].includes(cleaned) ? cleaned : '306';
     }
 
-    function showMsg(text, isErr = false) {
-      const box = document.getElementById('resultMsg');
-      box.style.display = 'block';
-      box.className = 'msg' + (isErr ? ' err' : '');
-      box.textContent = text;
+    function setStatus(msg, type = '') {
+      const el = document.getElementById('statusBox');
+      el.className = `status-box ${type}`;
+      el.textContent = msg;
     }
 
-    function getOneGps() {
+    function updateAuthPlaceholder() {
+      const t = document.getElementById('authType').value;
+      const lbl = document.getElementById('authValueLabel');
+      const inp = document.getElementById('authValue');
+      if (t === 'password') {
+        lbl.textContent = '예약자 비밀번호';
+        inp.type = 'password';
+        inp.placeholder = '예약자 비밀번호 입력';
+      } else {
+        lbl.textContent = '참여 스터디원 학번';
+        inp.type = 'text';
+        inp.placeholder = '예: 202312345';
+      }
+      inp.value = '';
+    }
+
+    async function callApi(payload, loadingMessage = '서버와 통신 중입니다...') {
+      showLoading(loadingMessage);
+      try {
+        const res = await fetch(GAS_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        return await res.json();
+      } catch (_) {
+        return { ok: false, error: '네트워크 오류가 발생했습니다.' };
+      } finally {
+        hideLoading();
+      }
+    }
+
+    function onRoomChange() {
+      const roomId = document.getElementById('roomSelect').value;
+      const url = new URL(window.location.href);
+      url.searchParams.set('room', roomId);
+      history.replaceState(null, '', url.toString());
+      loadRoomStatus();
+    }
+
+    function selectCandidate(cand) {
+      selectedCandidate = cand;
+      renderCandidates(currentStatus.candidates || []);
+      applyModeUI(cand.mode, cand);
+    }
+
+    function renderCandidates(list) {
+      const box = document.getElementById('candidateBox');
+      if (!list || list.length <= 1) { box.classList.add('hidden'); return; }
+      box.classList.remove('hidden');
+      box.innerHTML = list.map((c, idx) => {
+        const active = selectedCandidate && selectedCandidate.resId === c.resId && selectedCandidate.mode === c.mode;
+        const label = c.mode === 'checkout' ? '퇴실' : '입실';
+        return `
+          <div class="candidate-card ${active ? 'is-selected' : ''}">
+            <div>
+              <strong>[${label}] ${c.startTime}~${c.endTime}</strong>
+              <div style="font-size:0.78rem; font-weight:800;">예약자: ${c.userName} (${c.memberCount}명)</div>
+            </div>
+            <button type="button" class="btn yellow" onclick='selectCandidate(${JSON.stringify(c).replace(/'/g, "&#39;")})'>선택 (#${idx + 1})</button>
+          </div>`;
+      }).join('');
+    }
+
+    function applyModeUI(mode, reservation) {
+      const authWrap = document.getElementById('authFormWrap');
+      const emptyWrap = document.getElementById('emptyActions');
+      const btn = document.getElementById('submitBtn');
+      const inBox = document.getElementById('checkinCleanupBox');
+      const outBox = document.getElementById('checkoutCleanupBox');
+
+      if (mode === 'checkin') {
+        authWrap.classList.remove('hidden');
+        emptyWrap.classList.add('hidden');
+        inBox.classList.remove('hidden');
+        outBox.classList.add('hidden');
+        btn.textContent = '입실 인증 완료하기';
+        btn.className = 'btn green';
+        setStatus(`입실 대상 예약\n예약자: ${reservation.userName} (${reservation.memberCount}명)\n시간: ${reservation.date} ${reservation.startTime} ~ ${reservation.endTime}`, 'ok');
+      } else if (mode === 'checkout') {
+        authWrap.classList.remove('hidden');
+        emptyWrap.classList.add('hidden');
+        inBox.classList.add('hidden');
+        outBox.classList.remove('hidden');
+        btn.textContent = '퇴실 처리 및 뒷정리 확인';
+        btn.className = 'btn yellow';
+        setStatus(`퇴실 대상 예약 (현재 이용 중)\n예약자: ${reservation.userName} (${reservation.memberCount}명)\n시간: ${reservation.date} ${reservation.startTime} ~ ${reservation.endTime}`, 'ok');
+      } else if (mode === 'select') {
+        authWrap.classList.remove('hidden');
+        emptyWrap.classList.add('hidden');
+        inBox.classList.add('hidden');
+        outBox.classList.add('hidden');
+        btn.textContent = '선택한 예약 인증하기';
+        setStatus('동일 시간대에 입실/퇴실 대상 예약이 여러 건 있습니다. 아래에서 먼저 선택해 주세요.', '');
+      } else {
+        authWrap.classList.add('hidden');
+        emptyWrap.classList.remove('hidden');
+        const qBtn = document.getElementById('quickReserveBtn');
+        if (currentStatus && currentStatus.blockReason) {
+          qBtn.disabled = true;
+          setStatus(`현재 시각(${currentStatus.nowTime || ''}) 기준 사용 불가 시간대입니다.\n사유: ${currentStatus.blockReason}`, 'err');
+        } else if (currentStatus && currentStatus.canQuickReserve) {
+          qBtn.disabled = false;
+          setStatus(`현재 시각(${currentStatus.nowTime || ''}) 기준 진행 중인 예약이 없습니다.\n빈 시간(${currentStatus.quickStartTime}~) 바로 예약을 진행할 수 있습니다.`, '');
+        } else {
+          qBtn.disabled = true;
+          setStatus(`현재 시각(${currentStatus ? currentStatus.nowTime : ''}) 기준 예약 가능 시간이 아닙니다.`, '');
+        }
+      }
+    }
+
+    async function loadRoomStatus() {
+      const roomId = document.getElementById('roomSelect').value;
+      document.getElementById('roomTitle').textContent = `${roomId}호 QR 입·퇴실 인증`;
+      selectedCandidate = null;
+      const res = await callApi({ action: 'getQrRoomStatus', roomId }, `${roomId}호 예약 상태 확인 중...`);
+      if (!res || !res.ok) {
+        currentStatus = null;
+        document.getElementById('authFormWrap').classList.add('hidden');
+        document.getElementById('emptyActions').classList.add('hidden');
+        document.getElementById('candidateBox').classList.add('hidden');
+        return setStatus((res && res.error) || '상태 조회 실패', 'err');
+      }
+      currentStatus = res;
+      renderCandidates(res.candidates || []);
+      if (res.mode === 'select' && res.candidates && res.candidates.length) {
+        selectedCandidate = res.candidates[0];
+        renderCandidates(res.candidates);
+        applyModeUI(selectedCandidate.mode, selectedCandidate);
+      } else {
+        applyModeUI(res.mode, res.reservation);
+      }
+    }
+
+    function getGeoSample(timeoutMs = 10000) {
       return new Promise((resolve, reject) => {
-        if (!navigator.geolocation) return reject(new Error('위치 정보를 지원하지 않는 브라우저입니다.'));
+        if (!navigator.geolocation) return reject(new Error('이 브라우저는 GPS 위치를 지원하지 않습니다.'));
         navigator.geolocation.getCurrentPosition(
-          pos => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy }),
-          () => reject(new Error('위치 권한이 거부되었거나 GPS를 잡지 못했습니다.')),
-          { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+          pos => resolve({
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+            accuracy: pos.coords.accuracy
+          }),
+          () => reject(new Error('위치 권한이 거부되었거나 GPS 신호를 확인할 수 없습니다.')),
+          { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 0 }
         );
       });
     }
 
-    async function callApi(payload) {
-      const res = await fetch(GAS_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload)
-      });
-      return res.json();
-    }
+    function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
-    function renderActionForm(resObj, showBack) {
-      currentMode = resObj.mode;
-      currentRes = resObj;
-      document.getElementById('selectBox').style.display = 'none';
-      const form = document.getElementById('actionForm');
-      const btn = document.getElementById('actionBtn');
-      document.getElementById('backToListBtn').style.display = showBack ? 'block' : 'none';
+    async function submitQrAction() {
+      if (!currentStatus) return;
+      const target = selectedCandidate || currentStatus.reservation;
+      if (!target) return setStatus('대상 예약을 선택해 주세요.', 'err');
 
-      if (currentMode === 'checkin') {
-        document.getElementById('headerTitle').textContent = `${roomId}호 입실 인증`;
-        document.getElementById('resInfoBox').textContent =
-          `예약자: ${resObj.userName} (${resObj.memberCount}명)\n시간: ${resObj.date} ${resObj.startTime}~${resObj.endTime}\n비밀번호 또는 스터디원 학번 입력 후 위치 인증을 진행하세요.`;
-        btn.textContent = '위치 인증하고 입실하기';
-        btn.className = 'submit-btn';
-        form.style.display = 'flex';
-      } else if (currentMode === 'checkout') {
-        document.getElementById('headerTitle').textContent = `${roomId}호 이용 종료`;
-        document.getElementById('resInfoBox').textContent =
-          `예약자: ${resObj.userName} (${resObj.memberCount}명)\n시간: ${resObj.startTime}~${resObj.endTime}\n종료 시 30분 단위로 남은 시간이 예약 가능하게 비워집니다.`;
-        btn.textContent = '이용 종료하기';
-        btn.className = 'submit-btn checkout';
-        form.style.display = 'flex';
-      }
-    }
+      const authType = document.getElementById('authType').value;
+      const authValue = document.getElementById('authValue').value.trim();
+      if (!authValue) return setStatus('비밀번호 또는 학번을 입력해 주세요.', 'err');
 
-    async function loadStatus() {
-      document.getElementById('resultMsg').style.display = 'none';
-      if (!roomId) {
-        document.getElementById('headerTitle').textContent = '잘못된 접근';
-        document.getElementById('resInfoBox').textContent = '강의실 QR 코드를 다시 스캔해 주세요.';
-        return;
-      }
-      const data = await callApi({ action: 'getQrRoomStatus', roomId });
-      if (!data || !data.ok) {
-        document.getElementById('headerTitle').textContent = `${roomId}호 QR 오류`;
-        document.getElementById('resInfoBox').textContent = (data && data.error) || '조회 실패';
+      const roomId = document.getElementById('roomSelect').value;
+      const dev = await collectDeviceFingerprint();
+
+      if (target.mode === 'checkout') {
+        const cleanupConfirmed = document.getElementById('checkoutConfirmedCheck').checked;
+        if (!cleanupConfirmed) return setStatus('퇴실 시 짐 빼기 및 뒷정리 확인을 체크해 주세요.', 'err');
+        const res = await callApi({
+          action: 'qrCheckOut',
+          roomId,
+          resId: target.resId,
+          authType,
+          authValue,
+          cleanupConfirmed: true,
+          hasLeftItems: document.getElementById('checkoutHasLeftItemsCheck').checked,
+          cleanupMemo: document.getElementById('checkoutCleanupMemo').value.trim(),
+          deviceHash: dev.deviceHash,
+          deviceInfo: dev.deviceInfo
+        }, '퇴실 및 뒷정리 기록 중...');
+        if (!res || !res.ok) return setStatus((res && res.error) || '퇴실 처리 실패', 'err');
+        document.getElementById('authFormWrap').classList.add('hidden');
+        setStatus(res.message || '퇴실 처리가 완료되었습니다.', 'ok');
         return;
       }
 
-      allCandidates = data.candidates || [];
-      if (data.mode === 'select') {
-        document.getElementById('headerTitle').textContent = `${roomId}호 예약 선택`;
-        document.getElementById('resInfoBox').textContent = `연속 예약이 겹치는 시간대(${data.nowTime})입니다.\n진행할 예약을 선택해 주세요.`;
-        document.getElementById('actionForm').style.display = 'none';
-        const box = document.getElementById('selectBox');
-        box.style.display = 'flex';
-        box.innerHTML = allCandidates.map((c, idx) => `
-          <button type="button" class="pick-btn ${c.mode}" onclick="renderActionForm(allCandidates[${idx}], true)">
-            [${c.mode === 'checkin' ? '입실 인증' : '이용 종료'}] ${c.userName} (${c.memberCount}명) · ${c.startTime}~${c.endTime}
-          </button>
-        `).join('');
-        return;
-      }
-
-      if (data.mode === 'checkin' || data.mode === 'checkout') {
-        renderActionForm(data.reservation, false);
-        return;
-      }
-
-      // 빈 시간대: 현재 30분 단위로 예약 가능하면 room.html로 역 리다이렉트
-      if (data.canQuickReserve) {
-        document.getElementById('headerTitle').textContent = `${roomId}호 예약 페이지로 이동 중...`;
-        document.getElementById('resInfoBox').textContent = `현재 바로 예약 가능한 시간대입니다. (${data.quickStartTime}~)`;
-        const url = `room.html?quick=1&room=${encodeURIComponent(roomId)}&date=${encodeURIComponent(data.quickDate)}&start=${encodeURIComponent(data.quickStartTime)}`;
-        window.location.replace(url);
-        return;
-      }
-
-      document.getElementById('headerTitle').textContent = `${roomId}호 대기 중`;
-      document.getElementById('resInfoBox').textContent = `현재 시각(${data.nowTime}) 기준 인증 또는 즉시 예약 가능한 상태가 아닙니다.`;
-      document.getElementById('actionForm').style.display = 'none';
-    }
-
-    async function submitAction() {
-      const val = document.getElementById('authInput').value.trim();
-      if (!val) return showMsg('비밀번호 또는 학번을 입력해 주세요.', true);
-      const btn = document.getElementById('actionBtn');
-      btn.disabled = true;
-
+      let sample1, sample2;
       try {
-        const dev = await collectDeviceFingerprint();
-        if (currentMode === 'checkin') {
-          showMsg('GPS 위치 확인 중 (1/2)...');
-          const sample1 = await getOneGps();
-          await new Promise(r => setTimeout(r, 1000));
-          showMsg('GPS 위치 검증 중 (2/2)...');
-          const sample2 = await getOneGps();
-
-          const res = await callApi({
-            action: 'qrCheckIn',
-            roomId, resId: currentRes.resId,
-            authType, authValue: val, sample1, sample2,
-            deviceHash: dev.deviceHash, deviceInfo: dev.deviceInfo
-          });
-          if (res.ok) {
-            showMsg(res.message);
-            setTimeout(() => loadStatus(), 1200);
-          } else {
-            showMsg(res.error || '입실 인증 실패', true);
-          }
-        } else if (currentMode === 'checkout') {
-          const res = await callApi({
-            action: 'qrCheckOut',
-            roomId, resId: currentRes.resId,
-            authType, authValue: val,
-            deviceHash: dev.deviceHash, deviceInfo: dev.deviceInfo
-          });
-          if (res.ok) {
-            showMsg(res.message);
-            setTimeout(() => loadStatus(), 1200);
-          } else {
-            showMsg(res.error || '이용 종료 실패', true);
-          }
-        }
-      } catch (e) {
-        showMsg(e.message || '오류가 발생했습니다.', true);
-      } finally {
-        btn.disabled = false;
+        showLoading('1차 GPS 위치 확인 중...');
+        sample1 = await getGeoSample(10000);
+        hideLoading();
+        await sleep(1200);
+        showLoading('2차 GPS 위치 검증 중...');
+        sample2 = await getGeoSample(10000);
+        hideLoading();
+      } catch (err) {
+        hideLoading();
+        return setStatus(err.message || 'GPS 확인 실패', 'err');
       }
+
+      const res = await callApi({
+        action: 'qrCheckIn',
+        roomId,
+        resId: target.resId,
+        authType,
+        authValue,
+        sample1,
+        sample2,
+        cleanupReport: {
+          hasLeftItems: document.getElementById('hasLeftItemsCheck').checked,
+          memo: document.getElementById('checkinCleanupMemo').value.trim()
+        },
+        deviceHash: dev.deviceHash,
+        deviceInfo: dev.deviceInfo
+      }, '입실 인증 확인 중...');
+
+      if (!res || !res.ok) return setStatus((res && res.error) || '입실 인증 실패', 'err');
+      document.getElementById('authFormWrap').classList.add('hidden');
+      setStatus(res.message || '입실 인증이 완료되었습니다!', 'ok');
     }
 
-    loadStatus();
+    function goQuickReserve() {
+      const roomId = document.getElementById('roomSelect').value;
+      const date = (currentStatus && currentStatus.quickDate) || '';
+      const start = (currentStatus && currentStatus.quickStartTime) || '';
+      const q = new URLSearchParams({ quick: '1', room: roomId });
+      if (date) q.set('date', date);
+      if (start) q.set('start', start);
+      window.location.href = `room.html?${q.toString()}`;
+    }
+
+    (function init() {
+      document.getElementById('roomSelect').value = extractRoomFromUrl();
+      updateAuthPlaceholder();
+      loadRoomStatus();
+    })();
   </script>
 </body>
 </html>
