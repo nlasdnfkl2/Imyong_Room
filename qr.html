@@ -57,6 +57,71 @@
     @keyframes pieSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
     .loading-text { font-size: 0.9rem; font-weight: 900; color: #111; }
   </style>
+  <script>
+    (function () {
+      const REPO_API = 'https://api.github.com/repos/nlasdnfkl2/Imyong_Room/commits/main';
+      const SHA_KEY = 'imyong_gh_commit_sha';
+      const RELOAD_GUARD_KEY = 'imyong_gh_reload_guard';
+
+      async function getRemoteVersion() {
+        try {
+          const res = await fetch(REPO_API, { cache: 'no-store' });
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.sha) return String(data.sha).slice(0, 12);
+          }
+        } catch (_) {}
+
+        try {
+          const head = await fetch('index.html?_=' + Date.now(), { method: 'HEAD', cache: 'no-store' });
+          const ver = head.headers.get('etag') || head.headers.get('last-modified');
+          if (ver) return ver.trim();
+        } catch (_) {}
+        return '';
+      }
+
+      async function clearBrowserCaches() {
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+        if ('serviceWorker' in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map(r => r.update().catch(() => {})));
+        }
+      }
+
+      async function checkAndRefresh() {
+        const remoteVer = await getRemoteVersion();
+        if (!remoteVer) return;
+
+        const prevVer = localStorage.getItem(SHA_KEY);
+        if (!prevVer) {
+          localStorage.setItem(SHA_KEY, remoteVer);
+          return;
+        }
+
+        if (prevVer !== remoteVer && sessionStorage.getItem(RELOAD_GUARD_KEY) !== remoteVer) {
+          localStorage.setItem(SHA_KEY, remoteVer);
+          sessionStorage.setItem(RELOAD_GUARD_KEY, remoteVer);
+          await clearBrowserCaches();
+
+          const url = new URL(window.location.href);
+          url.searchParams.set('v', remoteVer);
+          window.location.replace(url.toString());
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', checkAndRefresh, { once: true });
+      } else {
+        checkAndRefresh();
+      }
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') checkAndRefresh();
+      });
+    })();
+  </script>
 </head>
 <body>
   <div class="loading-overlay" id="loadingOverlay" aria-live="polite" aria-busy="true">
