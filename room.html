@@ -92,9 +92,9 @@
     .slot-btn.is-empty { background: #f8fff7; color: #166534; }
     .slot-btn.is-empty:hover { background: var(--green); }
     .slot-btn.is-blocked {
-  background: #e5e7eb; color: #6b7280; cursor: not-allowed;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
+      background: #e5e7eb; color: #6b7280; cursor: not-allowed;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
     .slot-btn.is-other { background: #fef3c7; color: #78350f; }
     .slot-btn.is-other:hover { background: #fde68a; }
     .slot-btn.is-mine { background: var(--cyan); color: #111; }
@@ -303,11 +303,11 @@
           <select id="admBlkStartTime"></select>
           <select id="admBlkEndTime"></select>
           <input type="text" id="admBlkDays" placeholder="요일 (예: 1,2,3,4,5,6 · 비우면 매일)">
-          <input type="text" id="admBlkReason" placeholder="제한 사유 (예: 계절학기 09:00~12:00 / 대학원 09:00~17:30)" required>
+          <input type="text" id="admBlkReason" placeholder="제한 사유 (예: 계절학기 / 대학원 수업)" required>
           <button type="submit" class="btn yellow">+ 사용 제한 등록</button>
         </form>
         <div style="font-size:0.76rem; font-weight:800; color:#444; margin-bottom:8px;">
-          * 계절학기(09:00~12:00)나 대학원 수업(09:00~17:30)처럼 시작·종료 시간을 지정하면 해당 시간대만 차단되고 나머지 시간은 열립니다. 요일은 일=0, 월=1, 화=2, 수=3, 목=4, 금=5, 토=6입니다.
+          * 공휴일에는 모든 제한 규칙이 자동 해제되어 24시간 개방됩니다. 대학원 수업·계절학기 규칙은 일요일에 적용되지 않습니다.
         </div>
         <div class="timetable-wrap">
           <table class="admin-table" id="adminBlocksTable"><thead></thead><tbody></tbody></table>
@@ -500,27 +500,36 @@
     const DEVICE_KEY = 'imyong_device_token_v1';
     const MAX_ADVANCE_DAYS = 2;
 
-      const GRAD_SCHOOL_308_BLOCK = {
-        roomId: '308',
-        startDate: '2027-01-11',
-        endDate: '2027-01-22',
-        daysOfWeek: '1,2,3,4,5,6',
-        startTime: '09:00',
-        endTime: '17:30',
-        reason: '대학원 수업',
-        ruleType: 'time_range'
-      };
-      
-      const SEASONAL_DEFAULT_RULE = {
-        roomId: '307',
-        startDate: '2026-12-22',
-        endDate: '2027-02-28',
-        daysOfWeek: '1,2,3,4,5,6',
-        startTime: '09:00',
-        endTime: '12:00',
-        reason: '계절학기 운영 시간',
-        ruleType: 'seasonal'
-      };
+    const FIXED_SOLAR_HOLIDAYS_MMDD = new Set([
+      '01-01', '03-01', '05-05', '06-06', '08-15', '10-03', '10-09', '12-25'
+    ]);
+    const HOLIDAY_DATES = new Set([
+      '2026-12-25',
+      '2027-01-01',
+      '2027-02-08', '2027-02-09', '2027-02-10'
+    ]);
+
+    const GRAD_SCHOOL_308_BLOCK = {
+      roomId: '308',
+      startDate: '2027-01-11',
+      endDate: '2027-01-22',
+      daysOfWeek: '1,2,3,4,5,6',
+      startTime: '09:00',
+      endTime: '17:30',
+      reason: '대학원 수업',
+      ruleType: 'time_range'
+    };
+
+    const SEASONAL_DEFAULT_RULE = {
+      roomId: '307',
+      startDate: '2026-12-22',
+      endDate: '2027-02-28',
+      daysOfWeek: '1,2,3,4,5,6',
+      startTime: '09:00',
+      endTime: '12:00',
+      reason: '계절학기 운영 시간',
+      ruleType: 'seasonal'
+    };
 
     const TIME_SLOTS = [];
     for (let m = 0; m < 24 * 60; m += 30) {
@@ -541,6 +550,13 @@
     let calMonth = new Date().getMonth();
     let loadingCounter = 0;
     let lastCreatedReservation = null;
+
+    function isKoreanHoliday(dateStr) {
+      const s = String(dateStr || '').trim();
+      if (!s) return false;
+      if (HOLIDAY_DATES.has(s)) return true;
+      return FIXED_SOLAR_HOLIDAYS_MMDD.has(s.slice(5));
+    }
 
     function getOrCreateDeviceToken() {
       let t = '';
@@ -622,22 +638,32 @@
     }
 
     function doesBlockMatchDate(b, dateStr) {
+      if (isKoreanHoliday(dateStr)) return false;
       const rid = String(b.roomId || '').trim();
+      const ruleType = String(b.ruleType || '').trim();
+      const reason = String(b.reason || '').trim();
+      const dow = getDayOfWeek(dateStr);
+
       const sDate = String(b.startDate || '').trim();
       const eDate = String(b.endDate || '').trim();
       if (sDate && dateStr < sDate) return false;
       if (eDate && dateStr > eDate) return false;
+
+      const isGradRule = (rid === '308' && /대학원/.test(reason)) || ruleType === 'grad_school';
+      if (isGradRule && dow === 0) return false;
+
       const rawDays = String(b.daysOfWeek || '').trim();
       if (rawDays) {
         const days = rawDays.split(',').map(x => Number(x.trim())).filter(Number.isFinite);
-        if (!days.includes(getDayOfWeek(dateStr))) return false;
-      } else if (String(b.ruleType || '') === 'seasonal' && rid === '307') {
-        if (getDayOfWeek(dateStr) === 0) return false;
+        if (!days.includes(dow)) return false;
+      } else if (ruleType === 'seasonal' && rid === '307') {
+        if (dow === 0) return false;
       }
       return true;
     }
 
     function getMatchingBlocks(roomId, dateStr) {
+      if (isKoreanHoliday(dateStr)) return [];
       const rid = String(roomId);
       return getEffectiveBlocks().filter(b => {
         const bRoom = String(b.roomId || '').trim();
@@ -660,14 +686,16 @@
       }
       return '';
     }
+
     function formatBlockLabel(reason) {
-  const s = String(reason || '').trim();
-  if (/계절학기/.test(s)) return '계절학기 운영 시간';
-  if (/대학원/.test(s)) return '대학원 수업';
-  return s || '사용 불가';
-}
+      const s = String(reason || '').trim();
+      if (/계절학기/.test(s)) return '계절학기 운영 시간';
+      if (/대학원/.test(s)) return '대학원 수업';
+      return s || '사용 불가';
+    }
 
     function isFullDayBlocked(roomId, date) {
+      if (isKoreanHoliday(date)) return false;
       const hits = getMatchingBlocks(roomId, date);
       if (hits.some(b => !String(b.startTime || '').trim() || !String(b.endTime || '').trim())) return true;
       return TIME_SLOTS.every(startStr => {
@@ -677,12 +705,11 @@
     }
 
     function getDayBlockSummary(roomId, date) {
+      if (isKoreanHoliday(date)) return '';
       const hits = getMatchingBlocks(roomId, date);
       if (!hits.length) return '';
-      return hits.map(b => {
-        const t = (b.startTime && b.endTime) ? `(${b.startTime}~${b.endTime})` : '(종일)';
-        return `${b.reason}${t}`;
-      }).join(' · ');
+      const labels = hits.map(b => formatBlockLabel(b.reason));
+      return Array.from(new Set(labels)).join(' · ');
     }
 
     function getAllowedDateRange() {
@@ -942,7 +969,8 @@
       const today = todayIso(), nowMin = nowMinutes(), contSet = getContinuousSet(reservations);
       const curStart = currentBlockHhmm();
       const curEnd = minsToHhmm(toMin(curStart) + 30);
-      document.getElementById('homeTodayLabel').textContent = today;
+      const isHoliday = isKoreanHoliday(today);
+      document.getElementById('homeTodayLabel').textContent = isHoliday ? `${today} · 공휴일 24시간 개방` : today;
       document.getElementById('homeRoomCards').innerHTML = rooms.map(r => {
         const is307 = String(r.roomId) === '307';
         const fullBlocked = isFullDayBlocked(r.roomId, today);
@@ -992,7 +1020,6 @@
         }
       }
       const nextEndMin = Math.min(toMin(startSlot) + 60, 24 * 60);
-
       const endSlot = minsToHhmm(nextEndMin);
       return { startSlot, endSlot };
     }
@@ -1014,7 +1041,6 @@
       document.getElementById('admEditEnd').innerHTML = eOpts;
       document.getElementById('admBlkStartTime').innerHTML = `<option value="">종일 (00:00~24:00)</option>` + sOpts;
       document.getElementById('admBlkEndTime').innerHTML = `<option value="">종일 (24:00)</option>` + eOpts;
-
       syncEndTimeOptions();
     }
     function syncEndTimeOptions() {
@@ -1045,7 +1071,6 @@
             const shortBlk = formatBlockLabel(blk);
             return `<td><div class="slot-btn is-blocked" title="${escapeHtml(blk)}">${escapeHtml(shortBlk)}</div></td>`;
           }
-
           const hit = reservations.find(x => x.date === date && String(x.roomId) === String(r.roomId) && x.startTime < endStr && x.endTime > startStr);
           if (!hit) return `<td><button type="button" class="slot-btn is-empty" onclick="openReserveModal('${r.roomId}','${date}','${startStr}','${endStr}')">예약 가능</button></td>`;
           const isCont = contSet.has(hit.resId);
@@ -1075,7 +1100,7 @@
         const allowed = isDateWithinAllowedRange(iso);
         const list = allowed ? reservations.filter(r => r.date === iso) : [];
         const pills = list.slice(0, 3).map(r => `<span class="cal-pill ${contSet.has(r.resId) ? 'is-cont' : ''}">${r.roomId} ${r.startTime} ${r.userName}(${r.memberCount}명)</span>`).join('');
-        cells.push(`<button type="button" class="cal-day ${iso === selectedDate ? 'is-selected' : ''} ${!allowed ? 'is-muted' : ''}" ${!allowed ? 'disabled title="이틀 후까지만 조회 가능"' : ''} onclick="pickCalendarDate('${iso}')"><strong>${d}</strong>${pills}${list.length > 3 ? `<small>+${list.length - 3}</small>` : ''}</button>`);
+        cells.push(`<button type="button" class="cal-day ${iso === selectedDate ? 'is-selected' : ''} ${!allowed ? 'is-muted' : ''}" ${!allowed ? 'disabled title="이틀 후까지만 조회 가능"' : ''} onclick="pickCalendarDate('${iso}')"><strong>${d}${isKoreanHoliday(iso) ? ' <small style="color:#dc2626;">공휴일</small>' : ''}</strong>${pills}${list.length > 3 ? `<small>+${list.length - 3}</small>` : ''}</button>`);
       }
       document.getElementById('calDaysGrid').innerHTML = cells.join('');
     }
