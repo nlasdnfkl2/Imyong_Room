@@ -828,13 +828,37 @@
           </div>`;
       }).join('');
     }
+        function getCurrentAndNextTimeSlots() {
+      const now = nowMinutes();
+      const firstSlot = TIME_SLOTS[0]; // '09:00'
+      const lastStartSlot = TIME_SLOTS[TIME_SLOTS.length - 1]; // '21:30'
+
+      let startSlot = firstSlot;
+      if (now >= 22 * 60) {
+        startSlot = lastStartSlot;
+      } else {
+        for (let i = TIME_SLOTS.length - 1; i >= 0; i--) {
+          if (now >= toMin(TIME_SLOTS[i])) {
+            startSlot = TIME_SLOTS[i];
+            break;
+          }
+        }
+      }
+
+      const nextEndMin = Math.min(toMin(startSlot) + 60, 22 * 60);
+      const endSlot = `${String(Math.floor(nextEndMin / 60)).padStart(2, '0')}:${String(nextEndMin % 60).padStart(2, '0')}`;
+      return { startSlot, endSlot };
+    }
 
     function goReserveForRoom(roomId) {
-      document.getElementById('filterDate').value = todayIso();
+      const today = todayIso();
+      const { startSlot, endSlot } = getCurrentAndNextTimeSlots();
+      document.getElementById('filterDate').value = today;
       clampFilterDate(false);
       switchView('board');
-      openReserveModal(roomId, todayIso());
+      openReserveModal(roomId, today, startSlot, endSlot);
     }
+
 
     function populateStartSlots() {
       const sOpts = TIME_SLOTS.map(t => `<option value="${t}">${t}</option>`).join('');
@@ -1002,7 +1026,13 @@
       dateInput.value = isAdmin() ? rawDate : (rawDate < minDate ? minDate : (rawDate > maxDate ? maxDate : rawDate));
       if (startTime) document.getElementById('resStartTime').value = startTime;
       syncEndTimeOptions();
-      if (endTime) document.getElementById('resEndTime').value = endTime;
+          if (endTime) {
+      const endSelect = document.getElementById('resEndTime');
+      if (Array.from(endSelect.options).some(opt => opt.value === endTime)) {
+        endSelect.value = endTime;
+      }
+    }
+
       document.getElementById('participantListBox').innerHTML = '';
       openModal('reserveModal');
     }
