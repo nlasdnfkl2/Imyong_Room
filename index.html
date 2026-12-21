@@ -444,7 +444,7 @@
       return `imyong_rules_agreed_${RULES_VERSION}_${String(userId || '').trim()}`;
     }
 
-    function hasAgreedRules(userId) {
+    function hasAgreedRulesCache(userId) {
       if (!userId) return false;
       try { return localStorage.getItem(getRulesConsentKey(userId)) === '1'; } catch (_) { return false; }
     }
@@ -454,9 +454,11 @@
       window.location.href = redirectUrl || 'room.html';
     }
 
-    function proceedWithRulesGate(sessionData, redirectUrl) {
+    function proceedWithRulesGate(sessionData, redirectUrl, serverAgreed) {
       const uid = sessionData && sessionData.user ? sessionData.user.userId : '';
-      if (hasAgreedRules(uid)) {
+      const agreed = (typeof serverAgreed === 'boolean') ? serverAgreed : hasAgreedRulesCache(uid);
+      if (agreed) {
+        try { localStorage.setItem(getRulesConsentKey(uid), '1'); } catch (_) {}
         enterAfterRulesConsent(sessionData, redirectUrl);
         return;
       }
@@ -473,15 +475,40 @@
       document.getElementById('rulesAgreeSubmitBtn').disabled = !checked;
     }
 
-    function confirmRulesConsent() {
-      if (!document.getElementById('rulesAgreeCheckbox').checked || !pendingSession) return;
+    async function confirmRulesConsent() {
+      const checkbox = document.getElementById('rulesAgreeCheckbox');
+      const submitBtn = document.getElementById('rulesAgreeSubmitBtn');
+      if (!checkbox.checked || !pendingSession) return;
+
+      submitBtn.disabled = true;
       const uid = pendingSession.user ? pendingSession.user.userId : '';
-      try { localStorage.setItem(getRulesConsentKey(uid), '1'); } catch (_) {}
-      document.getElementById('rulesConsentModal').classList.remove('is-open');
       const targetSession = pendingSession;
       const targetUrl = pendingRedirectUrl;
-      pendingSession = null;
-      enterAfterRulesConsent(targetSession, targetUrl);
+
+      try {
+        const dev = await collectDeviceFingerprint();
+        const res = await callApi({
+          action: 'acceptRulesConsent',
+          token: targetSession.token,
+          rulesVersion: RULES_VERSION,
+          deviceHash: dev.deviceHash
+        });
+
+        if (!res || !res.ok) {
+          submitBtn.disabled = false;
+          document.getElementById('rulesConsentModal').classList.remove('is-open');
+          return setMsg('mainFeedback', (res && res.error) || '규칙 동의 저장에 실패했습니다.', 'error');
+        }
+
+        try { localStorage.setItem(getRulesConsentKey(uid), '1'); } catch (_) {}
+        document.getElementById('rulesConsentModal').classList.remove('is-open');
+        pendingSession = null;
+        enterAfterRulesConsent(targetSession, targetUrl);
+      } catch (_) {
+        submitBtn.disabled = false;
+        document.getElementById('rulesConsentModal').classList.remove('is-open');
+        setMsg('mainFeedback', '네트워크 오류로 규칙 동의를 저장하지 못했습니다.', 'error');
+      }
     }
 
     function declineRulesConsent() {
@@ -644,7 +671,7 @@
           setMsg('mainFeedback', '');
           return;
         }
-        proceedWithRulesGate({ token: res.token, user: res.user }, 'room.html');
+        proceedWithRulesGate({ token: res.token, user: res.user }, 'room.html', res.rulesAgreed);
       } catch (_) {
         setMsg('mainFeedback', '네트워크 오류가 발생했습니다.', 'error');
       } finally {
@@ -676,7 +703,7 @@
         });
         if (!res || !res.ok) return setMsg('mainFeedback', (res && res.error) || '회원가입 실패', 'error');
 
-        proceedWithRulesGate({ token: res.token, user: res.user }, 'room.html');
+        proceedWithRulesGate({ token: res.token, user: res.user }, 'room.html', res.rulesAgreed);
       } catch (_) {
         setMsg('mainFeedback', '네트워크 오류가 발생했습니다.', 'error');
       } finally {
@@ -706,7 +733,7 @@
       if (!res || !res.ok) return setMsg('onbFeedback', (res && res.error) || '저장 실패', 'error');
 
       document.getElementById('onboardingModal').classList.remove('is-open');
-      proceedWithRulesGate({ token: pendingSession.token, user: res.user }, pendingRedirectUrl || 'room.html');
+      proceedWithRulesGate({ token: pendingSession.token, user: res.user }, pendingRedirectUrl || 'room.html', res.rulesAgreed);
     }
 
     async function lookupSecurityQuestion() {
@@ -758,7 +785,7 @@
       switchAuthTab('login');
     }
 
-    (function checkAuto() {
+    (async function checkAuto() {
       const params = new URLSearchParams(window.location.search);
       const bypass = params.get('bypass') === '1' || sessionStorage.getItem(MAINT_BYPASS_KEY) === '1';
 
@@ -784,8 +811,18 @@
       }
       try {
         const s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
-        if (s && s.token && s.user && hasAgreedRules(s.user.userId)) {
-          window.location.replace('room.html');
+        if (s && s.token && s.user) {
+          const v = await callApi({ action: 'verifySession', token: s.token });
+          if (v && v.ok && v.valid) {
+            if (v.rulesAgreed) {
+              try { localStorage.setItem(getRulesConsentKey(s.user.userId), '1'); } catch (_) {}
+              window.location.replace('room.html');
+            } else {
+              proceedWithRulesGate({ token: s.token, user: v.user || s.user }, 'room.html', false);
+            }
+            return;
+          }
+          localStorage.removeItem(SESSION_KEY);
         }
       } catch (_) {}
     })();
