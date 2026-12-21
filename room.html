@@ -61,6 +61,10 @@
       display: flex; justify-content: space-between; align-items: center; gap: 6px;
     }
     .today-res-item.is-continuous { border: 3px solid #dc2626; background: #fee2e2; color: #7f1d1d; }
+    .block-note {
+      background: #fef3c7; border: 2px solid #111; padding: 6px 8px;
+      font-size: 0.75rem; font-weight: 800; color: #78350f;
+    }
 
     .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
     .cal-wd { text-align: center; font-size: 0.76rem; font-weight: 900; background: var(--bg-subtle); border: 2px solid #111; padding: 4px; }
@@ -115,7 +119,6 @@
     .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(17,17,17,0.55); backdrop-filter: blur(6px); align-items: center; justify-content: center; padding: 14px; z-index: 999; }
     .modal-backdrop.is-open { display: flex; }
     .modal-card { background: #fff; border: 4px solid #111; box-shadow: 10px 10px 0 #111; width: 100%; max-width: 460px; max-height: 92vh; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
-    #qrReaderBox { width: 100%; border: 3px solid #111; background: #111; overflow: hidden; min-height: 240px; }
 
     .loading-overlay {
       display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(255, 255, 255, 0.45);
@@ -278,11 +281,22 @@
       <div id="admPaneBlocks" class="hidden">
         <form class="admin-grid-form" onsubmit="adminAddBlock(event)">
           <select id="admBlkRoomId" required></select>
+          <select id="admBlkRuleType">
+            <option value="time_range">시간대 제한 (나머지 시간 개방)</option>
+            <option value="seasonal">계절학기 규칙 (307호 전용)</option>
+            <option value="date_range">종일 사용 제한</option>
+          </select>
           <input type="date" id="admBlkStart" required>
           <input type="date" id="admBlkEnd" required>
-          <input type="text" id="admBlkReason" placeholder="제한 사유 (예: 학과 행사)" required>
+          <select id="admBlkStartTime"></select>
+          <select id="admBlkEndTime"></select>
+          <input type="text" id="admBlkDays" placeholder="요일 (예: 1,2,3,4,5,6 · 비우면 매일)">
+          <input type="text" id="admBlkReason" placeholder="제한 사유 (예: 계절학기 09:00~12:00 / 대학원 09:00~17:30)" required>
           <button type="submit" class="btn yellow">+ 사용 제한 등록</button>
         </form>
+        <div style="font-size:0.76rem; font-weight:800; color:#444; margin-bottom:8px;">
+          * 계절학기(09:00~12:00)나 대학원 수업(09:00~17:30)처럼 시작·종료 시간을 지정하면 해당 시간대만 차단되고 나머지 시간은 열립니다. 요일은 일=0, 월=1, 화=2, 수=3, 목=4, 금=5, 토=6입니다.
+        </div>
         <div class="timetable-wrap">
           <table class="admin-table" id="adminBlocksTable"><thead></thead><tbody></tbody></table>
         </div>
@@ -464,6 +478,28 @@
     const DEVICE_KEY = 'imyong_device_token_v1';
     const MAX_ADVANCE_DAYS = 2;
 
+    const GRAD_SCHOOL_308_BLOCK = {
+      roomId: '308',
+      startDate: '2027-01-11',
+      endDate: '2027-01-22',
+      daysOfWeek: '0,1,2,3,4,5,6',
+      startTime: '09:00',
+      endTime: '17:30',
+      reason: '교육대학원 수업 (01.11~01.22 매일 09:00~17:30)',
+      ruleType: 'time_range'
+    };
+
+    const SEASONAL_DEFAULT_RULE = {
+      roomId: '307',
+      startDate: '2026-12-22',
+      endDate: '2027-02-28',
+      daysOfWeek: '1,2,3,4,5,6',
+      startTime: '09:00',
+      endTime: '12:00',
+      reason: '계절학기 운영 시간 (307호 전용 · 월~토 09:00~12:00)',
+      ruleType: 'seasonal'
+    };
+
     const TIME_SLOTS = [];
     for (let m = 9 * 60; m < 22 * 60; m += 30) {
       TIME_SLOTS.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
@@ -528,7 +564,11 @@
       loadingCounter = Math.max(0, loadingCounter - 1);
       if (loadingCounter === 0) document.getElementById('loadingOverlay').classList.remove('is-active');
     }
-    function toMin(hhmm) { const [h, m] = String(hhmm).split(':').map(Number); return (h || 0) * 60 + (m || 0); }
+    function toMin(hhmm) { const [h, m] = String(hhmm || '').split(':').map(Number); return (h || 0) * 60 + (m || 0); }
+    function minsToHhmm(mins) {
+      const c = Math.max(0, Math.min(24 * 60, Number(mins) || 0));
+      return `${String(Math.floor(c / 60)).padStart(2, '0')}:${String(c % 60).padStart(2, '0')}`;
+    }
     function todayIso() {
       const d = new Date();
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -538,12 +578,83 @@
       const dt = new Date(y, m - 1, d + days);
       return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
     }
+    function getDayOfWeek(iso) {
+      const [y, m, d] = String(iso || '').split('-').map(Number);
+      return new Date(y, (m || 1) - 1, d || 1).getDay();
+    }
     function nowMinutes() { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
     function currentBlockHhmm() {
       const d = new Date();
       return `${String(d.getHours()).padStart(2, '0')}:${d.getMinutes() < 30 ? '00' : '30'}`;
     }
     function isAdmin() { return session && session.user && session.user.role === 'admin'; }
+
+    function getEffectiveBlocks() {
+      const list = Array.isArray(blocks) ? blocks.slice() : [];
+      const hasSeasonal307 = list.some(b => String(b.ruleType || '') === 'seasonal' && String(b.roomId || '') === '307');
+      const hasGrad308 = list.some(b => String(b.roomId || '') === '308' && String(b.startDate || '') === GRAD_SCHOOL_308_BLOCK.startDate);
+      if (!hasSeasonal307) list.push(SEASONAL_DEFAULT_RULE);
+      if (!hasGrad308) list.push(GRAD_SCHOOL_308_BLOCK);
+      return list;
+    }
+
+    function doesBlockMatchDate(b, dateStr) {
+      const rid = String(b.roomId || '').trim();
+      const sDate = String(b.startDate || '').trim();
+      const eDate = String(b.endDate || '').trim();
+      if (sDate && dateStr < sDate) return false;
+      if (eDate && dateStr > eDate) return false;
+      const rawDays = String(b.daysOfWeek || '').trim();
+      if (rawDays) {
+        const days = rawDays.split(',').map(x => Number(x.trim())).filter(Number.isFinite);
+        if (!days.includes(getDayOfWeek(dateStr))) return false;
+      } else if (String(b.ruleType || '') === 'seasonal' && rid === '307') {
+        if (getDayOfWeek(dateStr) === 0) return false;
+      }
+      return true;
+    }
+
+    function getMatchingBlocks(roomId, dateStr) {
+      const rid = String(roomId);
+      return getEffectiveBlocks().filter(b => {
+        const bRoom = String(b.roomId || '').trim();
+        if (bRoom && bRoom !== 'ALL' && bRoom !== rid) return false;
+        return doesBlockMatchDate(b, dateStr);
+      });
+    }
+
+    function findBlockReason(roomId, date, slotStart = '', slotEnd = '') {
+      const hits = getMatchingBlocks(roomId, date);
+      for (let i = 0; i < hits.length; i++) {
+        const b = hits[i];
+        const bStart = String(b.startTime || '').trim();
+        const bEnd = String(b.endTime || '').trim();
+        if (!bStart || !bEnd) return String(b.reason || '사용 불가');
+        if (!slotStart || !slotEnd) return String(b.reason || '사용 불가');
+        if (toMin(slotStart) < toMin(bEnd) && toMin(slotEnd) > toMin(bStart)) {
+          return String(b.reason || '사용 불가');
+        }
+      }
+      return '';
+    }
+
+    function isFullDayBlocked(roomId, date) {
+      const hits = getMatchingBlocks(roomId, date);
+      if (hits.some(b => !String(b.startTime || '').trim() || !String(b.endTime || '').trim())) return true;
+      return TIME_SLOTS.every(startStr => {
+        const endStr = minsToHhmm(toMin(startStr) + 30);
+        return !!findBlockReason(roomId, date, startStr, endStr);
+      });
+    }
+
+    function getDayBlockSummary(roomId, date) {
+      const hits = getMatchingBlocks(roomId, date);
+      if (!hits.length) return '';
+      return hits.map(b => {
+        const t = (b.startTime && b.endTime) ? `(${b.startTime}~${b.endTime})` : '(종일)';
+        return `${b.reason}${t}`;
+      }).join(' · ');
+    }
 
     function getAllowedDateRange() {
       const minDate = todayIso();
@@ -605,7 +716,8 @@
     function canExtendReservation(r) {
       const nextEndMin = toMin(r.endTime) + 30;
       if (nextEndMin > 22 * 60 || nextEndMin - toMin(r.startTime) > 180) return false;
-      const nextEndStr = `${String(Math.floor(nextEndMin / 60)).padStart(2, '0')}:${String(nextEndMin % 60).padStart(2, '0')}`;
+      const nextEndStr = minsToHhmm(nextEndMin);
+      if (findBlockReason(r.roomId, r.date, r.endTime, nextEndStr)) return false;
       return !reservations.some(x =>
         x.resId !== r.resId && String(x.roomId) === String(r.roomId) &&
         x.date === r.date && x.startTime < nextEndStr && x.endTime > r.endTime
@@ -774,10 +886,6 @@
       }
       return set;
     }
-    function findBlockReason(roomId, date) {
-      const hit = blocks.find(b => String(b.roomId) === String(roomId) && date >= b.startDate && date <= b.endDate);
-      return hit ? hit.reason : '';
-    }
 
     function switchView(v) {
       ['home', 'board', 'calendar', 'mine', 'admin'].forEach(k => {
@@ -802,36 +910,44 @@
 
     function renderHomeDashboard() {
       const today = todayIso(), nowMin = nowMinutes(), contSet = getContinuousSet(reservations);
+      const curStart = currentBlockHhmm();
+      const curEnd = minsToHhmm(toMin(curStart) + 30);
       document.getElementById('homeTodayLabel').textContent = today;
       document.getElementById('homeRoomCards').innerHTML = rooms.map(r => {
-        const blk = findBlockReason(r.roomId, today);
+        const fullBlocked = isFullDayBlocked(r.roomId, today);
+        const curBlk = findBlockReason(r.roomId, today, curStart, curEnd);
+        const dayBlkNote = getDayBlockSummary(r.roomId, today);
         const todayList = reservations.filter(x => String(x.roomId) === String(r.roomId) && x.date === today).sort((a, b) => a.startTime.localeCompare(b.startTime));
         const activeNow = todayList.find(x => toMin(x.startTime) <= nowMin && nowMin < toMin(x.endTime));
         let badge = `<span class="status-badge ok">예약 가능</span>`;
-        if (blk) badge = `<span class="status-badge blocked">사용 불가</span>`;
+        if (fullBlocked) badge = `<span class="status-badge blocked">종일 사용 불가</span>`;
+        else if (curBlk) badge = `<span class="status-badge blocked">현재 시간 제한</span>`;
         else if (activeNow) badge = `<span class="status-badge busy">사용 중 (${activeNow.userName})</span>`;
-        const listHtml = blk
-          ? `<div style="font-size:0.8rem; font-weight:800; color:#b91c1c;">${blk}</div>`
+        const noteHtml = dayBlkNote ? `<div class="block-note">시간 제한 안내: ${dayBlkNote}</div>` : '';
+        const listHtml = fullBlocked
+          ? `<div style="font-size:0.8rem; font-weight:800; color:#b91c1c;">${dayBlkNote || '사용 불가'}</div>`
           : (todayList.length ? todayList.map(x => `
               <div class="today-res-item ${contSet.has(x.resId) ? 'is-continuous' : ''}">
                 <span>${x.startTime}~${x.endTime} · ${x.userName}(${x.memberCount}명)${contSet.has(x.resId) ? '<span class="cont-badge">연속</span>' : ''}${x.splitUsers ? `<span class="split-badge">분할:${x.splitUsers}</span>` : ''}</span>
                 <span style="font-size:0.72rem;">${x.checkInStatus === 'checked_in' ? '인증됨' : `${x.memberCount}명`}</span>
               </div>`).join('') : `<div style="font-size:0.8rem; font-weight:700; color:#555;">오늘 예약이 없습니다.</div>`);
         return `
-          <div class="room-status-card ${blk ? 'is-blocked' : ''}">
+          <div class="room-status-card ${fullBlocked ? 'is-blocked' : ''}">
             <div class="room-card-head">
               <div><strong style="font-size:1.1rem;">${r.roomName}</strong><div style="font-size:0.74rem; font-weight:800; color:#444;">${r.location}</div></div>
               ${badge}
             </div>
+            ${fullBlocked ? '' : noteHtml}
             <div style="display:flex; flex-direction:column; gap:6px; flex:1;">${listHtml}</div>
-            ${!blk ? `<button type="button" class="btn yellow" onclick="goReserveForRoom('${r.roomId}')">${r.roomName} 예약하기</button>` : ''}
+            ${!fullBlocked ? `<button type="button" class="btn yellow" onclick="goReserveForRoom('${r.roomId}')">${r.roomName} 예약하기</button>` : ''}
           </div>`;
       }).join('');
     }
-        function getCurrentAndNextTimeSlots() {
+
+    function getCurrentAndNextTimeSlots() {
       const now = nowMinutes();
-      const firstSlot = TIME_SLOTS[0]; // '09:00'
-      const lastStartSlot = TIME_SLOTS[TIME_SLOTS.length - 1]; // '21:30'
+      const firstSlot = TIME_SLOTS[0];
+      const lastStartSlot = TIME_SLOTS[TIME_SLOTS.length - 1];
 
       let startSlot = firstSlot;
       if (now >= 22 * 60) {
@@ -846,7 +962,7 @@
       }
 
       const nextEndMin = Math.min(toMin(startSlot) + 60, 22 * 60);
-      const endSlot = `${String(Math.floor(nextEndMin / 60)).padStart(2, '0')}:${String(nextEndMin % 60).padStart(2, '0')}`;
+      const endSlot = minsToHhmm(nextEndMin);
       return { startSlot, endSlot };
     }
 
@@ -859,13 +975,14 @@
       openReserveModal(roomId, today, startSlot, endSlot);
     }
 
-
     function populateStartSlots() {
       const sOpts = TIME_SLOTS.map(t => `<option value="${t}">${t}</option>`).join('');
       const eOpts = END_SLOTS.map(t => `<option value="${t}">${t}</option>`).join('');
       document.getElementById('resStartTime').innerHTML = sOpts;
       document.getElementById('admEditStart').innerHTML = sOpts;
       document.getElementById('admEditEnd').innerHTML = eOpts;
+      document.getElementById('admBlkStartTime').innerHTML = `<option value="">종일 (09:00~22:00)</option>` + sOpts;
+      document.getElementById('admBlkEndTime').innerHTML = `<option value="">종일 (22:00)</option>` + eOpts;
       syncEndTimeOptions();
     }
     function syncEndTimeOptions() {
@@ -881,18 +998,18 @@
       const isPastDate = (date < todayIso());
       const nowMin = nowMinutes();
       document.querySelector('#timetableGrid thead').innerHTML = `<tr><th style="width:104px;">시간</th>${rooms.map(r => {
-        const blk = findBlockReason(r.roomId, date);
-        return `<th>${r.roomName}${blk ? `<br><small style="color:#dc2626;">사용불가</small>` : ''}</th>`;
+        const note = getDayBlockSummary(r.roomId, date);
+        return `<th>${r.roomName}${note ? `<br><small style="color:#b45309;">${note}</small>` : ''}</th>`;
       }).join('')}</tr>`;
       document.querySelector('#timetableGrid tbody').innerHTML = TIME_SLOTS.map(startStr => {
         const startMin = toMin(startStr), endMin = startMin + 30;
-        const endStr = `${String(Math.floor(endMin / 60)).padStart(2, '0')}:${String(endMin % 60).padStart(2, '0')}`;
+        const endStr = minsToHhmm(endMin);
         const isNowRow = isToday && nowMin >= startMin && nowMin < endMin;
         const isPastSlot = !isAdmin() && (isPastDate || (isToday && endMin <= nowMin));
         if (isPastSlot) return '';
         const cells = rooms.map(r => {
-          const blk = findBlockReason(r.roomId, date);
-          if (blk) return `<td><div class="slot-btn is-blocked" title="${blk}">사용 불가</div></td>`;
+          const blk = findBlockReason(r.roomId, date, startStr, endStr);
+          if (blk) return `<td><div class="slot-btn is-blocked" title="${blk}">${blk}</div></td>`;
           const hit = reservations.find(x => x.date === date && String(x.roomId) === String(r.roomId) && x.startTime < endStr && x.endTime > startStr);
           if (!hit) return `<td><button type="button" class="slot-btn is-empty" onclick="openReserveModal('${r.roomId}','${date}','${startStr}','${endStr}')">예약 가능</button></td>`;
           const isCont = contSet.has(hit.resId);
@@ -1026,13 +1143,12 @@
       dateInput.value = isAdmin() ? rawDate : (rawDate < minDate ? minDate : (rawDate > maxDate ? maxDate : rawDate));
       if (startTime) document.getElementById('resStartTime').value = startTime;
       syncEndTimeOptions();
-          if (endTime) {
-      const endSelect = document.getElementById('resEndTime');
-      if (Array.from(endSelect.options).some(opt => opt.value === endTime)) {
-        endSelect.value = endTime;
+      if (endTime) {
+        const endSelect = document.getElementById('resEndTime');
+        if (Array.from(endSelect.options).some(opt => opt.value === endTime)) {
+          endSelect.value = endTime;
+        }
       }
-    }
-
       document.getElementById('participantListBox').innerHTML = '';
       openModal('reserveModal');
     }
@@ -1292,20 +1408,40 @@
     }
 
     function renderAdminBlocks() {
-      document.querySelector('#adminBlocksTable thead').innerHTML = `<tr><th>호실</th><th>기간</th><th>사유</th><th>관리</th></tr>`;
-      document.querySelector('#adminBlocksTable tbody').innerHTML = blocks.map(b => `
+      document.querySelector('#adminBlocksTable thead').innerHTML = `<tr><th>호실</th><th>기간</th><th>시간</th><th>요일</th><th>사유</th><th>관리</th></tr>`;
+      document.querySelector('#adminBlocksTable tbody').innerHTML = getEffectiveBlocks().map(b => {
+        const isFixed = !b.blockId;
+        return `
         <tr>
-          <td>${b.roomId}호</td><td>${b.startDate} ~ ${b.endDate}</td><td>${b.reason}</td>
-          <td><button type="button" class="btn red" onclick="adminRemoveBlock('${b.blockId}')">해제</button></td>
-        </tr>`).join('');
+          <td>${b.roomId}호</td>
+          <td>${b.startDate} ~ ${b.endDate}</td>
+          <td>${(b.startTime && b.endTime) ? `${b.startTime}~${b.endTime}` : '종일'}</td>
+          <td>${b.daysOfWeek || '매일'}</td>
+          <td>${b.reason}</td>
+          <td>${isFixed ? '<small style="color:#666;">기본규칙</small>' : `<button type="button" class="btn red" onclick="adminRemoveBlock('${b.blockId}')">해제</button>`}</td>
+        </tr>`;
+      }).join('');
     }
     async function adminAddBlock(e) {
       e.preventDefault();
+      const startTime = document.getElementById('admBlkStartTime').value;
+      const endTime = document.getElementById('admBlkEndTime').value;
+      if ((startTime && !endTime) || (!startTime && endTime)) {
+        return showSystemAlert('시작 시간과 종료 시간을 둘 다 선택하거나 둘 다 종일로 두세요.', '입력 확인', false);
+      }
+      if (startTime && endTime && toMin(endTime) <= toMin(startTime)) {
+        return showSystemAlert('종료 시간은 시작 시간보다 늦어야 합니다.', '입력 확인', false);
+      }
+      const ruleType = document.getElementById('admBlkRuleType').value;
       const res = await callApi({
         action: 'adminAddRoomBlock',
-        roomId: document.getElementById('admBlkRoomId').value,
+        roomId: ruleType === 'seasonal' ? '307' : document.getElementById('admBlkRoomId').value,
+        ruleType,
         startDate: document.getElementById('admBlkStart').value,
         endDate: document.getElementById('admBlkEnd').value,
+        startTime,
+        endTime,
+        daysOfWeek: document.getElementById('admBlkDays').value.trim(),
         reason: document.getElementById('admBlkReason').value.trim()
       }, '제한 등록 중...');
       if (!res || !res.ok) return showSystemAlert((res && res.error) || '등록에 실패했습니다.');
