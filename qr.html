@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>스터디룸 QR 입·퇴실 인증 // 동계</title>
-  <meta name="theme-color" content="#4ADE80">
+  <meta name="theme-color" content="#FFDE00">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="manifest" href="manifest.json">
@@ -13,7 +13,9 @@
   <link rel="stylesheet" href="style.css">
   <style>
     body.theme-qr {
-      background: #f4f4f0;
+      background-color: var(--bg);
+      background-image: radial-gradient(rgba(17, 17, 17, 0.08) 1px, transparent 1px);
+      background-size: 18px 18px;
     }
 
     .qr-wrap {
@@ -30,15 +32,22 @@
     }
 
     .qr-header {
-      background: #4ade80;
+      background-color: var(--neo-yellow);
+      background-image:
+        radial-gradient(ellipse at center, rgba(255, 222, 0, 0) 15%, rgba(255, 222, 0, 0.92) 95%),
+        radial-gradient(rgba(17, 17, 17, 0.16) 1.25px, transparent 1.25px),
+        radial-gradient(rgba(17, 17, 17, 0.16) 1.25px, transparent 1.25px);
+      background-size: 100% 100%, 10px 10px, 10px 10px;
+      background-position: 0 0, 0 0, 5px 5px;
       border: 3px solid #111;
       border-radius: 14px;
       box-shadow: 6px 6px 0 #111;
       padding: 16px 18px;
+      color: var(--black);
     }
 
     .qr-card {
-      background: #ffffff;
+      background: var(--paper);
       border: 3px solid #111;
       border-radius: 14px;
       box-shadow: 6px 6px 0 #111;
@@ -53,7 +62,8 @@
 
     .badge {
       display: inline-block;
-      background: #ffde00;
+      background: var(--black);
+      color: var(--neo-yellow);
       border: 2px solid #111;
       border-radius: 999px;
       box-shadow: 2px 2px 0 #111;
@@ -70,18 +80,19 @@
     .sub {
       font-size: 0.84rem;
       font-weight: 700;
-      color: #111;
+      color: var(--black);
       line-height: 1.5;
     }
 
     .policy-note {
-      background: #fffbeb;
+      background: var(--neo-yellow-soft);
       border: 2px solid #111;
       border-radius: 10px;
       padding: 10px 12px;
       font-size: 0.79rem;
       font-weight: 800;
       line-height: 1.5;
+      color: var(--black);
     }
 
     .status-box {
@@ -91,11 +102,32 @@
       font-size: 0.86rem;
       font-weight: 800;
       line-height: 1.55;
-      background: #f4f4f0;
+      background: var(--paper-soft);
+      color: var(--black);
       white-space: pre-line;
     }
-    .status-box.ok { background: #dcfce7; color: #14532d; }
-    .status-box.err { background: #fee2e2; color: #7f1d1d; }
+    .status-box.ok {
+      background-color: var(--neo-yellow-soft);
+      background-image:
+        radial-gradient(ellipse at center, rgba(254, 249, 195, 0) 20%, rgba(254, 249, 195, 0.94) 95%),
+        radial-gradient(rgba(17, 17, 17, 0.08) 1.1px, transparent 1.1px),
+        radial-gradient(rgba(17, 17, 17, 0.08) 1.1px, transparent 1.1px);
+      background-size: 100% 100%, 10px 10px, 10px 10px;
+      background-position: 0 0, 0 0, 5px 5px;
+      border-color: var(--black);
+      color: var(--black);
+    }
+    .status-box.err {
+      background-color: var(--neo-red-soft);
+      background-image:
+        radial-gradient(ellipse at center, rgba(254, 226, 226, 0) 20%, rgba(254, 226, 226, 0.94) 95%),
+        radial-gradient(rgba(220, 38, 38, 0.1) 1.1px, transparent 1.1px),
+        radial-gradient(rgba(220, 38, 38, 0.1) 1.1px, transparent 1.1px);
+      background-size: 100% 100%, 10px 10px, 10px 10px;
+      background-position: 0 0, 0 0, 5px 5px;
+      border-color: var(--neo-red-line);
+      color: var(--neo-red-text);
+    }
 
     .check-row {
       display: flex;
@@ -103,7 +135,7 @@
       gap: 9px;
       font-size: 0.83rem;
       font-weight: 800;
-      background: #f4f4f0;
+      background: var(--paper-soft);
       border: 2px solid #111;
       border-radius: 10px;
       padding: 10px 11px;
@@ -126,7 +158,7 @@
     .candidate-card {
       border: 2.5px solid #111;
       border-radius: 10px;
-      background: #f4f4f0;
+      background: var(--paper-soft);
       box-shadow: 3px 3px 0 #111;
       padding: 11px 12px;
       display: flex;
@@ -135,7 +167,13 @@
       gap: 8px;
     }
     .candidate-card.is-selected {
-      background: #ffde00;
+      background-color: var(--neo-yellow);
+      background-image:
+        radial-gradient(ellipse at center, rgba(255, 222, 0, 0) 20%, rgba(255, 222, 0, 0.92) 95%),
+        radial-gradient(rgba(17, 17, 17, 0.16) 1.2px, transparent 1.2px),
+        radial-gradient(rgba(17, 17, 17, 0.16) 1.2px, transparent 1.2px);
+      background-size: 100% 100%, 10px 10px, 10px 10px;
+      background-position: 0 0, 0 0, 5px 5px;
       box-shadow: 4px 4px 0 #111;
     }
   </style>
@@ -233,7 +271,7 @@
             <option value="307">307호</option>
             <option value="308">308호</option>
           </select>
-          <button type="button" class="lg-btn lg-yellow" onclick="loadRoomStatus()"><span>🔄 상태 새로고침</span></button>
+          <button type="button" class="btn yellow" onclick="loadRoomStatus()"><span>🔄 상태 새로고침</span></button>
         </div>
       </div>
 
@@ -273,25 +311,25 @@
           <input type="text" id="checkoutCleanupMemo" placeholder="퇴실 정리 메모 (선택)">
         </div>
 
-        <button type="button" class="lg-btn lg-green full" id="submitBtn" onclick="submitQrAction()">
+        <button type="button" class="btn yellow full" id="submitBtn" onclick="submitQrAction()">
           <span>인증하기</span>
         </button>
       </div>
 
       <div id="emptyActions" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
-        <button type="button" class="lg-btn lg-cyan full" id="quickReserveBtn" onclick="goQuickReserve()">
+        <button type="button" class="btn yellow full" id="quickReserveBtn" onclick="goQuickReserve()">
           <span>빈 시간 바로 예약하기 (로그인 필요)</span>
         </button>
-        <div style="font-size:0.78rem;font-weight:800;color:#444;line-height:1.45;">
+        <div style="font-size:0.78rem;font-weight:800;color:var(--muted-text);line-height:1.45;">
           * 예약이 없는 빈 시간은 임시 사용할 수 있으나, 예약이 잡히면 즉시 퇴실해야 합니다.
         </div>
       </div>
 
       <nav class="nav-grid" aria-label="페이지 이동">
-        <a class="lg-btn sm lg-cyan" href="mobile.html"><span>📱 모바일</span></a>
-        <a class="lg-btn sm lg-yellow" href="room.html"><span>💻 PC 보드</span></a>
-        <a class="lg-btn sm" href="rules.html"><span>📋 규칙</span></a>
-        <a class="lg-btn sm lg-red" href="index.html"><span>🔑 로그인</span></a>
+        <a class="btn sm white" href="mobile.html"><span>📱 모바일</span></a>
+        <a class="btn sm yellow" href="room.html"><span>💻 PC 보드</span></a>
+        <a class="btn sm white" href="rules.html"><span>📋 규칙</span></a>
+        <a class="btn sm black" href="index.html"><span>🔑 로그인</span></a>
       </nav>
     </section>
   </main>
@@ -442,7 +480,7 @@
               <strong>[${label}] ${escapeHtml(c.startTime)}~${escapeHtml(c.endTime)}</strong>
               <div style="font-size:0.78rem;font-weight:800;margin-top:2px;">예약자: ${escapeHtml(c.userName)} (${Number(c.memberCount || 1)}명)</div>
             </div>
-            <button type="button" class="lg-btn sm lg-yellow" onclick="selectCandidateByIdx(${idx})">
+            <button type="button" class="btn sm ${active ? 'black' : 'yellow'}" onclick="selectCandidateByIdx(${idx})">
               <span>${active ? '선택됨' : `선택 (#${idx + 1})`}</span>
             </button>
           </div>`;
@@ -466,7 +504,7 @@
         outBox.classList.add('hidden');
         updateAuthPlaceholder();
         btn.innerHTML = '<span>입실 인증 완료하기</span>';
-        btn.className = 'lg-btn lg-green full';
+        btn.className = 'btn yellow full';
         setStatus(
           `입실 대상 예약\n예약자: ${reservation.userName} (${Number(reservation.memberCount || 1)}명)\n시간: ${reservation.date} ${reservation.startTime} ~ ${reservation.endTime}`,
           'ok'
@@ -481,7 +519,7 @@
         updateAuthPlaceholder();
         document.getElementById('authValueLabel').textContent = '예약자 비밀번호 (퇴실·취소 전용)';
         btn.innerHTML = '<span>퇴실 처리 및 뒷정리 확인</span>';
-        btn.className = 'lg-btn lg-yellow full';
+        btn.className = 'btn black full';
         setStatus(
           `퇴실 대상 예약 (현재 이용 중)\n예약자: ${reservation.userName} (${Number(reservation.memberCount || 1)}명)\n시간: ${reservation.date} ${reservation.startTime} ~ ${reservation.endTime}`,
           'ok'
@@ -494,7 +532,7 @@
         outBox.classList.add('hidden');
         updateAuthPlaceholder();
         btn.innerHTML = '<span>선택한 예약 인증하기</span>';
-        btn.className = 'lg-btn lg-green full';
+        btn.className = 'btn yellow full';
         setStatus('동일 시간대에 입실/퇴실 대상 예약이 여러 건 있습니다. 아래에서 먼저 선택해 주세요.', '');
       } else {
         authWrap.classList.add('hidden');
