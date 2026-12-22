@@ -1027,6 +1027,7 @@
 
     function getContinuousSet(list) {
       const set = new Set();
+      /* 연속 예약 표시 임시 비활성화
       for (let i = 0; i < list.length; i++) {
         for (let j = 0; j < list.length; j++) {
           if (i !== j && String(list[i].roomId) === String(list[j].roomId) && list[i].date === list[j].date && list[i].endTime === list[j].startTime) {
@@ -1034,6 +1035,7 @@
           }
         }
       }
+      */
       return set;
     }
 
