@@ -4,32 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>관리자 콘솔 // 동계 스터디룸 예약 (306·307·308호)</title>
-  <meta name="theme-color" content="#7B2CBF">
+  <meta name="theme-color" content="#D8B4FE">
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="style.css">
   <style>
-    /* 관리자 전용 테마 폴백 (네오브루탈리즘 원색 배경 + style.css 리퀴드 글래스 버튼 유지) */
     body.theme-admin {
-      min-height: 100vh;
-      margin: 0;
-      font-family: 'Pretendard Variable', Pretendard, sans-serif;
-      color: #111;
-      background-color: #9D4EDD;
-      background-image:
-        radial-gradient(rgba(17, 17, 17, 0.14) 1.5px, transparent 1.5px),
-        linear-gradient(135deg, #9D4EDD 0%, #7B2CBF 48%, #5A189A 100%);
-      background-size: 22px 22px, 100% 100%;
-    }
-
-    .page-wrap {
-      max-width: 1320px;
-      margin: 0 auto;
-      padding: 20px;
-    }
-    @media (max-width: 768px) {
-      .page-wrap { padding: 12px; }
+      background: #f4f4f0;
     }
 
     /* 요약 KPI 카드 */
@@ -48,22 +30,22 @@
       color: #111;
       background: #fff;
       border: 3px solid #111;
-      border-radius: 16px;
-      box-shadow: 5px 5px 0 #111;
+      border-radius: 14px;
+      box-shadow: 4px 4px 0 #111;
       padding: 14px 16px;
       cursor: pointer;
       display: flex;
       flex-direction: column;
       gap: 4px;
-      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
     }
-    .kpi-card:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 #111; }
-    .kpi-card:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #111; }
-    .kpi-card.is-yellow { background: #FEF08A; }
-    .kpi-card.is-cyan { background: #67E8F9; }
-    .kpi-card.is-green { background: #86EFAC; }
-    .kpi-card.is-pink { background: #FBCFE8; }
-    .kpi-label { font-size: 0.78rem; font-weight: 900; opacity: 0.85; }
+    .kpi-card:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 #111; }
+    .kpi-card:active { transform: translate(3px, 3px); box-shadow: 0 0 0 #111; }
+    .kpi-card.is-yellow { background: #ffde00; }
+    .kpi-card.is-cyan { background: #67e8f9; }
+    .kpi-card.is-green { background: #4ade80; }
+    .kpi-card.is-pink { background: #fbcfe8; }
+    .kpi-label { font-size: 0.78rem; font-weight: 900; }
     .kpi-value { font-size: 1.55rem; font-weight: 900; line-height: 1.15; letter-spacing: -0.02em; }
     .kpi-sub { font-size: 0.74rem; font-weight: 800; color: #222; }
 
@@ -91,9 +73,9 @@
       grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
       gap: 8px;
       margin-bottom: 12px;
-      background: var(--paper-soft, #f4f4f0);
+      background: #f4f4f0;
       border: 2.5px solid #111;
-      border-radius: 14px;
+      border-radius: 12px;
       padding: 12px;
       align-items: center;
     }
@@ -116,7 +98,7 @@
     /* 테이블 */
     .timetable-wrap {
       overflow-x: auto;
-      border-radius: 12px;
+      border-radius: 10px;
       -webkit-overflow-scrolling: touch;
     }
     .admin-table {
@@ -134,7 +116,7 @@
       vertical-align: middle;
     }
     .admin-table th {
-      background: var(--paper-soft, #f4f4f0);
+      background: #f4f4f0;
       font-weight: 900;
       white-space: nowrap;
     }
@@ -145,7 +127,7 @@
       margin-top: 2px;
       font-size: 0.68rem;
       font-weight: 800;
-      color: #444;
+      color: #333;
       background: #f1f5f9;
       border: 1.5px solid #111;
       border-radius: 6px;
@@ -156,22 +138,22 @@
       display: inline-block;
       border: 1.5px solid #111;
       border-radius: 999px;
-      padding: 1px 7px;
+      padding: 1px 8px;
       font-size: 0.72rem;
       font-weight: 900;
       white-space: nowrap;
     }
-    .tag-chip.ok { background: #86efac; color: #052e16; }
-    .tag-chip.warn { background: #fef08a; color: #422006; }
-    .tag-chip.err { background: #fecaca; color: #7f1d1d; }
-    .tag-chip.admin { background: #e9d5ff; color: #3b0764; }
+    .tag-chip.ok { background: #4ade80; color: #111; }
+    .tag-chip.warn { background: #ffde00; color: #111; }
+    .tag-chip.err { background: #ff7575; color: #111; }
+    .tag-chip.admin { background: #d8b4fe; color: #111; }
     .tag-chip.muted { background: #e5e7eb; color: #374151; }
 
     /* 공지 미리보기 */
     .saved-notice-card {
       background: #fff;
       border: 2.5px solid #111;
-      border-radius: 14px;
+      border-radius: 12px;
       box-shadow: 4px 4px 0 #111;
       padding: 14px;
       margin-bottom: 14px;
@@ -184,7 +166,7 @@
       font-weight: 700;
       line-height: 1.55;
       white-space: pre-line;
-      background: var(--paper-soft, #f4f4f0);
+      background: #f4f4f0;
       border: 2px solid #111;
       border-radius: 10px;
       padding: 10px 12px;
@@ -193,9 +175,9 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
-      background: var(--paper-soft, #f4f4f0);
+      background: #f4f4f0;
       border: 2.5px solid #111;
-      border-radius: 14px;
+      border-radius: 12px;
       padding: 14px;
     }
     .notice-date-row {
@@ -208,7 +190,7 @@
     .rule-hint {
       font-size: 0.78rem;
       font-weight: 800;
-      color: #333;
+      color: #111;
       background: #fffbeb;
       border: 2px solid #111;
       border-radius: 10px;
@@ -217,7 +199,7 @@
       line-height: 1.5;
     }
 
-    /* 권한 검사 / 거부 화면 */
+    /* 권한 검사 / 거부 화면 (플랫 단색 · 블러 없음) */
     .guard-screen {
       position: fixed;
       inset: 0;
@@ -226,17 +208,15 @@
       align-items: center;
       justify-content: center;
       padding: 18px;
-      background: rgba(90, 24, 154, 0.88);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
+      background: #f4f4f0;
     }
     .guard-card {
       width: 100%;
       max-width: 440px;
       background: #fff;
-      border: 4px solid #111;
-      border-radius: 20px;
-      box-shadow: 10px 10px 0 #111;
+      border: 3px solid #111;
+      border-radius: 14px;
+      box-shadow: 8px 8px 0 #111;
       padding: 24px 22px;
       display: flex;
       flex-direction: column;
@@ -246,66 +226,13 @@
     .guard-badge {
       display: inline-block;
       align-self: center;
-      background: #fef08a;
-      border: 2.5px solid #111;
+      background: #ffde00;
+      border: 2px solid #111;
       border-radius: 999px;
       padding: 3px 12px;
       font-size: 0.76rem;
       font-weight: 900;
     }
-    .feedback-inline {
-      display: none;
-      border: 2px solid #111;
-      border-radius: 10px;
-      padding: 8px 10px;
-      font-size: 0.8rem;
-      font-weight: 800;
-      text-align: left;
-    }
-    .feedback-inline.is-show { display: block; }
-    .feedback-inline.is-err { background: #fff0f3; color: #7a0019; }
-    .feedback-inline.is-ok { background: #e8fbe4; color: #114718; }
-
-    /* 로딩 오버레이 */
-    .loading-overlay {
-      display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 9999;
-      background: rgba(255, 255, 255, 0.45);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
-      align-items: center;
-      justify-content: center;
-      flex-direction: column;
-      gap: 14px;
-    }
-    .loading-overlay.is-active { display: flex; }
-    .loading-card {
-      background: #fff;
-      border: 3px solid #111;
-      border-radius: 16px;
-      box-shadow: 6px 6px 0 #111;
-      padding: 20px 28px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 12px;
-    }
-    .pie-spinner {
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      border: 7px solid var(--neo-yellow, #fef08a);
-      border-top-color: #111;
-      box-shadow: 0 0 0 2.5px #111;
-      background: transparent;
-      animation: pieSpin 1s linear infinite;
-    }
-    @keyframes pieSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-    .loading-text { font-size: 0.9rem; font-weight: 900; color: #111; }
-
-    .hidden { display: none !important; }
   </style>
 </head>
 <body class="theme-admin">
@@ -324,7 +251,7 @@
   <!-- 권한 없음 / 차단 오버레이 -->
   <div class="guard-screen hidden" id="adminDeniedOverlay" role="alertdialog" aria-modal="true">
     <div class="guard-card">
-      <span class="guard-badge" style="background:#fecaca;color:#7f1d1d;">ACCESS DENIED</span>
+      <span class="guard-badge" style="background:#ff7575;color:#111;">ACCESS DENIED</span>
       <h2 style="margin:0;font-size:1.3rem;font-weight:900;">관리자 권한이 없습니다</h2>
       <p id="adminDeniedReason" style="margin:0;font-size:0.86rem;font-weight:700;color:#333;line-height:1.55;">
         관리자 전용 페이지입니다. 일반 사용자 페이지로 이동해 주세요.
@@ -566,8 +493,8 @@
         <strong id="systemAlertTitle">안내</strong>
         <button type="button" class="btn red sm" onclick="closeModal('systemAlertModal')">닫기</button>
       </div>
-      <div id="systemAlertMessage" style="background:var(--paper-soft,#f4f4f0);border:2px solid #111;border-radius:12px;padding:12px;font-size:0.88rem;font-weight:800;line-height:1.55;white-space:pre-line;"></div>
-      <div id="systemAlertContact" style="background:#fee2e2;border:2px solid #111;border-radius:12px;padding:9px 11px;font-size:0.78rem;font-weight:800;color:#7f1d1d;">
+      <div id="systemAlertMessage" style="background:#f4f4f0;border:2px solid #111;border-radius:10px;padding:12px;font-size:0.88rem;font-weight:800;line-height:1.55;white-space:pre-line;"></div>
+      <div id="systemAlertContact" style="background:#fee2e2;border:2px solid #111;border-radius:10px;padding:9px 11px;font-size:0.78rem;font-weight:800;color:#7f1d1d;">
         오류 또는 이용 제한 관련 문의: <strong>관리자 문태양</strong>
       </div>
       <button type="button" class="btn yellow full" onclick="closeModal('systemAlertModal')">확인</button>
