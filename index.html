@@ -12,101 +12,17 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="style.css">
   <style>
-    :root {
-      --black: #111111;
-      --paper: #ffffff;
-      --paper-soft: #f4f4f0;
-      --neo-yellow: #ffde00;
-      --neo-cyan: #00c2ff;
-      --neo-green: #22e58b;
-      --neo-pink: #ff5fa2;
-      --neo-purple: #9d4edd;
-      --neo-red: #ff595e;
-      --border-md: 2.5px solid #111111;
-      --border-thick: 3.5px solid #111111;
-      --shadow-sm: 3px 3px 0 #111111;
-      --shadow-md: 5px 5px 0 #111111;
-      --shadow-lg: 8px 8px 0 #111111;
-    }
-
-    *, *::before, *::after { box-sizing: border-box; }
-
-    html {
-      font-size: 16px;
-      -webkit-text-size-adjust: 100%;
-    }
-
     body.theme-login {
-      margin: 0;
-      min-height: 100vh;
-      min-height: 100dvh;
-      font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, sans-serif;
-      color: var(--black);
-      /* 네오브루탈리즘 원색 배경 */
-      background-color: var(--neo-yellow);
-      background-image:
-        radial-gradient(rgba(17, 17, 17, 0.16) 1.6px, transparent 1.6px),
-        linear-gradient(135deg, #ffde00 0%, #ffd000 50%, #ffea47 100%);
-      background-size: 22px 22px, 100% 100%;
-      overflow-x: hidden;
-    }
-
-    /* 배경 원색 도형 포인트 (리퀴드 글래스 굴절감 강조) */
-    .neo-bg-shapes {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      overflow: hidden;
-      z-index: 0;
-    }
-    .neo-shape {
-      position: absolute;
-      border: 3.5px solid #111;
-      box-shadow: 7px 7px 0 #111;
-    }
-    .neo-shape.s1 {
-      width: 170px; height: 170px;
-      border-radius: 34px;
-      background: var(--neo-cyan);
-      top: -36px; left: -34px;
-      transform: rotate(14deg);
-    }
-    .neo-shape.s2 {
-      width: 150px; height: 150px;
-      border-radius: 50%;
-      background: var(--neo-pink);
-      bottom: -28px; left: 6%;
-    }
-    .neo-shape.s3 {
-      width: 190px; height: 110px;
-      border-radius: 26px;
-      background: var(--neo-green);
-      top: 12%; right: -48px;
-      transform: rotate(-16deg);
-    }
-    .neo-shape.s4 {
-      width: 140px; height: 140px;
-      border-radius: 28px;
-      background: var(--neo-purple);
-      bottom: 8%; right: -30px;
-      transform: rotate(22deg);
-    }
-    @media (max-width: 560px) {
-      .neo-shape.s1 { width: 120px; height: 120px; top: -40px; left: -36px; }
-      .neo-shape.s2 { width: 104px; height: 104px; bottom: -32px; left: -16px; }
-      .neo-shape.s3 { width: 124px; height: 74px; top: 8%; right: -54px; }
-      .neo-shape.s4 { width: 102px; height: 102px; bottom: 5%; right: -36px; }
+      background: #f4f4f0;
     }
 
     .login-page-wrap {
-      position: relative;
-      z-index: 1;
       min-height: 100vh;
       min-height: 100dvh;
       padding:
-        max(16px, env(safe-area-inset-top))
+        max(18px, env(safe-area-inset-top))
         max(14px, env(safe-area-inset-right))
-        max(74px, env(safe-area-inset-bottom))
+        max(76px, env(safe-area-inset-bottom))
         max(14px, env(safe-area-inset-left));
       display: flex;
       align-items: center;
@@ -121,25 +37,22 @@
       gap: 14px;
     }
 
-    .brand-header, .login-card {
-      background: rgba(255, 255, 255, 0.96);
-      border: var(--border-thick);
-      border-radius: 22px;
-      box-shadow: var(--shadow-lg);
-      padding: 18px 20px;
-    }
-
     .brand-header {
+      background: #ffde00;
+      border: 3px solid #111;
+      border-radius: 14px;
+      box-shadow: 6px 6px 0 #111;
+      padding: 16px 18px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
       flex-wrap: wrap;
-      background: #fff;
     }
+
     .brand-pill {
       display: inline-block;
-      background: var(--neo-green);
+      background: #4ade80;
       border: 2px solid #111;
       border-radius: 999px;
       box-shadow: 2px 2px 0 #111;
@@ -147,17 +60,19 @@
       font-size: 0.74rem;
       font-weight: 900;
     }
+
     .brand-title {
       font-size: clamp(1.22rem, 3.6vw, 1.5rem);
       font-weight: 900;
       letter-spacing: -0.02em;
       margin: 7px 0 0;
     }
+
     .env-chip {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      background: var(--neo-cyan);
+      background: #ffffff;
       border: 2px solid #111;
       border-radius: 999px;
       box-shadow: 2px 2px 0 #111;
@@ -167,10 +82,21 @@
       white-space: nowrap;
     }
 
+    .login-card {
+      background: #ffffff;
+      border: 3px solid #111;
+      border-radius: 14px;
+      box-shadow: 6px 6px 0 #111;
+      padding: 18px 20px;
+    }
+    @media (max-width: 480px) {
+      .login-card { padding: 15px; }
+    }
+
     .policy-banner {
-      background: #fff3cd;
+      background: #fffbeb;
       border: 2px solid #111;
-      border-radius: 12px;
+      border-radius: 10px;
       padding: 10px 12px;
       font-size: 0.79rem;
       font-weight: 800;
@@ -184,9 +110,9 @@
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
-      background: var(--paper-soft);
+      background: #f4f4f0;
       border: 2px solid #111;
-      border-radius: 12px;
+      border-radius: 10px;
       padding: 8px 12px;
       margin-bottom: 12px;
       font-size: 0.8rem;
@@ -198,9 +124,9 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
-      background: rgba(103, 232, 249, 0.25);
+      background: #e0f2fe;
       border: 2.5px solid #111;
-      border-radius: 14px;
+      border-radius: 10px;
       padding: 10px 12px;
       margin-bottom: 12px;
     }
@@ -220,117 +146,18 @@
       padding: 1px 8px;
       font-size: 0.72rem;
       font-weight: 900;
-      background: #fef08a;
+      background: #ffde00;
     }
-    .saved-role-chip.is-admin { background: #e9d5ff; color: #3b0764; }
+    .saved-role-chip.is-admin {
+      background: #d8b4fe;
+    }
     .saved-env-links {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 7px;
     }
     @media (max-width: 420px) {
-      .saved-env-links { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
-    }
-
-    /* 리퀴드 글래스 버튼 공통 스타일 */
-    .lg-btn, .tab-btn, .rules-link-btn {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-      overflow: hidden;
-      font-family: inherit;
-      font-weight: 900;
-      color: #111;
-      text-decoration: none;
-      cursor: pointer;
-      touch-action: manipulation;
-      border: 2.5px solid #111;
-      border-radius: 14px;
-      padding: 10px 14px;
-      font-size: 0.9rem;
-      line-height: 1.25;
-      background:
-        linear-gradient(155deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.34) 52%, rgba(255, 255, 255, 0.56) 100%);
-      backdrop-filter: blur(14px) saturate(185%);
-      -webkit-backdrop-filter: blur(14px) saturate(185%);
-      box-shadow:
-        4px 4px 0 #111,
-        inset 0 2px 1px rgba(255, 255, 255, 0.92),
-        inset 0 -2px 5px rgba(17, 17, 17, 0.08);
-      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
-    }
-    .lg-btn::before, .tab-btn::before, .rules-link-btn::before {
-      content: '';
-      position: absolute;
-      inset: 1px 2px auto 2px;
-      height: 46%;
-      border-radius: 11px 11px 50% 50%;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.75) 0%, rgba(255, 255, 255, 0) 100%);
-      pointer-events: none;
-    }
-    .lg-btn > *, .tab-btn > *, .rules-link-btn > * {
-      position: relative;
-      z-index: 1;
-    }
-    .lg-btn:hover:not(:disabled):not(.is-locked),
-    .tab-btn:hover:not(:disabled),
-    .rules-link-btn:hover {
-      transform: translate(-1.5px, -1.5px);
-      box-shadow:
-        5.5px 5.5px 0 #111,
-        inset 0 2px 2px rgba(255, 255, 255, 0.96),
-        inset 0 -2px 5px rgba(17, 17, 17, 0.1);
-      filter: brightness(1.03);
-    }
-    .lg-btn:active:not(:disabled):not(.is-locked),
-    .tab-btn:active:not(:disabled),
-    .rules-link-btn:active {
-      transform: translate(2.5px, 2.5px);
-      box-shadow:
-        1.5px 1.5px 0 #111,
-        inset 0 1px 2px rgba(255, 255, 255, 0.65);
-    }
-
-    .lg-btn.sm, .rules-link-btn {
-      padding: 6px 10px;
-      font-size: 0.76rem;
-      border-radius: 11px;
-      box-shadow:
-        2.5px 2.5px 0 #111,
-        inset 0 1.5px 1px rgba(255, 255, 255, 0.9);
-    }
-    .lg-btn.full { width: 100%; }
-
-    /* 리퀴드 글래스 원색 틴트 */
-    .lg-yellow, .tab-btn.is-active {
-      background: linear-gradient(155deg, rgba(255, 240, 118, 0.88) 0%, rgba(255, 214, 10, 0.64) 55%, rgba(254, 240, 138, 0.78) 100%);
-    }
-    .lg-cyan, .rules-link-btn {
-      background: linear-gradient(155deg, rgba(165, 243, 252, 0.88) 0%, rgba(0, 194, 255, 0.58) 58%, rgba(103, 232, 249, 0.78) 100%);
-    }
-    .lg-green {
-      background: linear-gradient(155deg, rgba(187, 247, 208, 0.9) 0%, rgba(34, 229, 139, 0.6) 58%, rgba(134, 239, 172, 0.82) 100%);
-    }
-    .lg-red {
-      background: linear-gradient(155deg, rgba(254, 202, 202, 0.9) 0%, rgba(255, 89, 94, 0.6) 58%, rgba(252, 165, 165, 0.82) 100%);
-    }
-    .lg-purple {
-      background: linear-gradient(155deg, rgba(233, 213, 255, 0.92) 0%, rgba(157, 78, 221, 0.56) 58%, rgba(216, 180, 254, 0.84) 100%);
-    }
-    .lg-auto {
-      background: linear-gradient(145deg, rgba(167, 243, 208, 0.92) 0%, rgba(0, 194, 255, 0.7) 52%, rgba(34, 229, 139, 0.84) 100%);
-    }
-
-    /* 비활성 / 권한 잠금 상태 */
-    .lg-btn:disabled,
-    .lg-btn.is-locked {
-      opacity: 0.52;
-      cursor: not-allowed;
-      filter: grayscale(0.55);
-      box-shadow: 2px 2px 0 rgba(17, 17, 17, 0.55);
-      background: linear-gradient(155deg, rgba(229, 231, 235, 0.82) 0%, rgba(209, 213, 219, 0.6) 100%);
+      .saved-env-links { gap: 5px; }
     }
 
     /* 탭 그리드 */
@@ -343,109 +170,30 @@
     .tab-btn {
       padding: 9px 4px;
       font-size: 0.84rem;
-      border-radius: 12px;
-      box-shadow: 3px 3px 0 #111, inset 0 1.5px 1px rgba(255,255,255,0.88);
     }
 
-    /* 폼 필드 */
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      min-width: 0;
-    }
-    .field label {
-      font-size: 0.8rem;
-      font-weight: 900;
-    }
-    .field input, .field select {
-      width: 100%;
-      min-width: 0;
-      border: 2.5px solid #111;
-      border-radius: 12px;
-      box-shadow: 2.5px 2.5px 0 #111;
-      padding: 10px 12px;
-      font-family: inherit;
-      font-size: 0.94rem;
-      font-weight: 700;
-      color: #111;
-      background: #fff;
-      outline: none;
-    }
-    .field input:focus, .field select:focus {
-      box-shadow: 3px 3px 0 #111, 0 0 0 3px rgba(0, 194, 255, 0.45);
-    }
-    @media (max-width: 560px) {
-      .field input, .field select { font-size: 16px; padding: 11px 12px; }
-    }
-
-    /* 핵심: 유효 토큰 보유 시 로그인 버튼 축소 + 오른쪽 "자동 로그인" 버튼 */
+    /* 유효 토큰 보유 시 로그인 버튼 축소 + 오른쪽 "자동 로그인" 버튼 */
     .login-action-row {
       display: grid;
       grid-template-columns: 1fr;
       gap: 10px;
       margin-top: 2px;
-      transition: grid-template-columns 0.2s ease;
+      transition: grid-template-columns 0.16s ease;
     }
     .login-action-row.has-auto-login {
       grid-template-columns: 0.82fr 1.18fr;
     }
     .login-action-row .lg-btn {
-      min-height: 48px;
-      padding: 11px 12px;
-      font-size: clamp(0.84rem, 2.8vw, 0.95rem);
+      min-height: 46px;
+      padding: 10px 12px;
+      font-size: clamp(0.84rem, 2.8vw, 0.94rem);
       white-space: nowrap;
     }
 
-    .feedback-box {
-      display: none;
-      border: 2px solid #111;
-      border-radius: 11px;
-      padding: 9px 12px;
-      font-size: 0.81rem;
-      font-weight: 800;
-      margin-bottom: 10px;
-      line-height: 1.45;
-    }
-    .feedback-box.is-show { display: block; }
-    .feedback-box.is-error { background: #fff0f3; color: #7a0019; }
-    .feedback-box.is-ok { background: #e8fbe4; color: #114718; }
-
-    .hidden { display: none !important; }
-
-    /* 모달 */
-    .modal-backdrop {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(17, 17, 17, 0.56);
-      backdrop-filter: blur(7px);
-      -webkit-backdrop-filter: blur(7px);
-      align-items: center;
-      justify-content: center;
-      padding: 14px;
-      z-index: 999;
-    }
-    .modal-backdrop.is-open { display: flex; }
-    .modal-card {
-      background: rgba(255, 255, 255, 0.98);
-      border: 4px solid #111;
-      border-radius: 22px;
-      box-shadow: 10px 10px 0 #111;
-      width: 100%;
-      max-width: 480px;
-      max-height: 92vh;
-      max-height: 92dvh;
-      overflow-y: auto;
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 11px;
-    }
     .consent-summary {
-      background: var(--paper-soft);
+      background: #f4f4f0;
       border: 2px solid #111;
-      border-radius: 12px;
+      border-radius: 10px;
       padding: 11px 12px;
       font-size: 0.82rem;
       font-weight: 700;
@@ -456,15 +204,15 @@
       display: flex;
       align-items: flex-start;
       gap: 8px;
-      background: #fff3cd;
+      background: #fffbeb;
       border: 2px solid #111;
-      border-radius: 12px;
+      border-radius: 10px;
       padding: 10px 11px;
       font-size: 0.84rem;
       font-weight: 900;
       cursor: pointer;
     }
-    .consent-check input { width: auto; margin-top: 2px; cursor: pointer; }
+    .consent-check input { width: auto; margin-top: 2px; flex-shrink: 0; }
 
     /* 이동 페이지 선택 모달 버튼 */
     .dest-grid {
@@ -474,9 +222,8 @@
     }
     .dest-btn {
       width: 100%;
-      min-height: 68px;
-      padding: 14px 16px;
-      border-radius: 18px;
+      min-height: 66px;
+      padding: 12px 14px;
       justify-content: space-between;
       text-align: left;
     }
@@ -485,9 +232,9 @@
       align-items: center;
       gap: 10px;
     }
-    .dest-icon { font-size: 1.45rem; line-height: 1; }
-    .dest-title { display: block; font-size: 1rem; font-weight: 900; }
-    .dest-desc { display: block; font-size: 0.76rem; font-weight: 800; opacity: 0.82; margin-top: 2px; }
+    .dest-icon { font-size: 1.4rem; line-height: 1; }
+    .dest-title { display: block; font-size: 0.98rem; font-weight: 900; }
+    .dest-desc { display: block; font-size: 0.76rem; font-weight: 800; color: #222; margin-top: 2px; }
     .dest-tag {
       display: inline-block;
       background: #fff;
@@ -498,17 +245,15 @@
       font-weight: 900;
       white-space: nowrap;
     }
-    .dest-tag.is-rec { background: var(--neo-yellow); }
-    .dest-tag.is-lock { background: #e5e7eb; color: #374151; }
+    .dest-tag.is-rec { background: #ffde00; }
+    .dest-tag.is-lock { background: #e5e7eb; color: #4b5563; }
 
     /* 점검 중 전체 화면 오버레이 */
     .maintenance-overlay {
       position: fixed;
       inset: 0;
       z-index: 99999;
-      background: var(--neo-yellow);
-      background-image: radial-gradient(rgba(17, 17, 17, 0.14) 1.5px, transparent 1.5px);
-      background-size: 20px 20px;
+      background: #f4f4f0;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -522,9 +267,9 @@
       width: 100%;
       max-width: 460px;
       background: #fff;
-      border: 4px solid #111;
-      border-radius: 22px;
-      box-shadow: 10px 10px 0 #111;
+      border: 3px solid #111;
+      border-radius: 14px;
+      box-shadow: 8px 8px 0 #111;
       padding: 28px 24px;
       display: flex;
       flex-direction: column;
@@ -534,23 +279,23 @@
     }
     .maint-badge {
       display: inline-block;
-      background: var(--neo-yellow);
-      border: 2.5px solid #111;
+      background: #ffde00;
+      border: 2px solid #111;
       border-radius: 999px;
-      box-shadow: 3px 3px 0 #111;
+      box-shadow: 2px 2px 0 #111;
       padding: 4px 12px;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 900;
       letter-spacing: 0.04em;
     }
-    .maint-title { margin: 0; font-size: 1.55rem; font-weight: 900; letter-spacing: -0.02em; }
-    .maint-desc { margin: 0; font-size: 0.92rem; font-weight: 700; line-height: 1.65; color: #333; }
+    .maint-title { margin: 0; font-size: 1.5rem; font-weight: 900; letter-spacing: -0.02em; }
+    .maint-desc { margin: 0; font-size: 0.9rem; font-weight: 700; line-height: 1.65; color: #333; }
     .maint-reason-box {
       width: 100%;
       background: #fffbeb;
-      border: 2.5px solid #111;
-      border-radius: 12px;
-      box-shadow: 3px 3px 0 #111;
+      border: 2px solid #111;
+      border-radius: 10px;
+      box-shadow: 2px 2px 0 #111;
       padding: 12px 14px;
       text-align: left;
     }
@@ -558,25 +303,24 @@
     .maint-reason-text { margin: 0; font-size: 0.88rem; font-weight: 800; line-height: 1.55; color: #111; white-space: pre-line; }
     .maint-info-box {
       width: 100%;
-      background: var(--paper-soft);
+      background: #f4f4f0;
       border: 2px solid #111;
-      border-radius: 12px;
+      border-radius: 10px;
       padding: 12px 14px;
       font-size: 0.82rem;
       font-weight: 800;
       line-height: 1.6;
     }
     .maint-spinner {
-      width: 44px; height: 44px;
+      width: 42px; height: 42px;
       border-radius: 50%;
-      border: 7px solid var(--neo-yellow);
+      border: 6px solid #ffde00;
       border-top-color: #111;
-      box-shadow: 0 0 0 2.5px #111;
-      background: transparent;
+      box-shadow: 0 0 0 2px #111;
       display: flex;
       align-items: center;
       justify-content: center;
-      animation: maintSpin 1s linear infinite;
+      animation: maintSpin 0.9s linear infinite;
     }
     .maint-spinner.is-frog {
       border: none;
@@ -604,10 +348,10 @@
       right: max(16px, env(safe-area-inset-right));
       bottom: max(16px, env(safe-area-inset-bottom));
       z-index: 100003;
-      width: 48px; height: 48px;
-      border-radius: 50%;
+      width: 46px; height: 46px;
+      border-radius: 12px;
       padding: 0;
-      font-size: 1.25rem;
+      font-size: 1.2rem;
     }
   </style>
   <script>
@@ -677,13 +421,6 @@
   </script>
 </head>
 <body class="theme-login">
-  <div class="neo-bg-shapes" aria-hidden="true">
-    <span class="neo-shape s1"></span>
-    <span class="neo-shape s2"></span>
-    <span class="neo-shape s3"></span>
-    <span class="neo-shape s4"></span>
-  </div>
-
   <!-- 점검 중 전체 화면 오버레이 -->
   <div class="maintenance-overlay" id="maintenanceOverlay" role="status" aria-live="polite">
     <div class="frog-layer" id="frogLayer" aria-hidden="true"></div>
@@ -806,7 +543,7 @@
                 <option value="question">커스텀 질문으로 확인</option>
               </select>
             </div>
-            <div class="field" id="resetQuestionLabelBox" style="display:none;background:#fffbe0;border:2px solid #111;border-radius:10px;padding:8px 10px;font-size:0.82rem;font-weight:900;"></div>
+            <div class="field" id="resetQuestionLabelBox" style="display:none;background:#fffbeb;border:2px solid #111;border-radius:10px;padding:8px 10px;font-size:0.82rem;font-weight:900;"></div>
             <div class="field">
               <label for="resetAnswer" id="resetAnswerLabel">생년월일</label>
               <input type="date" id="resetAnswer" required>
@@ -829,7 +566,7 @@
         <strong style="font-size:1.06rem;">이동할 페이지 선택</strong>
         <button type="button" class="lg-btn sm lg-red" onclick="closeModal('destinationModal')"><span>닫기</span></button>
       </div>
-      <div id="destUserGreeting" style="font-size:0.84rem;font-weight:800;background:var(--paper-soft);border:2px solid #111;border-radius:12px;padding:9px 12px;"></div>
+      <div id="destUserGreeting" style="font-size:0.84rem;font-weight:800;background:#f4f4f0;border:2px solid #111;border-radius:10px;padding:9px 12px;"></div>
       <div class="dest-grid">
         <button type="button" class="lg-btn lg-cyan dest-btn" onclick="goSelectedPage('mobile')">
           <span class="dest-btn-main">
@@ -900,7 +637,7 @@
       <div style="border-bottom:2.5px solid #111;padding-bottom:8px;">
         <strong style="font-size:1.05rem;">최초 접속 필수 설정</strong>
       </div>
-      <div style="background:#fff3cd;border:2px solid #111;border-radius:10px;padding:9px 11px;font-size:0.8rem;font-weight:800;">
+      <div style="background:#fffbeb;border:2px solid #111;border-radius:10px;padding:9px 11px;font-size:0.8rem;font-weight:800;">
         비밀번호 변경, 생일, 학번, 커스텀 질문·답변을 모두 등록해야 입장할 수 있습니다.
       </div>
       <div class="feedback-box" id="onbFeedback"></div>
@@ -923,7 +660,7 @@
         <strong style="font-size:1.02rem;">🔑 관리자 모드 진입</strong>
         <button type="button" class="lg-btn sm lg-red" onclick="closeAdminBypassModal()"><span>닫기</span></button>
       </div>
-      <div style="font-size:0.8rem;font-weight:800;background:var(--paper-soft);border:2px solid #111;border-radius:10px;padding:9px 11px;">
+      <div style="font-size:0.8rem;font-weight:800;background:#f4f4f0;border:2px solid #111;border-radius:10px;padding:9px 11px;">
         관리자 모드 암호를 입력하면 관리자 콘솔로 입장합니다.
       </div>
       <div class="feedback-box" id="adminBypassFeedback"></div>
@@ -953,7 +690,7 @@
     const DEVICE_KEY = (window.App && App.DEVICE_KEY) || 'imyong_device_token_v1';
     const RULES_VERSION = 'winter_2026_v1';
 
-    let verifiedSession = null; // 서버 검증 완료된 세션만 신뢰 ({ token, user, role, rulesAgreed })
+    let verifiedSession = null;
     let pendingSession = null;
     let pendingRedirectUrl = '';
     let pendingChooseIfAdmin = false;
@@ -1027,7 +764,6 @@
       }
     }
 
-    // 관리자 버튼 이중 차단 (DOM disabled 해제 변조 방어)
     function attachAdminButtonGuards() {
       ['quickAdminBtn', 'destAdminBtn'].forEach(id => {
         const el = document.getElementById(id);
@@ -1125,7 +861,6 @@
         return setMsg('mainFeedback', '세션이 만료되었습니다. 다시 로그인해 주세요.', 'error');
       }
       if (target === 'admin') {
-        // 관리자 진입 직전 서버 권한 재확인
         if (!isVerifiedAdmin()) {
           setMsg('mainFeedback', '관리자 권한이 없는 계정입니다.', 'error');
           return;
@@ -1670,7 +1405,6 @@
               try { localStorage.setItem(getRulesConsentKey(userObj.userId), '1'); } catch (_) {}
             }
             localStorage.setItem(SESSION_KEY, JSON.stringify({ token: s.token, user: userObj }));
-            // 유효한 토큰 발견 -> 로그인 버튼 축소 + 오른쪽 "자동 로그인" 버튼 표시
             showAutoLoginUI({ token: s.token, user: userObj, role, rulesAgreed: isAgreed });
             return;
           }
