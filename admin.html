@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="style.css">
   <style>
     body.theme-admin {
-      background: #f4f4f0;
+      background: var(--paper-soft);
     }
 
     /* 요약 KPI 카드 */
@@ -27,11 +27,11 @@
     .kpi-card {
       text-align: left;
       font-family: inherit;
-      color: #111;
-      background: #fff;
-      border: 3px solid #111;
-      border-radius: 14px;
-      box-shadow: 4px 4px 0 #111;
+      color: var(--black);
+      background: var(--paper);
+      border: var(--border-md);
+      border-radius: 0;
+      box-shadow: var(--shadow-sm);
       padding: 14px 16px;
       cursor: pointer;
       display: flex;
@@ -39,15 +39,15 @@
       gap: 4px;
       transition: transform 0.08s ease, box-shadow 0.08s ease;
     }
-    .kpi-card:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 #111; }
-    .kpi-card:active { transform: translate(3px, 3px); box-shadow: 0 0 0 #111; }
-    .kpi-card.is-yellow { background: #ffde00; }
+    .kpi-card:hover { transform: translate(-1px, -1px); box-shadow: var(--shadow-md); }
+    .kpi-card:active { transform: translate(3px, 3px); box-shadow: none; }
+    .kpi-card.is-yellow { background: var(--neo-yellow); }
     .kpi-card.is-cyan { background: #67e8f9; }
     .kpi-card.is-green { background: #4ade80; }
     .kpi-card.is-pink { background: #fbcfe8; }
     .kpi-label { font-size: 0.78rem; font-weight: 900; }
     .kpi-value { font-size: 1.55rem; font-weight: 900; line-height: 1.15; letter-spacing: -0.02em; }
-    .kpi-sub { font-size: 0.74rem; font-weight: 800; color: #222; }
+    .kpi-sub { font-size: 0.74rem; font-weight: 800; color: var(--black); }
 
     /* 관리자 탭 */
     .admin-tabs {
@@ -73,9 +73,9 @@
       grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
       gap: 8px;
       margin-bottom: 12px;
-      background: #f4f4f0;
-      border: 2.5px solid #111;
-      border-radius: 12px;
+      background: var(--paper-soft);
+      border: var(--border-md);
+      border-radius: 0;
       padding: 12px;
       align-items: center;
     }
@@ -98,17 +98,17 @@
     /* 테이블 */
     .timetable-wrap {
       overflow-x: auto;
-      border-radius: 10px;
+      border-radius: 0;
       -webkit-overflow-scrolling: touch;
     }
     .admin-table {
       width: 100%;
       border-collapse: collapse;
       min-width: 720px;
-      background: #fff;
+      background: var(--paper);
     }
     .admin-table th, .admin-table td {
-      border: 2px solid #111;
+      border: 2px solid var(--black);
       padding: 7px 9px;
       font-size: 0.8rem;
       font-weight: 800;
@@ -116,7 +116,7 @@
       vertical-align: middle;
     }
     .admin-table th {
-      background: #f4f4f0;
+      background: var(--paper-soft);
       font-weight: 900;
       white-space: nowrap;
     }
@@ -127,34 +127,34 @@
       margin-top: 2px;
       font-size: 0.68rem;
       font-weight: 800;
-      color: #333;
+      color: var(--black);
       background: #f1f5f9;
-      border: 1.5px solid #111;
-      border-radius: 6px;
+      border: 1.5px solid var(--black);
+      border-radius: 0;
       padding: 1px 5px;
       word-break: break-all;
     }
     .tag-chip {
       display: inline-block;
-      border: 1.5px solid #111;
-      border-radius: 999px;
+      border: 1.5px solid var(--black);
+      border-radius: 0;
       padding: 1px 8px;
       font-size: 0.72rem;
       font-weight: 900;
       white-space: nowrap;
     }
-    .tag-chip.ok { background: #4ade80; color: #111; }
-    .tag-chip.warn { background: #ffde00; color: #111; }
-    .tag-chip.err { background: #ff7575; color: #111; }
-    .tag-chip.admin { background: #d8b4fe; color: #111; }
+    .tag-chip.ok { background: #4ade80; color: var(--black); }
+    .tag-chip.warn { background: var(--neo-yellow); color: var(--black); }
+    .tag-chip.err { background: var(--neo-red-soft); color: var(--neo-red-text); border-color: var(--neo-red-line); }
+    .tag-chip.admin { background: #d8b4fe; color: var(--black); }
     .tag-chip.muted { background: #e5e7eb; color: #374151; }
 
     /* 공지 미리보기 */
     .saved-notice-card {
-      background: #fff;
-      border: 2.5px solid #111;
-      border-radius: 12px;
-      box-shadow: 4px 4px 0 #111;
+      background: var(--paper);
+      border: var(--border-md);
+      border-radius: 0;
+      box-shadow: var(--shadow-sm);
       padding: 14px;
       margin-bottom: 14px;
       display: flex;
@@ -166,18 +166,18 @@
       font-weight: 700;
       line-height: 1.55;
       white-space: pre-line;
-      background: #f4f4f0;
-      border: 2px solid #111;
-      border-radius: 10px;
+      background: var(--paper-soft);
+      border: 2px solid var(--black);
+      border-radius: 0;
       padding: 10px 12px;
     }
     .notice-form-box {
       display: flex;
       flex-direction: column;
       gap: 10px;
-      background: #f4f4f0;
-      border: 2.5px solid #111;
-      border-radius: 12px;
+      background: var(--paper-soft);
+      border: var(--border-md);
+      border-radius: 0;
       padding: 14px;
     }
     .notice-date-row {
@@ -190,16 +190,48 @@
     .rule-hint {
       font-size: 0.78rem;
       font-weight: 800;
-      color: #111;
-      background: #fffbeb;
-      border: 2px solid #111;
-      border-radius: 10px;
+      color: var(--black);
+      background: var(--neo-yellow-soft);
+      border: 2px solid var(--black);
+      border-radius: 0;
       padding: 8px 11px;
       margin-bottom: 10px;
       line-height: 1.5;
     }
 
-    /* 권한 검사 / 거부 화면 (플랫 단색 · 블러 없음) */
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: var(--border-md);
+      padding-bottom: 8px;
+    }
+    .modal-form {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .alert-box {
+      background: var(--paper-soft);
+      border: 2px solid var(--black);
+      border-radius: 0;
+      padding: 12px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      line-height: 1.55;
+      white-space: pre-line;
+    }
+    .alert-contact {
+      background: var(--neo-red-soft);
+      border: 2px solid var(--neo-red-line);
+      border-radius: 0;
+      padding: 9px 11px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--neo-red-text);
+    }
+
+    /* 권한 검사 / 거부 화면 */
     .guard-screen {
       position: fixed;
       inset: 0;
@@ -208,15 +240,15 @@
       align-items: center;
       justify-content: center;
       padding: 18px;
-      background: #f4f4f0;
+      background: var(--paper-soft);
     }
     .guard-card {
       width: 100%;
       max-width: 440px;
-      background: #fff;
-      border: 3px solid #111;
-      border-radius: 14px;
-      box-shadow: 8px 8px 0 #111;
+      background: var(--paper);
+      border: var(--border-lg);
+      border-radius: 0;
+      box-shadow: var(--shadow-lg);
       padding: 24px 22px;
       display: flex;
       flex-direction: column;
@@ -226,9 +258,9 @@
     .guard-badge {
       display: inline-block;
       align-self: center;
-      background: #ffde00;
-      border: 2px solid #111;
-      border-radius: 999px;
+      background: var(--neo-yellow);
+      border: 2px solid var(--black);
+      border-radius: 0;
       padding: 3px 12px;
       font-size: 0.76rem;
       font-weight: 900;
@@ -242,7 +274,7 @@
       <span class="guard-badge">SECURITY CHECK</span>
       <div class="pie-spinner" style="margin:4px auto;"></div>
       <h2 style="margin:0;font-size:1.25rem;font-weight:900;">관리자 권한 확인 중</h2>
-      <p style="margin:0;font-size:0.86rem;font-weight:700;color:#333;">
+      <p style="margin:0;font-size:0.86rem;font-weight:700;color:var(--muted-text);">
         서버 세션과 관리자 권한을 검증하고 있습니다.
       </p>
     </div>
@@ -251,9 +283,9 @@
   <!-- 권한 없음 / 차단 오버레이 -->
   <div class="guard-screen hidden" id="adminDeniedOverlay" role="alertdialog" aria-modal="true">
     <div class="guard-card">
-      <span class="guard-badge" style="background:#ff7575;color:#111;">ACCESS DENIED</span>
+      <span class="guard-badge" style="background:var(--neo-red-soft);color:var(--neo-red-text);border-color:var(--neo-red-line);">ACCESS DENIED</span>
       <h2 style="margin:0;font-size:1.3rem;font-weight:900;">관리자 권한이 없습니다</h2>
-      <p id="adminDeniedReason" style="margin:0;font-size:0.86rem;font-weight:700;color:#333;line-height:1.55;">
+      <p id="adminDeniedReason" style="margin:0;font-size:0.86rem;font-weight:700;color:var(--muted-text);line-height:1.55;">
         관리자 전용 페이지입니다. 일반 사용자 페이지로 이동해 주세요.
       </p>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
@@ -262,7 +294,7 @@
       </div>
       <button type="button" class="btn red full" onclick="goPage('index.html')">로그인 화면으로</button>
 
-      <div style="border-top:2px dashed #111;padding-top:12px;margin-top:4px;text-align:left;">
+      <div style="border-top:2px dashed var(--black);padding-top:12px;margin-top:4px;text-align:left;">
         <strong style="display:block;font-size:0.82rem;margin-bottom:6px;">관리자 암호로 전환 입장</strong>
         <div class="feedback-inline" id="adminKeyFeedback" style="margin-bottom:8px;"></div>
         <form id="adminKeyForm" onsubmit="handleAdminKeyLogin(event)" style="display:flex;gap:6px;">
@@ -289,8 +321,8 @@
         <div style="font-size:0.8rem;font-weight:800;" id="sessionInfoText">확인 중...</div>
       </div>
       <div class="row-actions">
-        <button type="button" class="btn yellow" onclick="navigateTo('pc')">💻 PC용</button>
-        <button type="button" class="btn cyan" onclick="navigateTo('mobile')">📱 모바일용</button>
+        <button type="button" class="btn yellow" onclick="navigateTo('pc')">PC용</button>
+        <button type="button" class="btn cyan" onclick="navigateTo('mobile')">모바일용</button>
         <a class="btn" href="qr.html">QR 인증</a>
         <a class="btn" href="rules.html">이용 규칙</a>
         <button type="button" class="btn green" onclick="loadAllAdminData('관리자 데이터를 새로고침 중...')">새로고침</button>
@@ -468,11 +500,11 @@
   <!-- 관리자 일정 수정 모달 -->
   <div class="modal-backdrop" id="adminEditResModal">
     <div class="modal-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2.5px solid #111;padding-bottom:8px;">
+      <div class="modal-head">
         <strong>관리자 일정 수정</strong>
         <button type="button" class="btn red sm" onclick="closeModal('adminEditResModal')">닫기</button>
       </div>
-      <form onsubmit="adminSubmitEditRes(event)" style="display:flex;flex-direction:column;gap:9px;">
+      <form onsubmit="adminSubmitEditRes(event)" class="modal-form">
         <input type="hidden" id="admEditResId">
         <div class="field"><label for="admEditRoomId">강의실</label><select id="admEditRoomId" required></select></div>
         <div class="field"><label for="admEditDate">날짜</label><input type="date" id="admEditDate" required></div>
@@ -489,12 +521,12 @@
   <!-- 안내 / 오류 팝업 -->
   <div class="modal-backdrop" id="systemAlertModal">
     <div class="modal-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2.5px solid #111;padding-bottom:8px;">
+      <div class="modal-head">
         <strong id="systemAlertTitle">안내</strong>
         <button type="button" class="btn red sm" onclick="closeModal('systemAlertModal')">닫기</button>
       </div>
-      <div id="systemAlertMessage" style="background:#f4f4f0;border:2px solid #111;border-radius:10px;padding:12px;font-size:0.88rem;font-weight:800;line-height:1.55;white-space:pre-line;"></div>
-      <div id="systemAlertContact" style="background:#fee2e2;border:2px solid #111;border-radius:10px;padding:9px 11px;font-size:0.78rem;font-weight:800;color:#7f1d1d;">
+      <div id="systemAlertMessage" class="alert-box"></div>
+      <div id="systemAlertContact" class="alert-contact">
         오류 또는 이용 제한 관련 문의: <strong>관리자 문태양</strong>
       </div>
       <button type="button" class="btn yellow full" onclick="closeModal('systemAlertModal')">확인</button>
@@ -581,7 +613,6 @@
     function openModal(id) {
       if (window.App && typeof App.openModal === 'function') {
         App.openModal(id);
-        return;
       }
       const el = document.getElementById(id);
       if (el) el.classList.add('is-open');
@@ -590,7 +621,6 @@
     function closeModal(id) {
       if (window.App && typeof App.closeModal === 'function') {
         App.closeModal(id);
-        return;
       }
       const el = document.getElementById(id);
       if (el) el.classList.remove('is-open');
@@ -813,7 +843,6 @@
       document.getElementById('kpiReportsSub').textContent = `짐 방치 신고 ${leftItemCount}건 · 동의 기록`;
     }
 
-    /* 1. 계정 관리 */
     function renderAdminUsers() {
       const q = (document.getElementById('admUserFilter').value || '').trim().toLowerCase();
       const st = document.getElementById('admUserStatusFilter').value || 'all';
@@ -855,7 +884,7 @@
               </td>
             </tr>`;
           }).join('')
-        : `<tr><td colspan="9" style="text-align:center;color:#555;">조건에 맞는 계정이 없습니다.</td></tr>`;
+        : `<tr><td colspan="9" style="text-align:center;color:var(--muted-text);">조건에 맞는 계정이 없습니다.</td></tr>`;
     }
 
     async function adminCreateUser(e) {
@@ -927,7 +956,6 @@
       await loadAllAdminData('계정 목록 갱신 중...');
     }
 
-    /* 2. 일정 수정 · 강제 인증 */
     function clearResFilters() {
       document.getElementById('admResDateFilter').value = '';
       document.getElementById('admResFilter').value = '';
@@ -962,7 +990,7 @@
             <td>${escapeHtml(r.date)}</td>
             <td>${escapeHtml(r.startTime)}~${escapeHtml(r.endTime)}</td>
             <td>
-              <div>${escapeHtml(r.userName)} (${Number(r.memberCount || 1)}명)${r.memo ? ` <small style="color:#555;">· ${escapeHtml(r.memo)}</small>` : ''}</div>
+              <div>${escapeHtml(r.userName)} (${Number(r.memberCount || 1)}명)${r.memo ? ` <small style="color:var(--muted-text);">· ${escapeHtml(r.memo)}</small>` : ''}</div>
               <span class="mini-id">${escapeHtml(r.resId)}</span>
             </td>
             <td>${r.checkInStatus === 'checked_in' ? '<span class="tag-chip ok">완료</span>' : '<span class="tag-chip warn">대기</span>'}</td>
@@ -975,7 +1003,7 @@
               </div>
             </td>
           </tr>`).join('')
-        : `<tr><td colspan="6" style="text-align:center;color:#555;">조건에 맞는 예약이 없습니다.</td></tr>`;
+        : `<tr><td colspan="6" style="text-align:center;color:var(--muted-text);">조건에 맞는 예약이 없습니다.</td></tr>`;
     }
 
     async function adminForceCheckIn(resId) {
@@ -1024,7 +1052,6 @@
       await loadAllAdminData('예약 목록 갱신 중...');
     }
 
-    /* 3. 특정 기간 사용 제한 */
     function renderAdminBlocks() {
       document.querySelector('#adminBlocksTable thead').innerHTML =
         `<tr><th>호실</th><th>기간</th><th>시간</th><th>요일</th><th>사유</th><th>관리</th></tr>`;
@@ -1084,7 +1111,6 @@
       await loadAllAdminData('제한 규칙 갱신 중...');
     }
 
-    /* 4. 신고 · 동의 내역 */
     function renderAdminReports() {
       document.querySelector('#adminCleanupTable thead').innerHTML =
         `<tr><th>접수시각</th><th>호실</th><th>신고자</th><th>짐방치</th><th>뒷정리</th><th>메모</th></tr>`;
@@ -1098,7 +1124,7 @@
             <td>${l.cleanupConfirmed ? '<span class="tag-chip ok">완료</span>' : '<span class="tag-chip warn">미확인</span>'}</td>
             <td>${escapeHtml(l.memo || '-')}</td>
           </tr>`).join('')
-        : '<tr><td colspan="6" style="text-align:center;color:#555;">신고/퇴실 로그가 없습니다.</td></tr>';
+        : '<tr><td colspan="6" style="text-align:center;color:var(--muted-text);">신고/퇴실 로그가 없습니다.</td></tr>';
 
       document.querySelector('#adminConsentsTable thead').innerHTML =
         `<tr><th>동의시각</th><th>이름 (ID)</th><th>버전</th></tr>`;
@@ -1109,10 +1135,9 @@
             <td>${escapeHtml(c.userName)} (${escapeHtml(c.userId)})</td>
             <td>${escapeHtml(c.rulesVersion)}</td>
           </tr>`).join('')
-        : '<tr><td colspan="3" style="text-align:center;color:#555;">동의 기록이 없습니다.</td></tr>';
+        : '<tr><td colspan="3" style="text-align:center;color:var(--muted-text);">동의 기록이 없습니다.</td></tr>';
     }
 
-    /* 5. 전체 공지 팝업 */
     function getNoticeStatusInfo(notice) {
       const today = todayIso();
       if (!notice || (!notice.title && !notice.body)) {
@@ -1142,7 +1167,7 @@
       const n = currentNotice || {};
       const status = getNoticeStatusInfo(n);
       if (!n.title && !n.body) {
-        box.innerHTML = `<div class="saved-notice-card"><strong>저장된 공지가 없습니다.</strong><span style="font-size:0.8rem;color:#555;">아래 폼에 제목과 내용을 입력해 공지를 등록해 주세요.</span></div>`;
+        box.innerHTML = `<div class="saved-notice-card"><strong>저장된 공지가 없습니다.</strong><span style="font-size:0.8rem;color:var(--muted-text);">아래 폼에 제목과 내용을 입력해 공지를 등록해 주세요.</span></div>`;
         return;
       }
       box.innerHTML = `
@@ -1151,7 +1176,7 @@
             <strong>저장된 공지: ${escapeHtml(n.title || '(제목 없음)')}</strong>
             <span class="tag-chip ${status.chipClass}">${escapeHtml(status.label)}</span>
           </div>
-          <div style="font-size:0.78rem;font-weight:800;color:#555;">${escapeHtml(formatNoticePeriodText(n))}</div>
+          <div style="font-size:0.78rem;font-weight:800;color:var(--muted-text);">${escapeHtml(formatNoticePeriodText(n))}</div>
           <div class="saved-notice-body">${escapeHtml(n.body || '')}</div>
           <div class="row-actions">
             <button type="button" class="btn sm yellow" onclick="loadNoticeToForm()">이 공지 수정하기</button>
@@ -1215,7 +1240,6 @@
       showSystemAlert('저장된 공지가 삭제되었습니다.', '삭제 완료', false);
     }
 
-    /* 통합 데이터 로드 */
     async function loadAllAdminData(msg = '관리자 데이터를 불러오는 중...') {
       if (!verifiedAdmin) return;
       showLoading(msg);
