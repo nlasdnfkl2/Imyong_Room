@@ -121,6 +121,12 @@
       height: 16px;
       flex-shrink: 0;
     }
+    .auth-guide-note {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--muted-text);
+      margin-bottom: 10px;
+    }
   </style>
 </head>
 <body>
@@ -155,7 +161,7 @@
         </div>
         <div class="row-actions">
           <button type="button" id="btnRefresh" class="btn sm white">새로고침</button>
-          <button type="button" id="btnOpenReserveModal" class="btn sm yellow">예약 신청</button>
+          <button type="button" id="btnOpenReserveModal" class="btn sm yellow is-locked">로그인 후 예약</button>
         </div>
       </div>
 
@@ -221,6 +227,7 @@
         <h2 id="loginModalTitle">로그인</h2>
         <button type="button" class="btn sm white" data-close="loginModal">닫기</button>
       </div>
+      <div id="loginGuideNote" class="auth-guide-note">예약 신청 및 관리를 위해 로그인해 주세요.</div>
       <form id="loginForm" class="field" style="gap:10px;">
         <div class="field">
           <label for="loginName">이름</label>
@@ -271,7 +278,7 @@
         <div class="form-row-2">
           <div class="field">
             <label for="resName">예약자 이름</label>
-            <input type="text" id="resName" required placeholder="이름 입력" />
+            <input type="text" id="resName" required readonly />
           </div>
           <div class="field">
             <label for="resCount">인원</label>
@@ -341,7 +348,8 @@
       reservations: [],
       blocks: [],
       user: loadUser(),
-      activeTab: 'cards'
+      activeTab: 'cards',
+      pendingReserve: null
     };
 
     function getTodayStr() {
@@ -356,6 +364,14 @@
       const [y, m, d] = dateStr.split('-').map(Number);
       const dt = new Date(y, m - 1, d + diff);
       return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    }
+
+    function maskName(name) {
+      const s = String(name || '').trim();
+      if (!s) return '익명';
+      if (s.length === 1) return '*';
+      if (s.length === 2) return `${s[0]}*`;
+      return `${s[0]}${'*'.repeat(s.length - 2)}${s[s.length - 1]}`;
     }
 
     function loadUser() {
@@ -374,6 +390,7 @@
         localStorage.removeItem('studyroom_user');
       }
       renderAuthUI();
+      renderAll();
     }
 
     function setLoading(active, text = '처리 중입니다...') {
@@ -401,12 +418,20 @@
       document.getElementById(id).classList.remove('is-open');
     }
 
+    function openLoginForAction(pendingReserve = null, message = '예약 신청을 위해 로그인해 주세요.') {
+      state.pendingReserve = pendingReserve;
+      document.getElementById('loginGuideNote').textContent = message;
+      clearFeedback('loginFeedback');
+      openModal('loginModal');
+    }
+
     function renderAuthUI() {
       const pill = document.getElementById('userStatusPill');
       const btnLogin = document.getElementById('btnOpenLogin');
       const btnLogout = document.getElementById('btnLogout');
       const btnMyRes = document.getElementById('btnOpenMyRes');
       const btnAdmin = document.getElementById('btnOpenAdmin');
+      const btnReserveModal = document.getElementById('btnOpenReserveModal');
       const myResSection = document.getElementById('myResSection');
 
       if (state.user) {
@@ -417,6 +442,8 @@
         btnMyRes.classList.remove('hidden');
         btnAdmin.classList.toggle('hidden', !state.user.isAdmin);
         myResSection.classList.remove('hidden');
+        btnReserveModal.textContent = '예약 신청';
+        btnReserveModal.classList.remove('is-locked');
         document.getElementById('resName').value = state.user.name;
       } else {
         pill.textContent = '비로그인';
@@ -426,6 +453,9 @@
         btnMyRes.classList.add('hidden');
         btnAdmin.classList.add('hidden');
         myResSection.classList.add('hidden');
+        btnReserveModal.textContent = '로그인 후 예약';
+        btnReserveModal.classList.add('is-locked');
+        document.getElementById('resName').value = '';
       }
     }
 
@@ -508,15 +538,24 @@
         if (roomRes.length === 0) {
           listHtml = '<div class="empty-msg">등록된 예약이 없습니다.</div>';
         } else {
-          listHtml = roomRes.map((r) => `
-            <div class="today-res-item">
-              <span>${r.start}~${r.end} · ${r.name} (${r.count || 1}명)</span>
-              <span class="row-actions">
-                <button type="button" class="btn sm white" onclick="openAction('${r.id}', 'checkout', '${r.room}호 ${r.start}~${r.end}')">퇴실</button>
-                <button type="button" class="btn sm red-soft" onclick="openAction('${r.id}', 'cancel', '${r.room}호 ${r.start}~${r.end}')">취소</button>
-              </span>
-            </div>
-          `).join('');
+          listHtml = roomRes.map((r) => {
+            const isMine = state.user && state.user.name === r.name;
+            const displayName = isMine ? r.name : maskName(r.name);
+            const actionsHtml = isMine
+              ? `
+                <span class="row-actions">
+                  <button type="button" class="btn sm white" onclick="openAction('${r.id}', 'checkout', '${r.room}호 ${r.start}~${r.end}')">퇴실</button>
+                  <button type="button" class="btn sm red-soft" onclick="openAction('${r.id}', 'cancel', '${r.room}호 ${r.start}~${r.end}')">취소</button>
+                </span>
+              `
+              : '';
+            return `
+              <div class="today-res-item">
+                <span>${r.start}~${r.end} · ${displayName} (${r.count || 1}명)</span>
+                ${actionsHtml}
+              </div>
+            `;
+          }).join('');
         }
 
         const card = document.createElement('article');
@@ -533,7 +572,7 @@
           <div class="today-res-list">${listHtml}</div>
           <div class="row-actions" style="margin-top:auto;">
             <a href="./room.html?room=${room}&date=${state.date}" class="btn sm white" style="flex:1;">상세 보기</a>
-            <button type="button" class="btn sm yellow" style="flex:1;" onclick="openQuickReserve('${room}')">예약하기</button>
+            <button type="button" class="btn sm yellow" style="flex:1;" onclick="openQuickReserve('${room}')">${state.user ? '예약하기' : '로그인 후 예약'}</button>
           </div>
         `;
         grid.appendChild(card);
@@ -561,7 +600,12 @@
             if (res) {
               const isMine = state.user && state.user.name === res.name;
               const cls = isMine ? 'is-mine' : 'is-other';
-              rowHtml += `<td><button type="button" class="slot-btn ${cls}" onclick="openAction('${res.id}', 'cancel', '${room}호 ${res.start}~${res.end} ${res.name}')">${res.name}</button></td>`;
+              const label = isMine ? res.name : maskName(res.name);
+              if (isMine) {
+                rowHtml += `<td><button type="button" class="slot-btn ${cls}" onclick="openAction('${res.id}', 'cancel', '${room}호 ${res.start}~${res.end} ${res.name}')">${label}</button></td>`;
+              } else {
+                rowHtml += `<td><button type="button" class="slot-btn ${cls}" disabled>${label}</button></td>`;
+              }
             } else {
               rowHtml += `<td><button type="button" class="slot-btn is-empty" onclick="openQuickReserve('${room}', '${time}')">가능</button></td>`;
             }
@@ -593,7 +637,11 @@
         const dStr = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
         const dayRes = getDayReservations(dStr);
         const isSelected = dStr === state.date;
-        const pills = dayRes.slice(0, 3).map((r) => `<span class="cal-pill">${r.room} ${r.name}</span>`).join('');
+        const pills = dayRes.slice(0, 3).map((r) => {
+          const isMine = state.user && state.user.name === r.name;
+          const label = isMine ? r.name : maskName(r.name);
+          return `<span class="cal-pill">${r.room} ${label}</span>`;
+        }).join('');
         const more = dayRes.length > 3 ? `<span class="cal-pill">+${dayRes.length - 3}</span>` : '';
         grid.insertAdjacentHTML('beforeend', `
           <button type="button" class="cal-day ${isSelected ? 'is-selected' : ''}" onclick="selectCalendarDate('${dStr}')">
@@ -667,17 +715,31 @@
     };
 
     window.openQuickReserve = function (room, startTime = '09:00') {
+      const idx = HOURS.indexOf(startTime);
+      const endVal = idx >= 0 && idx + 2 < HOURS.length ? HOURS[idx + 2] : '24:00';
+
+      if (!state.user) {
+        openLoginForAction(
+          { date: state.date, room, start: startTime, end: endVal },
+          '예약하려면 먼저 로그인해 주세요.'
+        );
+        return;
+      }
+
       clearFeedback('reserveFeedback');
       document.getElementById('resDate').value = state.date;
       document.getElementById('resRoom').value = room;
       document.getElementById('resStart').value = startTime;
-      const idx = HOURS.indexOf(startTime);
-      const endVal = idx >= 0 && idx + 2 < HOURS.length ? HOURS[idx + 2] : '24:00';
       document.getElementById('resEnd').value = endVal;
+      document.getElementById('resName').value = state.user.name;
       openModal('reserveModal');
     };
 
     window.openAction = function (resId, type, desc) {
+      if (!state.user) {
+        openLoginForAction(null, '예약 관리(취소/퇴실)를 위해 로그인해 주세요.');
+        return;
+      }
       clearFeedback('actionFeedback');
       document.getElementById('actionResId').value = resId;
       document.getElementById('actionType').value = type;
@@ -700,7 +762,10 @@
 
     // 이벤트 바인딩
     document.querySelectorAll('[data-close]').forEach((btn) => {
-      btn.addEventListener('click', () => closeModal(btn.dataset.close));
+      btn.addEventListener('click', () => {
+        if (btn.dataset.close === 'loginModal') state.pendingReserve = null;
+        closeModal(btn.dataset.close);
+      });
     });
 
     document.querySelectorAll('.tab-btn').forEach((btn) => {
@@ -751,8 +816,7 @@
     });
 
     document.getElementById('btnOpenLogin').addEventListener('click', () => {
-      clearFeedback('loginFeedback');
-      openModal('loginModal');
+      openLoginForAction(null, '예약 신청 및 관리를 위해 로그인해 주세요.');
     });
 
     document.getElementById('btnLogout').addEventListener('click', () => saveUser(null));
@@ -771,9 +835,15 @@
       try {
         const res = await callApi('apiLogin', { name, password });
         if (res && res.ok) {
+          const pending = state.pendingReserve;
+          state.pendingReserve = null;
           saveUser({ name, isAdmin: !!res.isAdmin });
           closeModal('loginModal');
-          renderAll();
+          if (pending) {
+            openQuickReserve(pending.room, pending.start);
+            document.getElementById('resDate').value = pending.date;
+            document.getElementById('resEnd').value = pending.end;
+          }
         } else {
           showFeedback('loginFeedback', (res && res.message) || '로그인에 실패했습니다.', true);
         }
@@ -786,12 +856,17 @@
 
     document.getElementById('reserveForm').addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (!state.user) {
+        closeModal('reserveModal');
+        openLoginForAction(null, '예약하려면 먼저 로그인해 주세요.');
+        return;
+      }
       const payload = {
         date: document.getElementById('resDate').value,
         room: document.getElementById('resRoom').value,
         start: document.getElementById('resStart').value,
         end: document.getElementById('resEnd').value,
-        name: document.getElementById('resName').value.trim(),
+        name: state.user.name,
         count: Number(document.getElementById('resCount').value),
         password: document.getElementById('resPassword').value,
         purpose: document.getElementById('resPurpose').value.trim(),
@@ -819,6 +894,11 @@
 
     document.getElementById('actionForm').addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (!state.user) {
+        closeModal('actionModal');
+        openLoginForAction(null, '예약 관리를 위해 로그인해 주세요.');
+        return;
+      }
       const id = document.getElementById('actionResId').value;
       const type = document.getElementById('actionType').value;
       const password = document.getElementById('actionPassword').value;
