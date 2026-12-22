@@ -14,9 +14,11 @@
   /* 단색 네오브루탈리즘 포인트 컬러 */
   --neo-yellow: #ffde00;
   --neo-cyan: #67e8f9;
+  --neo-blue: #60a5fa;
   --neo-green: #4ade80;
   --neo-red: #ff7575;
   --neo-purple: #d8b4fe;
+  --neo-orange: #fb923c;
   --neo-amber: #ffc857;
   --neo-pink: #fbcfe8;
 
@@ -217,6 +219,7 @@ body.theme-admin .neo-topbar {
 
 /* 버튼 컬러 변형 (단색 솔리드) */
 .btn.yellow,
+.lg-btn.yellow,
 .lg-btn.lg-yellow,
 .btn.is-active,
 .tab-btn.is-active {
@@ -224,25 +227,41 @@ body.theme-admin .neo-topbar {
 }
 
 .btn.cyan,
+.lg-btn.cyan,
 .lg-btn.lg-cyan,
 .rules-link-btn {
   background-color: var(--neo-cyan) !important;
 }
 
+.btn.blue,
+.lg-btn.blue,
+.lg-btn.lg-blue {
+  background-color: var(--neo-blue) !important;
+}
+
 .btn.green,
+.lg-btn.green,
 .lg-btn.lg-green,
 .lg-btn.lg-auto {
   background-color: var(--neo-green) !important;
 }
 
 .btn.red,
+.lg-btn.red,
 .lg-btn.lg-red {
   background-color: var(--neo-red) !important;
 }
 
 .btn.purple,
+.lg-btn.purple,
 .lg-btn.lg-purple {
   background-color: var(--neo-purple) !important;
+}
+
+.btn.orange,
+.lg-btn.orange,
+.lg-btn.lg-orange {
+  background-color: var(--neo-orange) !important;
 }
 
 /* 비활성 · 잠금 상태 */
@@ -314,11 +333,13 @@ input[type="radio"] {
   }
 }
 
-/* 배지 · 칩 */
+/* 배지 · 칩 · 필 */
 .badge,
 .brand-pill,
 .env-chip,
-.tag-chip {
+.tag-chip,
+.neo-pill,
+.status-badge {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -327,6 +348,343 @@ input[type="radio"] {
   font-weight: 900;
   line-height: 1.25;
   white-space: nowrap;
+  color: var(--black);
+}
+
+.neo-pill {
+  background: var(--paper);
+  box-shadow: 2px 2px 0 var(--black);
+  padding: 2px 10px;
+  font-size: 0.72rem;
+}
+.neo-pill.yellow { background: var(--neo-yellow); }
+.neo-pill.cyan { background: var(--neo-cyan); }
+.neo-pill.green { background: var(--neo-green); }
+.neo-pill.blue { background: var(--neo-blue); }
+.neo-pill.purple { background: var(--neo-purple); }
+.neo-pill.red { background: var(--neo-red); }
+
+.status-badge {
+  padding: 2px 9px;
+  font-size: 0.72rem;
+  flex-shrink: 0;
+}
+.status-badge.ok { background: var(--neo-green); }
+.status-badge.busy { background: var(--neo-red); }
+.status-badge.blocked { background: var(--muted-bg); color: #374151; }
+
+/* 강의실 현황 카드 */
+.room-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+@media (max-width: 900px) {
+  .room-cards-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.m-shell .room-cards-grid {
+  grid-template-columns: 1fr;
+}
+
+.room-status-card {
+  background: var(--paper);
+  border: var(--border-thick);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.room-status-card.is-blocked {
+  background: #f3f4f6;
+}
+
+.room-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  border-bottom: 2px solid var(--black);
+  padding-bottom: 8px;
+}
+
+.block-note {
+  background: #fffbeb;
+  border: 2px solid var(--black);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #78350f;
+}
+
+.today-res-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  background: var(--paper-soft);
+  border: 2px solid var(--black);
+  border-radius: var(--radius-sm);
+  padding: 7px 10px;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+/* 타임테이블 & 슬롯 버튼 (PC / 모바일 공통) */
+.timetable-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: var(--border-md);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+}
+
+.timetable {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  background: var(--paper);
+}
+.timetable th,
+.timetable td {
+  border: 2px solid var(--black);
+  padding: 6px;
+  text-align: center;
+  vertical-align: middle;
+}
+.timetable thead th {
+  background: var(--neo-cyan);
+  font-size: 0.84rem;
+  font-weight: 900;
+  padding: 9px 6px;
+}
+.timetable tbody th {
+  background: var(--paper-soft);
+  font-size: 0.78rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.timetable tbody tr.is-now-row th {
+  background: var(--neo-orange);
+  color: var(--black);
+}
+
+.now-badge {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 5px;
+  background: var(--neo-yellow);
+  color: var(--black);
+  border: 1.5px solid var(--black);
+  border-radius: 4px;
+  font-size: 0.64rem;
+  font-weight: 900;
+}
+
+.slot-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 8px;
+  border: 2px solid var(--black);
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 900;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--black);
+  background: var(--paper);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+.slot-btn:hover:not(.is-blocked) {
+  transform: translate(-1px, -1px);
+  box-shadow: 2px 2px 0 var(--black);
+}
+.slot-btn:active:not(.is-blocked) {
+  transform: translate(1px, 1px);
+  box-shadow: 0 0 0 var(--black);
+}
+.slot-btn.is-empty {
+  background: #dcfce7;
+  color: #14532d;
+}
+.slot-btn.is-mine {
+  background: var(--neo-yellow);
+  color: var(--black);
+}
+.slot-btn.is-other {
+  background: #dbeafe;
+  color: #1e3a8a;
+}
+.slot-btn.is-blocked {
+  background: var(--muted-bg);
+  color: var(--muted-text);
+  border-color: #9ca3af;
+  cursor: not-allowed;
+  font-size: 0.72rem;
+}
+
+/* 월간 캘린더 */
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.cal-wd {
+  background: var(--neo-cyan);
+  border: 2px solid var(--black);
+  border-radius: var(--radius-sm);
+  padding: 6px 4px;
+  text-align: center;
+  font-size: 0.8rem;
+  font-weight: 900;
+}
+.cal-day {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-height: 82px;
+  padding: 6px;
+  border: 2px solid var(--black);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  box-shadow: 2px 2px 0 var(--black);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--black);
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+.cal-day:hover:not(:disabled):not(.is-muted) {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--black);
+}
+.cal-day.is-selected {
+  background: var(--neo-yellow);
+  box-shadow: 3px 3px 0 var(--black);
+}
+.cal-day.is-muted,
+.cal-day:disabled {
+  background: var(--muted-bg);
+  color: var(--muted-text);
+  border-color: #9ca3af;
+  box-shadow: none;
+  cursor: default;
+}
+.cal-pill {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: #dbeafe;
+  border: 1.5px solid var(--black);
+  border-radius: 4px;
+  padding: 1px 4px;
+  font-size: 0.68rem;
+  font-weight: 900;
+  color: var(--black);
+}
+.cal-pill.is-cont {
+  border-color: #dc2626;
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+@media (max-width: 560px) {
+  .cal-grid {
+    gap: 4px;
+  }
+  .cal-wd {
+    padding: 4px 2px;
+    font-size: 0.72rem;
+  }
+  .cal-day {
+    min-height: 54px;
+    padding: 4px 3px;
+    font-size: 0.72rem;
+    box-shadow: 1.5px 1.5px 0 var(--black);
+  }
+  .cal-pill {
+    font-size: 0.58rem;
+    padding: 1px 2px;
+  }
+}
+
+/* 내 예약 · 분할 요청 카드 */
+.res-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.res-card {
+  background: var(--paper);
+  border: var(--border-md);
+  border-radius: 12px;
+  box-shadow: 3px 3px 0 var(--black);
+  padding: 12px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 0.88rem;
+  font-weight: 800;
+}
+
+.cont-badge,
+.split-badge {
+  display: inline-block;
+  border: 1.5px solid var(--black);
+  border-radius: 4px;
+  padding: 0 5px;
+  margin-left: 4px;
+  font-size: 0.66rem;
+  font-weight: 900;
+  color: #fff;
+  vertical-align: middle;
+}
+.cont-badge { background: #dc2626; }
+.split-badge { background: #7e22ce; }
+
+/* 인라인 관리/신고 폼 */
+.admin-grid-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+  background: var(--paper-soft);
+  border: var(--border-md);
+  border-radius: 12px;
+  padding: 12px;
+  align-items: center;
+}
+.admin-grid-form .span-2 {
+  grid-column: span 2;
+}
+@media (max-width: 640px) {
+  .admin-grid-form {
+    grid-template-columns: 1fr;
+  }
+  .admin-grid-form > * {
+    grid-column: span 1 !important;
+  }
 }
 
 /* 모달 (블러 없음 · 플랫 어두운 딤 배경) */
@@ -436,13 +794,14 @@ input[type="radio"] {
   color: var(--black);
 }
 
-/* room.html / mobile.html 잔여 리퀴드 글래스 스타일 플랫 오버라이드 */
+/* 잔여 리퀴드 글래스 차단 오버라이드 */
 .neo-topbar,
 .neo-panel,
 .login-card,
 .qr-card,
 .card,
 .guard-screen,
+.m-dock,
 .modal-backdrop,
 .loading-overlay,
 .btn,
