@@ -75,7 +75,13 @@
       color: var(--muted-text);
     }
     .done-summary {
-      background: var(--neo-yellow);
+      background-color: var(--neo-yellow);
+      background-image:
+        radial-gradient(ellipse at center, rgba(255, 222, 0, 0.1) 20%, rgba(255, 222, 0, 0.92) 95%),
+        radial-gradient(rgba(17, 17, 17, 0.16) 1.2px, transparent 1.2px),
+        radial-gradient(rgba(17, 17, 17, 0.16) 1.2px, transparent 1.2px);
+      background-size: 100% 100%, 11px 11px, 11px 11px;
+      background-position: 0 0, 0 0, 5.5px 5.5px;
       color: var(--black);
       border: 2px solid var(--black);
       padding: 12px;
@@ -93,7 +99,9 @@
       display: none;
     }
     .warn-callout {
-      background: var(--neo-red-soft);
+      background-color: var(--neo-red-soft);
+      background-image: radial-gradient(rgba(220, 38, 38, 0.14) 1.1px, transparent 1.1px);
+      background-size: 10px 10px;
       border: 2px solid var(--neo-red-line);
       padding: 10px 12px;
       font-size: 0.78rem;
@@ -110,12 +118,14 @@
       margin-bottom: 6px;
     }
     .result-tag.is-error {
-      background: var(--neo-red-soft);
+      background-color: var(--neo-red-soft);
+      background-image: radial-gradient(rgba(220, 38, 38, 0.16) 1px, transparent 1px);
+      background-size: 8px 8px;
       color: var(--neo-red-text);
       border-color: var(--neo-red-line);
     }
     .result-tag.is-warn {
-      background: var(--neo-yellow-soft);
+      background: var(--neo-yellow);
       color: var(--black);
     }
     .info-box {
@@ -134,18 +144,19 @@
       border: 2px solid var(--black);
       padding: 12px;
     }
+    /* 연속 예약 강조는 빨간 경고 대신 노랑 원형 점박이로 분리 */
     .today-res-item.is-continuous,
     .slot-btn.is-continuous,
     .res-card.is-continuous {
-      border: 3px solid var(--neo-red-line) !important;
-      background-color: var(--neo-red-soft) !important;
+      border: 3px solid var(--black) !important;
+      background-color: var(--neo-yellow) !important;
       background-image:
-        radial-gradient(ellipse at center, rgba(254, 226, 226, 0) 20%, rgba(254, 226, 226, 0.92) 95%),
-        radial-gradient(rgba(220, 38, 38, 0.16) 1.15px, transparent 1.15px),
-        radial-gradient(rgba(220, 38, 38, 0.16) 1.15px, transparent 1.15px) !important;
-      background-size: 100% 100%, 10px 10px, 10px 10px !important;
-      background-position: 0 0, 0 0, 5px 5px !important;
-      color: var(--neo-red-text) !important;
+        radial-gradient(ellipse at center, rgba(255, 222, 0, 0.1) 20%, rgba(255, 222, 0, 0.92) 95%),
+        radial-gradient(rgba(17, 17, 17, 0.18) 1.2px, transparent 1.2px),
+        radial-gradient(rgba(17, 17, 17, 0.18) 1.2px, transparent 1.2px) !important;
+      background-size: 100% 100%, 11px 11px, 11px 11px !important;
+      background-position: 0 0, 0 0, 5.5px 5.5px !important;
+      color: var(--black) !important;
     }
   </style>
 </head>
