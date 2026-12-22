@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>스터디룸 모바일 // 동계 306·307·308호</title>
-  <meta name="theme-color" content="#FFE600">
+  <meta name="theme-color" content="#60A5FA">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="스터디룸">
   <link rel="manifest" href="manifest.json">
@@ -12,6 +12,10 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="style.css">
   <style>
+    body.theme-mobile {
+      background: #f4f4f0;
+    }
+
     .m-shell {
       width: 100%;
       max-width: 540px;
@@ -21,64 +25,84 @@
       flex-direction: column;
       gap: 14px;
     }
+
     .m-header {
       background: var(--neo-blue);
-      color: #fff;
-      border: 4px solid #111;
-      box-shadow: 7px 7px 0 #111;
-      border-radius: 26px;
-      padding: 15px 17px;
+      color: var(--black);
+      border: 3px solid #111;
+      box-shadow: 6px 6px 0 #111;
+      border-radius: 14px;
+      padding: 15px 16px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
     }
     .m-header-title {
-      margin: 4px 0 0;
-      font-size: clamp(1.1rem, 4.8vw, 1.35rem);
+      margin: 6px 0 0;
+      font-size: clamp(1.12rem, 4.8vw, 1.36rem);
       font-weight: 900;
       letter-spacing: -0.02em;
     }
     .m-header-sub {
-      font-size: clamp(0.75rem, 3.1vw, 0.84rem);
+      font-size: clamp(0.76rem, 3.1vw, 0.84rem);
       font-weight: 800;
-      opacity: 0.94;
+      color: #111;
+      margin-top: 2px;
     }
+    .m-header .btn {
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
     .m-live-strip {
       background: #fff;
-      border: 3.5px solid #111;
-      box-shadow: 6px 6px 0 #111;
-      border-radius: 24px;
-      padding: 12px;
+      border: 3px solid #111;
+      box-shadow: 5px 5px 0 #111;
+      border-radius: 14px;
+      padding: 10px;
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 8px;
     }
     .m-live-chip {
-      border: 2.5px solid #111;
-      border-radius: 16px;
+      border: 2px solid #111;
+      border-radius: 10px;
+      box-shadow: 2px 2px 0 #111;
       padding: 8px 6px;
       text-align: center;
       background: var(--paper-soft);
+      color: #111;
       font-family: inherit;
       cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
     }
-    .m-live-chip strong { display: block; font-size: clamp(0.86rem, 3.6vw, 0.98rem); font-weight: 900; }
+    .m-live-chip:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 3px 3px 0 #111;
+    }
+    .m-live-chip:active {
+      transform: translate(2px, 2px);
+      box-shadow: 0 0 0 #111;
+    }
+    .m-live-chip strong { display: block; font-size: clamp(0.86rem, 3.6vw, 0.96rem); font-weight: 900; }
     .m-live-chip span { display: block; font-size: clamp(0.68rem, 2.7vw, 0.74rem); font-weight: 800; margin-top: 2px; }
     .m-live-chip.ok { background: #bbf7d0; }
     .m-live-chip.busy { background: #fecaca; color: #7f1d1d; }
     .m-live-chip.blocked { background: #e5e7eb; color: #374151; }
 
-    /* 큰 모서리 둥근 사각형 리퀴드 글래스 진입 버튼 그리드 */
+    /* 플랫 네오브루탈리즘 진입 버튼 그리드 */
     .m-tile-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
+      gap: 11px;
     }
     .m-tile {
-      min-height: clamp(114px, 31vw, 134px);
-      border-radius: 28px;
-      padding: 14px 12px;
+      min-height: clamp(110px, 30vw, 128px);
+      border: 3px solid #111;
+      border-radius: 14px;
+      box-shadow: 4px 4px 0 #111;
+      padding: 14px 13px;
       display: flex;
       flex-direction: column;
       align-items: flex-start;
@@ -87,22 +111,29 @@
       line-height: 1.25;
       width: 100%;
     }
+    .m-tile:hover:not(:disabled):not(.is-locked) {
+      transform: translate(-1px, -1px);
+      box-shadow: 5px 5px 0 #111;
+    }
+    .m-tile:active:not(:disabled):not(.is-locked) {
+      transform: translate(3px, 3px);
+      box-shadow: 0 0 0 #111;
+    }
     .m-tile-wide {
       grid-column: span 2;
-      min-height: 78px;
+      min-height: 70px;
       flex-direction: row;
       align-items: center;
       justify-content: space-between;
-      padding: 14px 18px;
+      padding: 13px 16px;
     }
     .m-tile-icon {
-      font-size: clamp(1.5rem, 6.4vw, 1.9rem);
+      font-size: clamp(1.45rem, 6.2vw, 1.8rem);
       line-height: 1;
-      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.16));
     }
     .m-tile-title {
       display: block;
-      font-size: clamp(0.95rem, 3.9vw, 1.08rem);
+      font-size: clamp(0.95rem, 3.9vw, 1.06rem);
       font-weight: 900;
       letter-spacing: -0.02em;
       word-break: keep-all;
@@ -111,9 +142,12 @@
       display: block;
       font-size: clamp(0.7rem, 2.8vw, 0.78rem);
       font-weight: 800;
-      opacity: 0.85;
+      color: #222;
       margin-top: 2px;
       word-break: keep-all;
+    }
+    .m-tile.is-locked .m-tile-sub {
+      color: inherit;
     }
 
     .m-view-bar {
@@ -121,23 +155,24 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 4px;
+      margin-bottom: 10px;
     }
     .m-slot-list {
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 6px;
     }
     .m-slot-row {
       display: grid;
-      grid-template-columns: 74px repeat(3, minmax(0, 1fr));
+      grid-template-columns: 70px repeat(3, minmax(0, 1fr));
       gap: 5px;
       align-items: stretch;
     }
     .m-slot-time {
       background: var(--neo-yellow);
+      color: var(--black);
       border: 2px solid #111;
-      border-radius: 10px;
+      border-radius: 8px;
       font-size: 0.72rem;
       font-weight: 900;
       display: flex;
@@ -147,19 +182,27 @@
       padding: 4px 2px;
       line-height: 1.15;
     }
-    .m-slot-row.is-now .m-slot-time { background: var(--neo-orange); color: #fff; }
+    .m-slot-row.is-now .m-slot-time {
+      background: var(--neo-orange);
+      color: var(--black);
+    }
+    .m-slot-row .slot-btn {
+      min-height: 34px;
+      padding: 4px;
+      font-size: 0.72rem;
+    }
+
+    /* 하단 네오브루탈리즘 독 */
     .m-dock {
       position: fixed;
       left: 50%;
       transform: translateX(-50%);
       bottom: max(12px, env(safe-area-inset-bottom));
       width: min(calc(100% - 24px), 516px);
-      background: rgba(255, 255, 255, 0.42);
-      backdrop-filter: blur(22px) saturate(200%);
-      -webkit-backdrop-filter: blur(22px) saturate(200%);
-      border: 2px solid rgba(255, 255, 255, 0.9);
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28), inset 0 2px 2px rgba(255, 255, 255, 0.9);
-      border-radius: 26px;
+      background: #ffffff;
+      border: 3px solid #111;
+      box-shadow: 5px 5px 0 #111;
+      border-radius: 14px;
       padding: 7px;
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -169,9 +212,19 @@
     .m-dock .btn {
       padding: 8px 4px;
       font-size: clamp(0.7rem, 2.9vw, 0.78rem);
-      border-radius: 18px;
+      border-width: 2px;
+      border-radius: 10px;
+      box-shadow: 2px 2px 0 #111;
       flex-direction: column;
       gap: 2px;
+    }
+    .m-dock .btn:hover:not(:disabled):not(.is-locked) {
+      transform: translate(-1px, -1px);
+      box-shadow: 3px 3px 0 #111;
+    }
+    .m-dock .btn:active:not(:disabled):not(.is-locked) {
+      transform: translate(2px, 2px);
+      box-shadow: 0 0 0 #111;
     }
   </style>
 </head>
@@ -191,7 +244,7 @@
       <div class="m-live-strip" id="mLiveStrip"></div>
 
       <div class="m-tile-grid">
-        <button type="button" class="lg-btn blue m-tile m-tile-wide" id="mInstallBtn" onclick="App.triggerPwaInstall()">
+        <button type="button" class="btn blue m-tile m-tile-wide" id="mInstallBtn" onclick="App.triggerPwaInstall()">
           <div style="display:flex;align-items:center;gap:12px;">
             <span class="m-tile-icon">📲</span>
             <div>
@@ -202,7 +255,7 @@
           <span style="font-size:1.2rem;font-weight:900;">＋</span>
         </button>
 
-        <button type="button" class="lg-btn green m-tile" onclick="switchView('board')">
+        <button type="button" class="btn green m-tile" onclick="switchView('board')">
           <span class="m-tile-icon">🗓️</span>
           <div>
             <span class="m-tile-title">예약하기</span>
@@ -210,7 +263,7 @@
           </div>
         </button>
 
-        <button type="button" class="lg-btn cyan m-tile" onclick="switchView('home')">
+        <button type="button" class="btn cyan m-tile" onclick="switchView('home')">
           <span class="m-tile-icon">🏫</span>
           <div>
             <span class="m-tile-title">강의실 현황</span>
@@ -218,7 +271,7 @@
           </div>
         </button>
 
-        <button type="button" class="lg-btn yellow m-tile" onclick="App.navigateWithGuard('qr')">
+        <button type="button" class="btn yellow m-tile" onclick="App.navigateWithGuard('qr')">
           <span class="m-tile-icon">📷</span>
           <div>
             <span class="m-tile-title">QR 입·퇴실</span>
@@ -226,7 +279,7 @@
           </div>
         </button>
 
-        <button type="button" class="lg-btn purple m-tile" onclick="openVerifyModal()">
+        <button type="button" class="btn purple m-tile" onclick="openVerifyModal()">
           <span class="m-tile-icon">🪪</span>
           <div>
             <span class="m-tile-title">학번 입실인증</span>
@@ -234,7 +287,7 @@
           </div>
         </button>
 
-        <button type="button" class="lg-btn cyan m-tile" onclick="switchView('mine')">
+        <button type="button" class="btn cyan m-tile" onclick="switchView('mine')">
           <span class="m-tile-icon">📌</span>
           <div>
             <span class="m-tile-title">내 예약</span>
@@ -242,7 +295,7 @@
           </div>
         </button>
 
-        <button type="button" class="lg-btn m-tile" onclick="switchView('calendar')">
+        <button type="button" class="btn m-tile" onclick="switchView('calendar')">
           <span class="m-tile-icon">📆</span>
           <div>
             <span class="m-tile-title">월간 캘린더</span>
@@ -250,7 +303,7 @@
           </div>
         </button>
 
-        <button type="button" class="lg-btn purple m-tile" onclick="switchView('split')">
+        <button type="button" class="btn purple m-tile" onclick="switchView('split')">
           <span class="m-tile-icon">🤝</span>
           <div>
             <span class="m-tile-title">분할 사용</span>
@@ -258,7 +311,7 @@
           </div>
         </button>
 
-        <button type="button" class="lg-btn red m-tile" onclick="switchView('report')">
+        <button type="button" class="btn red m-tile" onclick="switchView('report')">
           <span class="m-tile-icon">🧹</span>
           <div>
             <span class="m-tile-title">짐 방치 신고</span>
@@ -266,7 +319,7 @@
           </div>
         </button>
 
-        <button type="button" class="lg-btn m-tile" onclick="App.navigateWithGuard('rules')">
+        <button type="button" class="btn m-tile" onclick="App.navigateWithGuard('rules')">
           <span class="m-tile-icon">📜</span>
           <div>
             <span class="m-tile-title">이용 규칙</span>
@@ -274,7 +327,7 @@
           </div>
         </button>
 
-        <button type="button" class="lg-btn blue m-tile" onclick="App.navigateWithGuard('pc')">
+        <button type="button" class="btn blue m-tile" onclick="App.navigateWithGuard('pc')">
           <span class="m-tile-icon">💻</span>
           <div>
             <span class="m-tile-title">PC 화면 전환</span>
@@ -282,7 +335,7 @@
           </div>
         </button>
 
-        <button type="button" class="lg-btn purple m-tile is-locked" id="mAdminTile" disabled aria-disabled="true" onclick="App.navigateWithGuard('admin')">
+        <button type="button" class="btn purple m-tile is-locked" id="mAdminTile" disabled aria-disabled="true" onclick="App.navigateWithGuard('admin')">
           <span class="m-tile-icon" id="mAdminIcon">🔒</span>
           <div>
             <span class="m-tile-title">관리자 모드</span>
@@ -290,7 +343,7 @@
           </div>
         </button>
 
-        <button type="button" class="lg-btn red m-tile" onclick="App.logout()">
+        <button type="button" class="btn red m-tile" onclick="App.logout()">
           <span class="m-tile-icon">🚪</span>
           <div>
             <span class="m-tile-title">로그아웃</span>
@@ -385,7 +438,7 @@
     </section>
   </div>
 
-  <!-- 하단 리퀴드 글래스 독 -->
+  <!-- 하단 네오브루탈리즘 독 -->
   <nav class="m-dock" aria-label="빠른 이동">
     <button type="button" class="btn is-active" id="dockLauncher" onclick="switchView('launcher')"><span>🏠</span><span>홈</span></button>
     <button type="button" class="btn" id="dockBoard" onclick="switchView('board')"><span>🗓️</span><span>예약</span></button>
@@ -415,7 +468,7 @@
             <option value="개인연습">개인 연습</option>
           </select>
         </div>
-        <div style="background:var(--paper-soft);border:2px solid #111;border-radius:12px;padding:9px;display:flex;flex-direction:column;gap:6px;">
+        <div style="background:var(--paper-soft);border:2px solid #111;border-radius:10px;padding:9px;display:flex;flex-direction:column;gap:6px;">
           <div style="display:flex;justify-content:space-between;align-items:center;">
             <span style="font-size:0.78rem;font-weight:900;">참여 스터디원 학번</span>
             <button type="button" class="btn cyan sm" onclick="addParticipantRow()">+ 추가</button>
@@ -435,7 +488,7 @@
         <strong>예약이 완료되었습니다</strong>
         <button type="button" class="btn red sm" onclick="App.closeModal('reserveDoneModal')">닫기</button>
       </div>
-      <div id="reserveDoneSummary" style="background:var(--neo-yellow);border:2px solid #111;border-radius:12px;padding:12px;font-size:0.86rem;font-weight:800;white-space:pre-line;"></div>
+      <div id="reserveDoneSummary" style="background:var(--neo-yellow);border:2px solid #111;border-radius:10px;padding:12px;font-size:0.86rem;font-weight:800;white-space:pre-line;"></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
         <button type="button" class="btn green" onclick="App.downloadReservationIcs(lastCreatedReservation)">일정 저장 (.ics)</button>
         <button type="button" class="btn cyan" onclick="App.openGoogleCalendar(lastCreatedReservation)">Google 캘린더</button>
@@ -451,7 +504,7 @@
         <strong>분할 사용 신청</strong>
         <button type="button" class="btn red sm" onclick="App.closeModal('splitModal')">닫기</button>
       </div>
-      <div id="splitTargetInfo" style="background:var(--paper-soft);border:2px solid #111;border-radius:12px;padding:9px;font-size:0.82rem;font-weight:800;"></div>
+      <div id="splitTargetInfo" style="background:var(--paper-soft);border:2px solid #111;border-radius:10px;padding:9px;font-size:0.82rem;font-weight:800;"></div>
       <form onsubmit="handleRequestSplit(event)" style="display:flex;flex-direction:column;gap:9px;">
         <input type="hidden" id="splitTargetResId">
         <div class="field"><label>신청 인원 수</label><input type="number" id="splitMemberCount" min="1" max="10" value="1" required></div>
@@ -483,7 +536,7 @@
         <strong id="noticeModalTitle">전체 공지</strong>
         <div id="noticeModalPeriod" style="font-size:0.74rem;font-weight:800;color:#555;margin-top:3px;"></div>
       </div>
-      <div id="noticeModalBody" style="background:var(--paper-soft);border:2px solid #111;border-radius:12px;padding:12px;font-size:0.88rem;font-weight:700;white-space:pre-line;"></div>
+      <div id="noticeModalBody" style="background:var(--paper-soft);border:2px solid #111;border-radius:10px;padding:12px;font-size:0.88rem;font-weight:700;white-space:pre-line;"></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
         <button type="button" class="btn yellow" onclick="hideNoticeToday()">오늘 안 보기</button>
         <button type="button" class="btn" onclick="App.closeModal('noticeModal')">닫기</button>
