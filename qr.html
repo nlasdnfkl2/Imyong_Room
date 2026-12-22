@@ -117,6 +117,11 @@
       border-color: var(--black);
       color: var(--black);
     }
+    .status-box.warn {
+      background: var(--neo-yellow-soft);
+      border-color: #111;
+      color: var(--black);
+    }
     .status-box.err {
       background-color: var(--neo-red-soft);
       background-image:
@@ -127,6 +132,24 @@
       background-position: 0 0, 0 0, 5px 5px;
       border-color: var(--neo-red-line);
       color: var(--neo-red-text);
+    }
+
+    .result-tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border: 2px solid #111;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 900;
+      margin-bottom: 6px;
+      background: var(--neo-red-soft);
+      color: var(--neo-red-text);
+      border-color: var(--neo-red-line);
+    }
+    .result-tag.warn {
+      background: var(--neo-yellow);
+      color: var(--black);
+      border-color: #111;
     }
 
     .check-row {
@@ -275,7 +298,17 @@
         </div>
       </div>
 
-      <div id="statusBox" class="status-box">예약 상태를 확인하는 중입니다...</div>
+      <div id="statusWrap">
+        <span id="statusTag" class="result-tag hidden"></span>
+        <div id="statusBox" class="status-box">예약 상태를 확인하는 중입니다...</div>
+      </div>
+
+      <div id="recheckWrap" class="hidden">
+        <button type="button" class="btn white full" id="recheckBtn" onclick="recheckPendingQrAction()">
+          <span>🔄 서버 반영 상태 재확인</span>
+        </button>
+      </div>
+
       <div id="candidateBox" class="hidden" style="display:flex;flex-direction:column;gap:8px;"></div>
 
       <div id="authFormWrap" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
@@ -343,6 +376,7 @@
     let currentStatus = null;
     let candidateList = [];
     let selectedCandidate = null;
+    let pendingQrVerify = null;
     let loadingCounter = 0;
 
     function escapeHtml(str) {
@@ -405,10 +439,42 @@
       return ['306', '307', '308'].includes(cleaned) ? cleaned : '306';
     }
 
-    function setStatus(msg, type = '') {
+    function setStatus(msg, type = '', tag = '') {
       const el = document.getElementById('statusBox');
+      const tagEl = document.getElementById('statusTag');
       el.className = `status-box ${type}`;
       el.textContent = msg;
+      if (tag) {
+        tagEl.textContent = tag;
+        tagEl.className = `result-tag ${type === 'warn' ? 'warn' : ''}`;
+        tagEl.classList.remove('hidden');
+      } else {
+        tagEl.classList.add('hidden');
+      }
+    }
+
+    function setRecheckVisible(show) {
+      document.getElementById('recheckWrap').classList.toggle('hidden', !show);
+    }
+
+    function classifyQrError(rawError, kind = 'checkin') {
+      const msg = String(rawError || (kind === 'checkout' ? '퇴실 처리에 실패했습니다.' : '입실 인증에 실패했습니다.')).trim();
+      if (/비밀번호|학번|일치|틀렸|invalid|auth|credential/i.test(msg)) {
+        return { tag: '인증 불일치', detail: msg };
+      }
+      if (/gps|위치|반경|거리|정확도|100m|location/i.test(msg)) {
+        return { tag: 'GPS 검증 실패', detail: msg };
+      }
+      if (/중복|이미 입실|이미 퇴실|충돌|conflict/i.test(msg)) {
+        return { tag: '상태 충돌', detail: msg };
+      }
+      if (/시간|기간|차단|block|window/i.test(msg)) {
+        return { tag: '시간 제한', detail: msg };
+      }
+      if (/네트워크|통신|시간 초과|timeout|fetch|서버/i.test(msg)) {
+        return { tag: '서버/네트워크 오류', detail: msg };
+      }
+      return { tag: kind === 'checkout' ? '퇴실 실패' : '입실 실패', detail: msg };
     }
 
     function updateAuthPlaceholder() {
@@ -451,6 +517,8 @@
       const url = new URL(window.location.href);
       url.searchParams.set('room', roomId);
       history.replaceState(null, '', url.toString());
+      pendingQrVerify = null;
+      setRecheckVisible(false);
       loadRoomStatus();
     }
 
@@ -551,19 +619,89 @@
       }
     }
 
+    async function fetchRoomStatusRaw(roomId, msg) {
+      return callApi({ action: 'getQrRoomStatus', roomId, _ts: Date.now() }, msg);
+    }
+
+    function isQrStateVerified(statusRes, kind, resId) {
+      if (!statusRes || !statusRes.ok) return false;
+      const all = [];
+      if (statusRes.reservation) all.push(statusRes.reservation);
+      if (Array.isArray(statusRes.candidates)) all.push(...statusRes.candidates);
+
+      const matched = all.find(c => String(c.resId || '') === String(resId || ''));
+      if (kind === 'checkin') {
+        if (matched && (matched.mode === 'checkout' || matched.checkInStatus === 'checked_in')) return true;
+        if (statusRes.mode === 'checkout' && statusRes.reservation && String(statusRes.reservation.resId) === String(resId)) return true;
+        return false;
+      }
+      if (kind === 'checkout') {
+        if (!matched) return true;
+        if (matched.mode === 'checkin' || matched.checkInStatus === 'checked_out') return true;
+        return false;
+      }
+      return false;
+    }
+
+    async function verifyQrStatusPersisted(roomId, kind, resId, retries = 2) {
+      let latest = null;
+      for (let attempt = 0; attempt <= retries; attempt++) {
+        if (attempt > 0) await sleep(800);
+        latest = await fetchRoomStatusRaw(roomId, '서버 반영 상태 검증 중...');
+        if (latest && latest.ok) {
+          currentStatus = latest;
+          if (isQrStateVerified(latest, kind, resId)) {
+            return { verified: true, status: latest };
+          }
+        }
+      }
+      return { verified: false, status: latest };
+    }
+
+    async function recheckPendingQrAction() {
+      if (!pendingQrVerify) return;
+      const btn = document.getElementById('recheckBtn');
+      btn.disabled = true;
+      try {
+        const { roomId, kind, resId, serverMessage } = pendingQrVerify;
+        const out = await verifyQrStatusPersisted(roomId, kind, resId, 1);
+        if (out.verified) {
+          pendingQrVerify = null;
+          setRecheckVisible(false);
+          document.getElementById('authFormWrap').classList.add('hidden');
+          document.getElementById('candidateBox').classList.add('hidden');
+          setStatus(
+            `${serverMessage || (kind === 'checkout' ? '퇴실 처리가 완료되었습니다.' : '입실 인증이 완료되었습니다!')}\n(서버 상태 재조회로 반영 확인됨)`,
+            'ok',
+            '반영 확인됨'
+          );
+        } else {
+          setStatus(
+            `예약(${resId})의 ${kind === 'checkout' ? '퇴실' : '입실'} 상태가 아직 재조회 결과에 반영되지 않았습니다.\n잠시 후 다시 [서버 반영 상태 재확인]을 눌러 주세요.`,
+            'warn',
+            '미반영'
+          );
+        }
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
     async function loadRoomStatus() {
       const roomId = document.getElementById('roomSelect').value;
       document.getElementById('roomTitle').textContent = `${roomId}호 QR 입·퇴실 인증`;
       selectedCandidate = null;
-      const res = await callApi({ action: 'getQrRoomStatus', roomId }, `${roomId}호 예약 상태 확인 중...`);
+      const res = await fetchRoomStatusRaw(roomId, `${roomId}호 예약 상태 확인 중...`);
       if (!res || !res.ok) {
         currentStatus = null;
         document.getElementById('authFormWrap').classList.add('hidden');
         document.getElementById('emptyActions').classList.add('hidden');
         document.getElementById('candidateBox').classList.add('hidden');
-        return setStatus((res && res.error) || '상태 조회 실패', 'err');
+        const info = classifyQrError(res && res.error, 'checkin');
+        return setStatus(`${info.detail}\n반복 시 관리자 문태양에게 문의해 주세요.`, 'err', info.tag);
       }
       currentStatus = res;
+      if (!pendingQrVerify) setRecheckVisible(false);
       if (res.mode === 'select' && res.candidates && res.candidates.length) {
         selectedCandidate = res.candidates[0];
         renderCandidates(res.candidates);
@@ -594,13 +732,13 @@
     async function submitQrAction() {
       if (!currentStatus) return;
       const target = selectedCandidate || currentStatus.reservation;
-      if (!target) return setStatus('대상 예약을 선택해 주세요.', 'err');
+      if (!target) return setStatus('대상 예약을 선택해 주세요.', 'err', '대상 없음');
 
       const isCheckout = target.mode === 'checkout';
       const authType = isCheckout ? 'password' : document.getElementById('authType').value;
       const authValue = document.getElementById('authValue').value.trim();
       if (!authValue) {
-        return setStatus(isCheckout ? '예약자 비밀번호를 입력해 주세요.' : '비밀번호 또는 학번을 입력해 주세요.', 'err');
+        return setStatus(isCheckout ? '예약자 비밀번호를 입력해 주세요.' : '비밀번호 또는 학번을 입력해 주세요.', 'err', '입력 누락');
       }
 
       const submitBtn = document.getElementById('submitBtn');
@@ -613,7 +751,7 @@
         if (isCheckout) {
           const cleanupConfirmed = document.getElementById('checkoutConfirmedCheck').checked;
           if (!cleanupConfirmed) {
-            return setStatus('퇴실 시 짐 빼기 및 뒷정리 확인을 체크해 주세요.', 'err');
+            return setStatus('퇴실 시 짐 빼기 및 뒷정리 확인을 체크해 주세요.', 'err', '확인 필요');
           }
           const res = await callApi({
             action: 'qrCheckOut',
@@ -627,9 +765,27 @@
             deviceHash: dev.deviceHash,
             deviceInfo: dev.deviceInfo
           }, '퇴실 및 뒷정리 기록 중...');
-          if (!res || !res.ok) return setStatus((res && res.error) || '퇴실 처리 실패', 'err');
+          if (!res || !res.ok) {
+            const info = classifyQrError(res && res.error, 'checkout');
+            return setStatus(`${info.detail}\n반복 시 관리자 문태양에게 문의해 주세요.`, 'err', info.tag);
+          }
+
+          const check = await verifyQrStatusPersisted(roomId, 'checkout', target.resId, 2);
+          if (!check.verified) {
+            pendingQrVerify = { roomId, kind: 'checkout', resId: target.resId, serverMessage: res.message || '' };
+            setRecheckVisible(true);
+            return setStatus(
+              `서버 응답은 성공이나 퇴실 상태 재조회가 아직 미확인입니다.\n[서버 반영 상태 재확인] 버튼으로 다시 검증해 주세요.`,
+              'warn',
+              '검증 필요'
+            );
+          }
+
+          pendingQrVerify = null;
+          setRecheckVisible(false);
           document.getElementById('authFormWrap').classList.add('hidden');
-          setStatus(res.message || '퇴실 처리가 완료되었습니다.', 'ok');
+          document.getElementById('candidateBox').classList.add('hidden');
+          setStatus(`${res.message || '퇴실 처리가 완료되었습니다.'}\n(서버 상태 재조회로 반영 확인됨)`, 'ok', '퇴실 확인됨');
           return;
         }
 
@@ -644,7 +800,7 @@
           hideLoading();
         } catch (err) {
           hideLoading();
-          return setStatus(err.message || 'GPS 확인 실패', 'err');
+          return setStatus(err.message || 'GPS 확인 실패', 'err', 'GPS 검증 실패');
         }
 
         const res = await callApi({
@@ -663,9 +819,27 @@
           deviceInfo: dev.deviceInfo
         }, '입실 인증 확인 중...');
 
-        if (!res || !res.ok) return setStatus((res && res.error) || '입실 인증 실패', 'err');
+        if (!res || !res.ok) {
+          const info = classifyQrError(res && res.error, 'checkin');
+          return setStatus(`${info.detail}\n반복 시 관리자 문태양에게 문의해 주세요.`, 'err', info.tag);
+        }
+
+        const check = await verifyQrStatusPersisted(roomId, 'checkin', target.resId, 2);
+        if (!check.verified) {
+          pendingQrVerify = { roomId, kind: 'checkin', resId: target.resId, serverMessage: res.message || '' };
+          setRecheckVisible(true);
+          return setStatus(
+            `서버 응답은 성공이나 입실 상태 재조회가 아직 미확인입니다.\n[서버 반영 상태 재확인] 버튼으로 다시 검증해 주세요.`,
+            'warn',
+            '검증 필요'
+          );
+        }
+
+        pendingQrVerify = null;
+        setRecheckVisible(false);
         document.getElementById('authFormWrap').classList.add('hidden');
-        setStatus(res.message || '입실 인증이 완료되었습니다!', 'ok');
+        document.getElementById('candidateBox').classList.add('hidden');
+        setStatus(`${res.message || '입실 인증이 완료되었습니다!'}\n(서버 상태 재조회로 반영 확인됨)`, 'ok', '입실 확인됨');
       } finally {
         submitBtn.disabled = false;
       }
