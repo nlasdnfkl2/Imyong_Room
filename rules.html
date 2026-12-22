@@ -2,43 +2,108 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>이용 규칙 안내 // 동계 스터디룸 예약 (306·307·308호)</title>
+  <meta name="theme-color" content="#FFA41B">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="style.css">
   <style>
     :root {
-      --black: #111;
-      --bg: #f8f7f2;
-      --bg-subtle: #f4f4f0;
-      --yellow: #fef08a;
-      --cyan: #67e8f9;
-      --green: #86efac;
+      --black: #111111;
+      --paper: #ffffff;
+      --paper-soft: #f4f4f0;
+      --neo-amber: #ffa41b;
+      --neo-yellow: #ffde00;
+      --neo-cyan: #00c2ff;
+      --neo-green: #22e58b;
+      --neo-pink: #ff5fa2;
       --red-bg: #fee2e2;
       --red-text: #7f1d1d;
-      --border: 2px solid #111;
-      --border-thick: 3px solid #111;
-      --shadow-sm: 3px 3px 0 #111;
-      --shadow-lg: 8px 8px 0 #111;
+      --border: 2px solid #111111;
+      --border-thick: 3.5px solid #111111;
+      --shadow-sm: 3px 3px 0 #111111;
+      --shadow-lg: 8px 8px 0 #111111;
     }
+
     *, *::before, *::after { box-sizing: border-box; }
-    body {
+    html { font-size: 16px; -webkit-text-size-adjust: 100%; }
+
+    body.theme-rules {
       margin: 0;
-      font-family: 'Pretendard Variable', Pretendard, sans-serif;
-      background: var(--bg);
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, sans-serif;
       color: var(--black);
-      padding: 18px;
       line-height: 1.55;
+      background-color: var(--neo-amber);
+      background-image:
+        radial-gradient(rgba(17, 17, 17, 0.14) 1.5px, transparent 1.5px),
+        linear-gradient(135deg, #ffa41b 0%, #ffb703 52%, #ffd166 100%);
+      background-size: 22px 22px, 100% 100%;
+      overflow-x: hidden;
     }
+
+    .neo-bg-shapes {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .neo-shape {
+      position: absolute;
+      border: 3.5px solid #111;
+      box-shadow: 7px 7px 0 #111;
+    }
+    .neo-shape.s1 {
+      width: 150px; height: 150px;
+      border-radius: 30px;
+      background: var(--neo-cyan);
+      top: -36px; left: -34px;
+      transform: rotate(14deg);
+    }
+    .neo-shape.s2 {
+      width: 132px; height: 132px;
+      border-radius: 50%;
+      background: var(--neo-pink);
+      bottom: 8%; right: -34px;
+    }
+    .neo-shape.s3 {
+      width: 140px; height: 84px;
+      border-radius: 22px;
+      background: var(--neo-green);
+      top: 40%; left: -46px;
+      transform: rotate(-16deg);
+    }
+    @media (max-width: 560px) {
+      .neo-shape.s1 { width: 108px; height: 108px; }
+      .neo-shape.s2 { width: 96px; height: 96px; }
+      .neo-shape.s3 { width: 100px; height: 60px; }
+    }
+
     .wrap {
-      max-width: 900px;
+      position: relative;
+      z-index: 1;
+      max-width: 920px;
       margin: 0 auto;
+      padding:
+        max(16px, env(safe-area-inset-top))
+        max(14px, env(safe-area-inset-right))
+        max(28px, env(safe-area-inset-bottom))
+        max(14px, env(safe-area-inset-left));
       display: flex;
       flex-direction: column;
       gap: 16px;
     }
+
     .header {
-      background: var(--yellow);
+      background: var(--neo-yellow);
       border: var(--border-thick);
+      border-radius: 22px;
       box-shadow: var(--shadow-lg);
       padding: 18px 20px;
       display: flex;
@@ -49,54 +114,93 @@
     }
     .badge {
       display: inline-block;
-      background: var(--green);
+      background: var(--neo-green);
       border: var(--border);
-      padding: 2px 9px;
+      border-radius: 999px;
+      box-shadow: 2px 2px 0 #111;
+      padding: 2px 10px;
       font-size: 0.74rem;
       font-weight: 900;
       margin-bottom: 6px;
     }
     .header h1 {
       margin: 0;
-      font-size: 1.35rem;
+      font-size: clamp(1.2rem, 3.6vw, 1.48rem);
       font-weight: 900;
       letter-spacing: -0.02em;
     }
-    .nav-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-    .btn {
-      display: inline-block;
-      background: #fff;
-      color: #111;
-      border: var(--border);
-      box-shadow: 2px 2px 0 #111;
-      padding: 8px 13px;
+    .nav-actions { display: flex; gap: 7px; flex-wrap: wrap; }
+
+    /* 리퀴드 글래스 버튼 */
+    .lg-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      overflow: hidden;
       font-family: inherit;
-      font-size: 0.84rem;
       font-weight: 900;
+      color: #111;
       text-decoration: none;
       cursor: pointer;
+      touch-action: manipulation;
+      border: 2.5px solid #111;
+      border-radius: 12px;
+      padding: 8px 13px;
+      font-size: 0.82rem;
+      line-height: 1.25;
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.4) 55%, rgba(255, 255, 255, 0.62) 100%);
+      backdrop-filter: blur(14px) saturate(185%);
+      -webkit-backdrop-filter: blur(14px) saturate(185%);
+      box-shadow:
+        3px 3px 0 #111,
+        inset 0 2px 1px rgba(255, 255, 255, 0.92),
+        inset 0 -2px 4px rgba(17, 17, 17, 0.08);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
     }
-    .btn.cyan { background: var(--cyan); }
+    .lg-btn::before {
+      content: '';
+      position: absolute;
+      inset: 1px 2px auto 2px;
+      height: 46%;
+      border-radius: 9px 9px 50% 50%;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.75) 0%, rgba(255, 255, 255, 0) 100%);
+      pointer-events: none;
+    }
+    .lg-btn > * { position: relative; z-index: 1; }
+    .lg-btn:hover { transform: translate(-1.5px, -1.5px); box-shadow: 4.5px 4.5px 0 #111; }
+    .lg-btn:active { transform: translate(2px, 2px); box-shadow: 1.5px 1.5px 0 #111; }
+    .lg-cyan { background: linear-gradient(155deg, rgba(165, 243, 252, 0.9) 0%, rgba(0, 194, 255, 0.58) 58%, rgba(103, 232, 249, 0.8) 100%); }
+    .lg-green { background: linear-gradient(155deg, rgba(187, 247, 208, 0.92) 0%, rgba(34, 229, 139, 0.6) 58%, rgba(134, 239, 172, 0.84) 100%); }
+    .lg-yellow { background: linear-gradient(155deg, rgba(255, 240, 118, 0.9) 0%, rgba(255, 214, 10, 0.62) 56%, rgba(254, 240, 138, 0.8) 100%); }
+
     .alert-banner {
       background: var(--red-bg);
       border: var(--border-thick);
+      border-radius: 16px;
       box-shadow: var(--shadow-sm);
       padding: 14px 16px;
-      font-size: 0.9rem;
-      font-weight: 800;
+      font-size: 0.92rem;
+      font-weight: 900;
       color: var(--red-text);
     }
+
     .card {
-      background: #fff;
+      background: rgba(255, 255, 255, 0.97);
       border: var(--border-thick);
+      border-radius: 22px;
       box-shadow: var(--shadow-lg);
-      padding: 18px 20px;
+      padding: 20px;
+    }
+    @media (max-width: 480px) {
+      .card { padding: 16px; border-radius: 18px; }
     }
     .card h2 {
       margin: 0 0 12px;
       font-size: 1.08rem;
       font-weight: 900;
-      border-bottom: 2px solid #111;
+      border-bottom: 2.5px solid #111;
       padding-bottom: 8px;
       display: flex;
       align-items: center;
@@ -106,24 +210,75 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 24px;
-      height: 24px;
-      background: var(--yellow);
+      width: 26px; height: 26px;
+      background: var(--neo-yellow);
       border: 2px solid #111;
-      font-size: 0.8rem;
+      border-radius: 8px;
+      box-shadow: 2px 2px 0 #111;
+      font-size: 0.82rem;
       font-weight: 900;
       flex-shrink: 0;
     }
+
     .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     @media (max-width: 720px) { .grid-2 { grid-template-columns: 1fr; } }
-    .sub-box { background: var(--bg-subtle); border: var(--border); padding: 12px 14px; }
-    .sub-box strong.label { display: block; font-size: 0.88rem; font-weight: 900; margin-bottom: 4px; }
-    .rule-list { margin: 0; padding-left: 18px; font-size: 0.88rem; font-weight: 700; }
+
+    .sub-box {
+      background: var(--paper-soft);
+      border: var(--border);
+      border-radius: 14px;
+      padding: 13px 14px;
+    }
+    .sub-box strong.label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 900;
+      margin-bottom: 5px;
+    }
+    .rule-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
     .rule-list li + li { margin-top: 6px; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-weight: 800; }
-    th, td { border: var(--border); padding: 9px 10px; text-align: left; vertical-align: top; }
-    th { background: var(--bg-subtle); font-weight: 900; }
-    .footer { text-align: center; font-size: 0.78rem; font-weight: 800; color: #444; padding: 6px 0 12px; }
+
+    .table-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border-radius: 12px;
+    }
+    table {
+      width: 100%;
+      min-width: 540px;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      font-weight: 800;
+      background: #fff;
+    }
+    th, td {
+      border: var(--border);
+      padding: 9px 11px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: var(--paper-soft); font-weight: 900; }
+
+    .footer-card {
+      background: rgba(255, 255, 255, 0.92);
+      border: 2.5px solid #111;
+      border-radius: 16px;
+      box-shadow: 4px 4px 0 #111;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #222;
+    }
   </style>
   <script>
     (function () {
@@ -191,7 +346,13 @@
     })();
   </script>
 </head>
-<body>
+<body class="theme-rules">
+  <div class="neo-bg-shapes" aria-hidden="true">
+    <span class="neo-shape s1"></span>
+    <span class="neo-shape s2"></span>
+    <span class="neo-shape s3"></span>
+  </div>
+
   <div class="wrap">
     <header class="header">
       <div>
@@ -199,7 +360,9 @@
         <h1>동계 스터디룸 이용 규칙 안내</h1>
       </div>
       <div class="nav-actions">
-        <button type="button" class="btn cyan" onclick="goBack()">← 이전 화면으로</button>
+        <button type="button" class="lg-btn lg-cyan" onclick="goBack()"><span>← 이전 화면으로</span></button>
+        <a class="lg-btn lg-green" href="qr.html"><span>QR 인증</span></a>
+        <a class="lg-btn" href="index.html"><span>로그인</span></a>
       </div>
     </header>
 
@@ -213,7 +376,7 @@
         <div class="sub-box">
           <strong class="label">운영 시간 · 예약 단위</strong>
           <ul class="rule-list">
-            <li>운영 시간: <strong>24시간</strong></li>
+            <li>운영 시간: <strong>24시간</strong> (공휴일은 모든 제한 규칙 자동 해제)</li>
             <li>예약·연장 단위: <strong>30분 단위</strong></li>
             <li>1회 최대 이용: <strong>3시간(180분)</strong></li>
           </ul>
@@ -231,32 +394,34 @@
 
     <section class="card">
       <h2><span class="num">2</span>호실별 이용 기준 및 제한 일정</h2>
-      <table>
-        <thead>
-          <tr>
-            <th style="width: 14%;">호실</th>
-            <th style="width: 44%;">인원 · 시간 기준</th>
-            <th>주요 사용 불가 / 변동 안내</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><strong>306호</strong></td>
-            <td>개인(1명) 예약 시 <strong>최대 2시간(120분)</strong><br>2인 이상 최대 3시간(180분)</td>
-            <td>공식 행사·기타 사정에 따라 사용이 제한될 수 있습니다.</td>
-          </tr>
-          <tr>
-            <td><strong>307호</strong></td>
-            <td>비당일: <strong>2인 이상</strong> 예약 가능<br>당일: <strong>개인 예약 오픈</strong> (최대 3시간)</td>
-            <td><strong>계절학기 운영 시간 차단 (307호 전용)</strong><br>월~토 09:00 ~ 12:00 및 별도 지정 기간</td>
-          </tr>
-          <tr>
-            <td><strong>308호</strong></td>
-            <td>비당일: <strong>2인 이상</strong> 예약 가능<br>당일: <strong>개인 예약 오픈</strong> (최대 3시간)</td>
-            <td><strong>교육대학원 수업 차단</strong><br>월~토 2027-01-11 ~ 2027-01-22 매일 09:00 ~ 17:30</td>
-          </tr>
-        </tbody>
-      </table>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 14%;">호실</th>
+              <th style="width: 44%;">인원 · 시간 기준</th>
+              <th>주요 사용 불가 / 변동 안내</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>306호</strong></td>
+              <td>개인(1명) 예약 시 <strong>최대 2시간(120분)</strong><br>2인 이상 최대 3시간(180분)</td>
+              <td>공식 행사·기타 사정에 따라 사용이 제한될 수 있습니다.</td>
+            </tr>
+            <tr>
+              <td><strong>307호</strong></td>
+              <td>비당일: <strong>2인 이상</strong> 예약 가능<br>당일: <strong>개인 예약 오픈</strong> (최대 3시간)</td>
+              <td><strong>계절학기 운영 시간 차단 (307호 전용)</strong><br>월~토 09:00 ~ 12:00 및 별도 지정 기간 (일요일·공휴일 제외)</td>
+            </tr>
+            <tr>
+              <td><strong>308호</strong></td>
+              <td>비당일: <strong>2인 이상</strong> 예약 가능<br>당일: <strong>개인 예약 오픈</strong> (최대 3시간)</td>
+              <td><strong>교육대학원 수업 차단</strong><br>2027-01-11 ~ 2027-01-22 월~토 09:00 ~ 17:30 (일요일·공휴일 제외)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
       <ul class="rule-list" style="margin-top: 12px;">
         <li><strong>당일 빈 시간 2시간 단위 추가:</strong> 당일 남은 빈 시간에 한해 개인 2시간(120분) 단위로 추가 예약할 수 있습니다.</li>
         <li><strong>30분 연장:</strong> 다음 시간대에 다른 예약이나 차단 일정이 없는 경우 30분 단위로 연장할 수 있습니다.</li>
@@ -270,7 +435,8 @@
       <h2><span class="num">3</span>계정 · 기기 등록 · QR 입·퇴실 인증</h2>
       <ul class="rule-list">
         <li><strong>기기 등록 및 타인 기기 중복 방지:</strong> 본인은 여러 기기에서 로그인·이용할 수 있으나, 이미 다른 계정에 등록된 기기로 로그인하거나 같은 날 입실 인증을 시도하면 경고와 함께 차단됩니다.</li>
-        <li><strong>입실 인증:</strong> 우정연수관 <strong>반경 100m 이내 GPS 위치 인증</strong>과 예약자 비밀번호 또는 등록된 참여 스터디원 학번으로 인증합니다.</li>
+        <li><strong>입실 인증:</strong> 예약 시작 <strong>30분 전 ~ 30분 후</strong> 사이에 우정연수관 <strong>반경 100m 이내 GPS 위치(2회 검증)</strong>와 예약자 비밀번호 또는 등록된 참여 스터디원 학번으로 인증합니다.</li>
+        <li><strong>퇴실 · 취소:</strong> 예약자 비밀번호로만 처리할 수 있습니다.</li>
         <li><strong>노쇼(미입실) 자동 취소:</strong> 시작 시각 후 허용 시간이 지나도록 입실 인증을 하지 않으면 예약이 자동 취소되며 <strong>경고 1회</strong>가 누적됩니다.</li>
       </ul>
     </section>
@@ -298,11 +464,16 @@
       </div>
     </section>
 
-    <footer class="footer">
-      동계 스터디룸 예약 시스템 (306 · 307 · 308호) · 로그인 화면의 이름·비밀번호 또는 우측 하단 관리자 버튼으로 접속
+    <footer class="footer-card">
+      <span>동계 스터디룸 예약 시스템 (306 · 307 · 308호) · 로그인 화면의 이름·비밀번호 또는 우측 하단 관리자 버튼으로 접속</span>
+      <div class="nav-actions">
+        <a class="lg-btn lg-cyan" href="mobile.html"><span>📱 모바일용</span></a>
+        <a class="lg-btn lg-yellow" href="room.html"><span>💻 PC용</span></a>
+      </div>
     </footer>
   </div>
 
+  <script src="common.js"></script>
   <script>
     function goBack() {
       if (window.history.length > 1) {
