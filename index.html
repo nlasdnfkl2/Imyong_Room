@@ -4,133 +4,449 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>동계 스터디룸 예약 // 306 · 307 · 308호</title>
-  <meta name="theme-color" content="#1D4ED8">
+  <meta name="theme-color" content="#FFDE00">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="스터디룸">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="style.css">
   <style>
-    .login-wrap {
+    :root {
+      --black: #111111;
+      --paper: #ffffff;
+      --paper-soft: #f4f4f0;
+      --neo-yellow: #ffde00;
+      --neo-cyan: #00c2ff;
+      --neo-green: #22e58b;
+      --neo-pink: #ff5fa2;
+      --neo-purple: #9d4edd;
+      --neo-red: #ff595e;
+      --border-md: 2.5px solid #111111;
+      --border-thick: 3.5px solid #111111;
+      --shadow-sm: 3px 3px 0 #111111;
+      --shadow-md: 5px 5px 0 #111111;
+      --shadow-lg: 8px 8px 0 #111111;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      font-size: 16px;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body.theme-login {
+      margin: 0;
+      min-height: 100vh;
       min-height: 100dvh;
-      padding: max(18px, env(safe-area-inset-top)) 16px max(80px, env(safe-area-inset-bottom));
+      font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--black);
+      /* 네오브루탈리즘 원색 배경 */
+      background-color: var(--neo-yellow);
+      background-image:
+        radial-gradient(rgba(17, 17, 17, 0.16) 1.6px, transparent 1.6px),
+        linear-gradient(135deg, #ffde00 0%, #ffd000 50%, #ffea47 100%);
+      background-size: 22px 22px, 100% 100%;
+      overflow-x: hidden;
+    }
+
+    /* 배경 원색 도형 포인트 (리퀴드 글래스 굴절감 강조) */
+    .neo-bg-shapes {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .neo-shape {
+      position: absolute;
+      border: 3.5px solid #111;
+      box-shadow: 7px 7px 0 #111;
+    }
+    .neo-shape.s1 {
+      width: 170px; height: 170px;
+      border-radius: 34px;
+      background: var(--neo-cyan);
+      top: -36px; left: -34px;
+      transform: rotate(14deg);
+    }
+    .neo-shape.s2 {
+      width: 150px; height: 150px;
+      border-radius: 50%;
+      background: var(--neo-pink);
+      bottom: -28px; left: 6%;
+    }
+    .neo-shape.s3 {
+      width: 190px; height: 110px;
+      border-radius: 26px;
+      background: var(--neo-green);
+      top: 12%; right: -48px;
+      transform: rotate(-16deg);
+    }
+    .neo-shape.s4 {
+      width: 140px; height: 140px;
+      border-radius: 28px;
+      background: var(--neo-purple);
+      bottom: 8%; right: -30px;
+      transform: rotate(22deg);
+    }
+    @media (max-width: 560px) {
+      .neo-shape.s1 { width: 120px; height: 120px; top: -40px; left: -36px; }
+      .neo-shape.s2 { width: 104px; height: 104px; bottom: -32px; left: -16px; }
+      .neo-shape.s3 { width: 124px; height: 74px; top: 8%; right: -54px; }
+      .neo-shape.s4 { width: 102px; height: 102px; bottom: 5%; right: -36px; }
+    }
+
+    .login-page-wrap {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding:
+        max(16px, env(safe-area-inset-top))
+        max(14px, env(safe-area-inset-right))
+        max(74px, env(safe-area-inset-bottom))
+        max(14px, env(safe-area-inset-left));
       display: flex;
       align-items: center;
       justify-content: center;
     }
+
     .login-shell {
       width: 100%;
-      max-width: 500px;
+      max-width: 520px;
       display: flex;
       flex-direction: column;
       gap: 14px;
     }
-    .brand-card {
-      background: var(--neo-yellow);
-      border: 4px solid #111;
-      box-shadow: 9px 9px 0 #111;
-      border-radius: 24px;
+
+    .brand-header, .login-card {
+      background: rgba(255, 255, 255, 0.96);
+      border: var(--border-thick);
+      border-radius: 22px;
+      box-shadow: var(--shadow-lg);
       padding: 18px 20px;
     }
-    .brand-title { font-size: clamp(1.22rem, 4vw, 1.5rem); font-weight: 900; margin: 8px 0 0; }
+
+    .brand-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: #fff;
+    }
+    .brand-pill {
+      display: inline-block;
+      background: var(--neo-green);
+      border: 2px solid #111;
+      border-radius: 999px;
+      box-shadow: 2px 2px 0 #111;
+      padding: 3px 10px;
+      font-size: 0.74rem;
+      font-weight: 900;
+    }
+    .brand-title {
+      font-size: clamp(1.22rem, 3.6vw, 1.5rem);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      margin: 7px 0 0;
+    }
+    .env-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--neo-cyan);
+      border: 2px solid #111;
+      border-radius: 999px;
+      box-shadow: 2px 2px 0 #111;
+      padding: 4px 10px;
+      font-size: 0.74rem;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
     .policy-banner {
       background: #fff3cd;
-      border: 2.5px solid #111;
-      border-radius: 14px;
+      border: 2px solid #111;
+      border-radius: 12px;
       padding: 10px 12px;
-      font-size: 0.78rem;
+      font-size: 0.79rem;
       font-weight: 800;
       line-height: 1.5;
       margin-bottom: 10px;
     }
-    .rules-bar {
+
+    .rules-link-bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
       background: var(--paper-soft);
-      border: 2.5px solid #111;
-      border-radius: 14px;
+      border: 2px solid #111;
+      border-radius: 12px;
       padding: 8px 12px;
       margin-bottom: 12px;
-      font-size: 0.78rem;
+      font-size: 0.8rem;
       font-weight: 800;
     }
-    .auth-tabs {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
-      margin-bottom: 14px;
-    }
-    .login-action-row {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 8px;
-      align-items: stretch;
-    }
-    .login-action-row.has-auto-login {
-      grid-template-columns: 0.8fr 1.2fr;
-    }
-    .login-action-row.has-auto-login #loginSubmitBtn {
-      font-size: 0.84rem;
-      padding: 10px 10px;
-    }
-    .auto-login-btn {
-      flex-direction: column;
-      gap: 1px;
-      padding: 9px 10px;
-      line-height: 1.2;
-    }
-    .auto-login-sub {
-      font-size: 0.68rem;
-      font-weight: 800;
-      opacity: 0.9;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 100%;
-    }
-    .env-box {
-      background: var(--neo-cyan);
-      border: 3px solid #111;
-      box-shadow: 4px 4px 0 #111;
-      border-radius: 16px;
-      padding: 10px 12px;
+
+    /* 저장된 세션(유효 토큰) 안내 바 */
+    .saved-session-bar {
       display: flex;
       flex-direction: column;
       gap: 8px;
+      background: rgba(103, 232, 249, 0.25);
+      border: 2.5px solid #111;
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
     }
-    .env-box-head {
+    .saved-session-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.76rem;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.82rem;
       font-weight: 900;
-      gap: 6px;
     }
-    .env-grid {
+    .saved-role-chip {
+      display: inline-block;
+      border: 1.5px solid #111;
+      border-radius: 999px;
+      padding: 1px 8px;
+      font-size: 0.72rem;
+      font-weight: 900;
+      background: #fef08a;
+    }
+    .saved-role-chip.is-admin { background: #e9d5ff; color: #3b0764; }
+    .saved-env-links {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 7px;
     }
-    .env-grid .btn {
-      padding: 8px 6px;
-      font-size: 0.76rem;
+    @media (max-width: 420px) {
+      .saved-env-links { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+    }
+
+    /* 리퀴드 글래스 버튼 공통 스타일 */
+    .lg-btn, .tab-btn, .rules-link-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      overflow: hidden;
+      font-family: inherit;
+      font-weight: 900;
+      color: #111;
+      text-decoration: none;
+      cursor: pointer;
+      touch-action: manipulation;
+      border: 2.5px solid #111;
       border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      line-height: 1.25;
+      background:
+        linear-gradient(155deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.34) 52%, rgba(255, 255, 255, 0.56) 100%);
+      backdrop-filter: blur(14px) saturate(185%);
+      -webkit-backdrop-filter: blur(14px) saturate(185%);
+      box-shadow:
+        4px 4px 0 #111,
+        inset 0 2px 1px rgba(255, 255, 255, 0.92),
+        inset 0 -2px 5px rgba(17, 17, 17, 0.08);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+    .lg-btn::before, .tab-btn::before, .rules-link-btn::before {
+      content: '';
+      position: absolute;
+      inset: 1px 2px auto 2px;
+      height: 46%;
+      border-radius: 11px 11px 50% 50%;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.75) 0%, rgba(255, 255, 255, 0) 100%);
+      pointer-events: none;
+    }
+    .lg-btn > *, .tab-btn > *, .rules-link-btn > * {
+      position: relative;
+      z-index: 1;
+    }
+    .lg-btn:hover:not(:disabled):not(.is-locked),
+    .tab-btn:hover:not(:disabled),
+    .rules-link-btn:hover {
+      transform: translate(-1.5px, -1.5px);
+      box-shadow:
+        5.5px 5.5px 0 #111,
+        inset 0 2px 2px rgba(255, 255, 255, 0.96),
+        inset 0 -2px 5px rgba(17, 17, 17, 0.1);
+      filter: brightness(1.03);
+    }
+    .lg-btn:active:not(:disabled):not(.is-locked),
+    .tab-btn:active:not(:disabled),
+    .rules-link-btn:active {
+      transform: translate(2.5px, 2.5px);
+      box-shadow:
+        1.5px 1.5px 0 #111,
+        inset 0 1px 2px rgba(255, 255, 255, 0.65);
+    }
+
+    .lg-btn.sm, .rules-link-btn {
+      padding: 6px 10px;
+      font-size: 0.76rem;
+      border-radius: 11px;
+      box-shadow:
+        2.5px 2.5px 0 #111,
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.9);
+    }
+    .lg-btn.full { width: 100%; }
+
+    /* 리퀴드 글래스 원색 틴트 */
+    .lg-yellow, .tab-btn.is-active {
+      background: linear-gradient(155deg, rgba(255, 240, 118, 0.88) 0%, rgba(255, 214, 10, 0.64) 55%, rgba(254, 240, 138, 0.78) 100%);
+    }
+    .lg-cyan, .rules-link-btn {
+      background: linear-gradient(155deg, rgba(165, 243, 252, 0.88) 0%, rgba(0, 194, 255, 0.58) 58%, rgba(103, 232, 249, 0.78) 100%);
+    }
+    .lg-green {
+      background: linear-gradient(155deg, rgba(187, 247, 208, 0.9) 0%, rgba(34, 229, 139, 0.6) 58%, rgba(134, 239, 172, 0.82) 100%);
+    }
+    .lg-red {
+      background: linear-gradient(155deg, rgba(254, 202, 202, 0.9) 0%, rgba(255, 89, 94, 0.6) 58%, rgba(252, 165, 165, 0.82) 100%);
+    }
+    .lg-purple {
+      background: linear-gradient(155deg, rgba(233, 213, 255, 0.92) 0%, rgba(157, 78, 221, 0.56) 58%, rgba(216, 180, 254, 0.84) 100%);
+    }
+    .lg-auto {
+      background: linear-gradient(145deg, rgba(167, 243, 208, 0.92) 0%, rgba(0, 194, 255, 0.7) 52%, rgba(34, 229, 139, 0.84) 100%);
+    }
+
+    /* 비활성 / 권한 잠금 상태 */
+    .lg-btn:disabled,
+    .lg-btn.is-locked {
+      opacity: 0.52;
+      cursor: not-allowed;
+      filter: grayscale(0.55);
+      box-shadow: 2px 2px 0 rgba(17, 17, 17, 0.55);
+      background: linear-gradient(155deg, rgba(229, 231, 235, 0.82) 0%, rgba(209, 213, 219, 0.6) 100%);
+    }
+
+    /* 탭 그리드 */
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      padding: 9px 4px;
+      font-size: 0.84rem;
+      border-radius: 12px;
+      box-shadow: 3px 3px 0 #111, inset 0 1.5px 1px rgba(255,255,255,0.88);
+    }
+
+    /* 폼 필드 */
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+    .field label {
+      font-size: 0.8rem;
+      font-weight: 900;
+    }
+    .field input, .field select {
+      width: 100%;
+      min-width: 0;
+      border: 2.5px solid #111;
+      border-radius: 12px;
+      box-shadow: 2.5px 2.5px 0 #111;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: #111;
+      background: #fff;
+      outline: none;
+    }
+    .field input:focus, .field select:focus {
+      box-shadow: 3px 3px 0 #111, 0 0 0 3px rgba(0, 194, 255, 0.45);
+    }
+    @media (max-width: 560px) {
+      .field input, .field select { font-size: 16px; padding: 11px 12px; }
+    }
+
+    /* 핵심: 유효 토큰 보유 시 로그인 버튼 축소 + 오른쪽 "자동 로그인" 버튼 */
+    .login-action-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-top: 2px;
+      transition: grid-template-columns 0.2s ease;
+    }
+    .login-action-row.has-auto-login {
+      grid-template-columns: 0.82fr 1.18fr;
+    }
+    .login-action-row .lg-btn {
+      min-height: 48px;
+      padding: 11px 12px;
+      font-size: clamp(0.84rem, 2.8vw, 0.95rem);
       white-space: nowrap;
     }
-    .token-status {
-      font-size: 0.72rem;
-      font-weight: 900;
-      color: #082f49;
+
+    .feedback-box {
+      display: none;
+      border: 2px solid #111;
+      border-radius: 11px;
+      padding: 9px 12px;
+      font-size: 0.81rem;
+      font-weight: 800;
+      margin-bottom: 10px;
+      line-height: 1.45;
+    }
+    .feedback-box.is-show { display: block; }
+    .feedback-box.is-error { background: #fff0f3; color: #7a0019; }
+    .feedback-box.is-ok { background: #e8fbe4; color: #114718; }
+
+    .hidden { display: none !important; }
+
+    /* 모달 */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 17, 17, 0.56);
+      backdrop-filter: blur(7px);
+      -webkit-backdrop-filter: blur(7px);
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 999;
+    }
+    .modal-backdrop.is-open { display: flex; }
+    .modal-card {
+      background: rgba(255, 255, 255, 0.98);
+      border: 4px solid #111;
+      border-radius: 22px;
+      box-shadow: 10px 10px 0 #111;
+      width: 100%;
+      max-width: 480px;
+      max-height: 92vh;
+      max-height: 92dvh;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
     }
     .consent-summary {
       background: var(--paper-soft);
       border: 2px solid #111;
-      border-radius: 14px;
-      padding: 12px;
+      border-radius: 12px;
+      padding: 11px 12px;
       font-size: 0.82rem;
       font-weight: 700;
       line-height: 1.55;
@@ -148,16 +464,51 @@
       font-weight: 900;
       cursor: pointer;
     }
-    .consent-check input { width: auto; margin-top: 2px; }
+    .consent-check input { width: auto; margin-top: 2px; cursor: pointer; }
 
-    /* 점검 오버레이 */
+    /* 이동 페이지 선택 모달 버튼 */
+    .dest-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    .dest-btn {
+      width: 100%;
+      min-height: 68px;
+      padding: 14px 16px;
+      border-radius: 18px;
+      justify-content: space-between;
+      text-align: left;
+    }
+    .dest-btn-main {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .dest-icon { font-size: 1.45rem; line-height: 1; }
+    .dest-title { display: block; font-size: 1rem; font-weight: 900; }
+    .dest-desc { display: block; font-size: 0.76rem; font-weight: 800; opacity: 0.82; margin-top: 2px; }
+    .dest-tag {
+      display: inline-block;
+      background: #fff;
+      border: 2px solid #111;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 0.7rem;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+    .dest-tag.is-rec { background: var(--neo-yellow); }
+    .dest-tag.is-lock { background: #e5e7eb; color: #374151; }
+
+    /* 점검 중 전체 화면 오버레이 */
     .maintenance-overlay {
       position: fixed;
       inset: 0;
       z-index: 99999;
-      background-color: #ffe600;
-      background-image: radial-gradient(rgba(17, 17, 17, 0.14) 2px, transparent 2px);
-      background-size: 24px 24px;
+      background: var(--neo-yellow);
+      background-image: radial-gradient(rgba(17, 17, 17, 0.14) 1.5px, transparent 1.5px);
+      background-size: 20px 20px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -172,63 +523,172 @@
       max-width: 460px;
       background: #fff;
       border: 4px solid #111;
+      border-radius: 22px;
       box-shadow: 10px 10px 0 #111;
-      border-radius: 26px;
-      padding: 26px 22px;
+      padding: 28px 24px;
       display: flex;
       flex-direction: column;
       align-items: center;
       text-align: center;
-      gap: 13px;
+      gap: 14px;
     }
-    .maint-title { margin: 0; font-size: 1.48rem; font-weight: 900; }
-    .maint-desc { margin: 0; font-size: 0.9rem; font-weight: 700; line-height: 1.6; color: #333; }
+    .maint-badge {
+      display: inline-block;
+      background: var(--neo-yellow);
+      border: 2.5px solid #111;
+      border-radius: 999px;
+      box-shadow: 3px 3px 0 #111;
+      padding: 4px 12px;
+      font-size: 0.78rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+    }
+    .maint-title { margin: 0; font-size: 1.55rem; font-weight: 900; letter-spacing: -0.02em; }
+    .maint-desc { margin: 0; font-size: 0.92rem; font-weight: 700; line-height: 1.65; color: #333; }
     .maint-reason-box {
-      width: 100%; background: #fffbeb; border: 2.5px solid #111;
-      border-radius: 14px; padding: 11px 13px; text-align: left;
+      width: 100%;
+      background: #fffbeb;
+      border: 2.5px solid #111;
+      border-radius: 12px;
+      box-shadow: 3px 3px 0 #111;
+      padding: 12px 14px;
+      text-align: left;
     }
-    .maint-reason-label { display: block; font-size: 0.74rem; font-weight: 900; margin-bottom: 3px; }
-    .maint-reason-text { margin: 0; font-size: 0.86rem; font-weight: 800; white-space: pre-line; }
+    .maint-reason-label { display: block; font-size: 0.76rem; font-weight: 900; margin-bottom: 4px; color: #111; }
+    .maint-reason-text { margin: 0; font-size: 0.88rem; font-weight: 800; line-height: 1.55; color: #111; white-space: pre-line; }
     .maint-info-box {
-      width: 100%; background: var(--paper-soft); border: 2px solid #111;
-      border-radius: 14px; padding: 10px 12px; font-size: 0.8rem; font-weight: 800;
+      width: 100%;
+      background: var(--paper-soft);
+      border: 2px solid #111;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      line-height: 1.6;
     }
     .maint-spinner {
-      width: 44px; height: 44px; border-radius: 50%;
-      border: 7px solid var(--neo-yellow); border-top-color: #111;
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      border: 7px solid var(--neo-yellow);
+      border-top-color: #111;
       box-shadow: 0 0 0 2.5px #111;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       animation: maintSpin 1s linear infinite;
     }
     .maint-spinner.is-frog {
-      border: none; box-shadow: none; font-size: 40px; line-height: 1; user-select: none;
+      border: none;
+      box-shadow: none;
+      background: transparent;
+      font-size: 40px;
+      line-height: 1;
+      user-select: none;
       animation: maintSpin 1.1s linear infinite;
     }
     @keyframes maintSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
     .frog-layer { position: fixed; inset: 0; z-index: 100001; pointer-events: none; overflow: hidden; }
     .spinning-frog {
-      position: fixed; user-select: none; pointer-events: none; line-height: 1;
+      position: fixed;
+      user-select: none;
+      pointer-events: none;
+      line-height: 1;
       animation: frogSpin var(--spin-dur, 1.5s) linear infinite var(--spin-dir, normal);
     }
     @keyframes frogSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
+    /* 우측 하단 관리자 버튼 */
     .admin-corner-btn {
       position: fixed;
       right: max(16px, env(safe-area-inset-right));
       bottom: max(16px, env(safe-area-inset-bottom));
       z-index: 100003;
-      width: 48px;
-      height: 48px;
+      width: 48px; height: 48px;
       border-radius: 50%;
       padding: 0;
-      font-size: 1.2rem;
+      font-size: 1.25rem;
     }
   </style>
+  <script>
+    (function () {
+      const REPO_API = 'https://api.github.com/repos/nlasdnfkl2/Imyong_Room/commits/main';
+      const SHA_KEY = 'imyong_gh_commit_sha';
+      const RELOAD_GUARD_KEY = 'imyong_gh_reload_guard';
+
+      async function getRemoteVersion() {
+        try {
+          const res = await fetch(REPO_API, { cache: 'no-store' });
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.sha) return String(data.sha).slice(0, 12);
+          }
+        } catch (_) {}
+
+        try {
+          const head = await fetch('index.html?_=' + Date.now(), { method: 'HEAD', cache: 'no-store' });
+          const ver = head.headers.get('etag') || head.headers.get('last-modified');
+          if (ver) return ver.trim();
+        } catch (_) {}
+        return '';
+      }
+
+      async function clearBrowserCaches() {
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+        if ('serviceWorker' in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map(r => r.update().catch(() => {})));
+        }
+      }
+
+      async function checkAndRefresh() {
+        const remoteVer = await getRemoteVersion();
+        if (!remoteVer) return;
+
+        const prevVer = localStorage.getItem(SHA_KEY);
+        if (!prevVer) {
+          localStorage.setItem(SHA_KEY, remoteVer);
+          return;
+        }
+
+        if (prevVer !== remoteVer && sessionStorage.getItem(RELOAD_GUARD_KEY) !== remoteVer) {
+          localStorage.setItem(SHA_KEY, remoteVer);
+          sessionStorage.setItem(RELOAD_GUARD_KEY, remoteVer);
+          await clearBrowserCaches();
+
+          const url = new URL(window.location.href);
+          url.searchParams.set('v', remoteVer);
+          window.location.replace(url.toString());
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', checkAndRefresh, { once: true });
+      } else {
+        checkAndRefresh();
+      }
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') checkAndRefresh();
+      });
+    })();
+  </script>
 </head>
-<body class="theme-index">
+<body class="theme-login">
+  <div class="neo-bg-shapes" aria-hidden="true">
+    <span class="neo-shape s1"></span>
+    <span class="neo-shape s2"></span>
+    <span class="neo-shape s3"></span>
+    <span class="neo-shape s4"></span>
+  </div>
+
+  <!-- 점검 중 전체 화면 오버레이 -->
   <div class="maintenance-overlay" id="maintenanceOverlay" role="status" aria-live="polite">
     <div class="frog-layer" id="frogLayer" aria-hidden="true"></div>
     <div class="maintenance-card">
-      <span class="neo-pill yellow">SYSTEM MAINTENANCE</span>
+      <span class="maint-badge">SYSTEM MAINTENANCE</span>
       <div class="maint-spinner" id="maintSpinner"></div>
       <h2 class="maint-title">시스템 점검 중입니다</h2>
       <p class="maint-desc">보다 안정적인 스터디룸 예약 및 QR 인증 서비스를 위해<br>현재 시스템 업데이트와 점검을 진행하고 있습니다.</p>
@@ -237,51 +697,60 @@
         <p class="maint-reason-text" id="maintReasonText"></p>
       </div>
       <div class="maint-info-box">대상: 동계 스터디룸 예약 (306 · 307 · 308호)<br>점검이 완료되는 대로 정상 이용이 가능합니다.</div>
-      <button type="button" class="btn green full" style="position:relative;z-index:100002;" id="spawnFrogBtn" onclick="spawnSpinningFrog()">대신 돌아가는 개구리 이모지는 어때요?</button>
+      <button type="button" class="lg-btn lg-green full" id="spawnFrogBtn" style="z-index:100002;" onclick="spawnSpinningFrog()">
+        <span>대신 돌아가는 개구리 이모지는 어때요?</span>
+      </button>
     </div>
   </div>
 
-  <main class="login-wrap">
+  <main class="login-page-wrap">
     <div class="login-shell">
-      <header class="brand-card">
-        <span class="neo-pill">Winter_StudyRoom · 306 · 307 · 308호</span>
-        <h1 class="brand-title">스터디룸 예약 (동계)</h1>
+      <header class="brand-header">
+        <div>
+          <span class="brand-pill">Winter_StudyRoom · 306 · 307 · 308호</span>
+          <h1 class="brand-title">스터디룸 예약 (동계)</h1>
+        </div>
+        <span class="env-chip" id="detectedEnvChip">🌐 환경 감지 중</span>
       </header>
 
-      <section class="neo-card">
+      <section class="login-card">
         <div class="policy-banner">
           전체 학년 이용 가능 · 본인은 여러 기기에서 이용 가능 (타인 등록 기기 로그인/인증 시 보안 경고)<br>
           계정 도용·부정 이용·독점·갈등 유발 적발 시 연루 전원 일괄 정지됩니다.
         </div>
 
-        <div class="rules-bar">
+        <div class="rules-link-bar">
           <span>이용 전 동계 스터디룸 규칙을 확인해 주세요.</span>
-          <a class="btn cyan sm" href="rules.html">이용 규칙 전문</a>
+          <a class="rules-link-btn" href="rules.html"><span>이용 규칙 전문 보기</span></a>
+        </div>
+
+        <!-- 유효 토큰 확인 시 표시되는 빠른 진입 바 -->
+        <div class="saved-session-bar hidden" id="quickSessionBar">
+          <div class="saved-session-top">
+            <span id="savedSessionLabel">저장된 세션 확인됨</span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span class="saved-role-chip" id="savedRoleChip">일반</span>
+              <button type="button" class="lg-btn sm lg-red" onclick="clearSavedSession()"><span>해제</span></button>
+            </div>
+          </div>
+          <div class="saved-env-links">
+            <button type="button" class="lg-btn sm lg-cyan" onclick="navigateToTarget('mobile')"><span>📱 모바일용</span></button>
+            <button type="button" class="lg-btn sm lg-yellow" onclick="navigateToTarget('pc')"><span>💻 PC용</span></button>
+            <button type="button" class="lg-btn sm lg-purple is-locked" id="quickAdminBtn" disabled aria-disabled="true" onclick="navigateToTarget('admin')"><span>🔒 관리자용</span></button>
+          </div>
         </div>
 
         <div class="auth-tabs">
-          <button type="button" class="btn is-active" id="tabLoginBtn" onclick="switchAuthTab('login')">로그인</button>
-          <button type="button" class="btn" id="tabRegisterBtn" onclick="switchAuthTab('register')">회원가입</button>
-          <button type="button" class="btn" id="tabResetBtn" onclick="switchAuthTab('reset')">비밀번호 찾기</button>
+          <button type="button" class="tab-btn is-active" id="tabLoginBtn" onclick="switchAuthTab('login')"><span>로그인</span></button>
+          <button type="button" class="tab-btn" id="tabRegisterBtn" onclick="switchAuthTab('register')"><span>회원가입</span></button>
+          <button type="button" class="tab-btn" id="tabResetBtn" onclick="switchAuthTab('reset')"><span>비밀번호 찾기</span></button>
         </div>
 
         <div class="feedback-box" id="mainFeedback"></div>
 
         <!-- 로그인 탭 -->
         <div id="paneLogin" style="display:flex;flex-direction:column;gap:12px;">
-          <div class="env-box">
-            <div class="env-box-head">
-              <span>이동할 화면 선택</span>
-              <span class="token-status" id="envDetectedHint">환경 감지 중...</span>
-            </div>
-            <div class="env-grid">
-              <button type="button" class="btn" id="envMobileBtn" onclick="selectTargetEnv('mobile')">📱 모바일용</button>
-              <button type="button" class="btn" id="envPcBtn" onclick="selectTargetEnv('pc')">💻 PC용</button>
-              <button type="button" class="btn is-locked" id="envAdminBtn" disabled aria-disabled="true" onclick="selectTargetEnv('admin')">🔒 관리자용</button>
-            </div>
-          </div>
-
-          <form onsubmit="handleLogin(event)" style="display:flex;flex-direction:column;gap:10px;">
+          <form onsubmit="handleLogin(event)" style="display:flex;flex-direction:column;gap:11px;">
             <div class="field">
               <label for="loginUserId">이름 (또는 아이디)</label>
               <input type="text" id="loginUserId" placeholder="이름 또는 아이디 입력" autocomplete="username" required>
@@ -290,20 +759,16 @@
               <label for="loginPassword">비밀번호</label>
               <input type="password" id="loginPassword" placeholder="비밀번호 입력" autocomplete="current-password" required>
             </div>
-
             <div class="login-action-row" id="loginActionRow">
-              <button type="submit" class="btn yellow" id="loginSubmitBtn">로그인하고 입장</button>
-              <button type="button" class="btn green auto-login-btn hidden" id="autoLoginBtn" onclick="handleAutoLogin()">
-                <span>자동 로그인</span>
-                <span class="auto-login-sub" id="autoLoginSub">저장된 세션</span>
-              </button>
+              <button type="submit" class="lg-btn lg-yellow" id="loginSubmitBtn"><span>로그인하고 입장</span></button>
+              <button type="button" class="lg-btn lg-auto hidden" id="autoLoginBtn" onclick="handleAutoLogin()"><span>⚡ 자동 로그인</span></button>
             </div>
           </form>
         </div>
 
         <!-- 회원가입 탭 -->
         <div id="paneRegister" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
-          <div style="font-size:0.78rem;font-weight:800;background:var(--paper-soft);border:2px solid #111;border-radius:12px;padding:8px 10px;">
+          <div style="font-size:0.78rem;font-weight:800;background:#f4f4f0;border:2px solid #111;border-radius:10px;padding:8px 10px;">
             본인은 여러 기기에서 이용 가능하며, 이미 다른 계정에 등록된 기기로 로그인/인증할 경우 보안 경고가 표시됩니다.
           </div>
           <form onsubmit="handleRegister(event)" style="display:flex;flex-direction:column;gap:9px;">
@@ -315,20 +780,20 @@
             <div class="field"><label for="regStudentId">학번</label><input type="text" id="regStudentId" placeholder="예: 202412345" required></div>
             <div class="field"><label for="regQuestion">커스텀 질문 (본인 확인용)</label><input type="text" id="regQuestion" placeholder="예: 가장 좋아하는 음식은?" required></div>
             <div class="field"><label for="regAnswer">커스텀 질문 답변</label><input type="text" id="regAnswer" placeholder="비밀번호 찾기 시 사용할 답변" required></div>
-            <button type="submit" class="btn green full" id="regSubmitBtn">회원가입하고 입장</button>
+            <button type="submit" class="lg-btn lg-green full" id="regSubmitBtn"><span>회원가입하고 입장</span></button>
           </form>
         </div>
 
         <!-- 비밀번호 찾기 탭 -->
         <div id="paneReset" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
-          <div style="font-size:0.78rem;font-weight:800;background:var(--paper-soft);border:2px solid #111;border-radius:12px;padding:8px 10px;">
+          <div style="font-size:0.78rem;font-weight:800;background:#f4f4f0;border:2px solid #111;border-radius:10px;padding:8px 10px;">
             초기 설정 또는 회원가입을 마친 계정만 이용할 수 있습니다.
           </div>
           <div class="field">
             <label for="resetUserId">이름 또는 아이디</label>
             <div style="display:grid;grid-template-columns:1fr auto;gap:7px;">
               <input type="text" id="resetUserId" placeholder="예: 홍길동">
-              <button type="button" class="btn cyan" onclick="lookupSecurityQuestion()">조회</button>
+              <button type="button" class="lg-btn lg-cyan" onclick="lookupSecurityQuestion()"><span>계정 조회</span></button>
             </div>
           </div>
 
@@ -350,25 +815,70 @@
               <label for="resetNewPw">새 비밀번호 (4자 이상 · 1234 불가)</label>
               <input type="password" id="resetNewPw" minlength="4" required>
             </div>
-            <button type="submit" class="btn green full">비밀번호 재설정</button>
+            <button type="submit" class="lg-btn lg-green full" id="resetSubmitBtn"><span>비밀번호 재설정</span></button>
           </form>
         </div>
       </section>
     </div>
   </main>
 
+  <!-- 이동할 페이지 선택 모달 (환경 감지 기반 추천 + 관리자 권한 보호) -->
+  <div class="modal-backdrop" id="destinationModal" style="z-index: 100003;">
+    <div class="modal-card" style="max-width:420px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2.5px solid #111;padding-bottom:8px;">
+        <strong style="font-size:1.06rem;">이동할 페이지 선택</strong>
+        <button type="button" class="lg-btn sm lg-red" onclick="closeModal('destinationModal')"><span>닫기</span></button>
+      </div>
+      <div id="destUserGreeting" style="font-size:0.84rem;font-weight:800;background:var(--paper-soft);border:2px solid #111;border-radius:12px;padding:9px 12px;"></div>
+      <div class="dest-grid">
+        <button type="button" class="lg-btn lg-cyan dest-btn" onclick="goSelectedPage('mobile')">
+          <span class="dest-btn-main">
+            <span class="dest-icon">📱</span>
+            <span>
+              <span class="dest-title">모바일용 페이지</span>
+              <span class="dest-desc">큰 버튼 진입 · 홈 화면 추가 지원</span>
+            </span>
+          </span>
+          <span class="dest-tag" id="destTagMobile">mobile.html</span>
+        </button>
+
+        <button type="button" class="lg-btn lg-yellow dest-btn" onclick="goSelectedPage('pc')">
+          <span class="dest-btn-main">
+            <span class="dest-icon">💻</span>
+            <span>
+              <span class="dest-title">PC용 페이지</span>
+              <span class="dest-desc">타임테이블 · 캘린더 · 현황 통합 보드</span>
+            </span>
+          </span>
+          <span class="dest-tag" id="destTagPc">room.html</span>
+        </button>
+
+        <button type="button" class="lg-btn lg-purple dest-btn is-locked" id="destAdminBtn" disabled aria-disabled="true" onclick="goSelectedPage('admin')">
+          <span class="dest-btn-main">
+            <span class="dest-icon" id="destAdminIcon">🔒</span>
+            <span>
+              <span class="dest-title">관리자용 페이지</span>
+              <span class="dest-desc">계정 · 제재 · 공지 · 일정 통합 콘솔</span>
+            </span>
+          </span>
+          <span class="dest-tag is-lock" id="destTagAdmin">권한 필요</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- 이용 규칙 동의 모달 -->
-  <div class="modal-backdrop" id="rulesConsentModal" style="z-index:100004;">
+  <div class="modal-backdrop" id="rulesConsentModal" style="z-index: 100004;">
     <div class="modal-card">
       <div style="border-bottom:2.5px solid #111;padding-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-        <strong style="font-size:1.02rem;">이용 규칙 확인 및 동의 (최초 1회)</strong>
-        <a class="btn cyan sm" href="rules.html" target="_blank" rel="noopener noreferrer">새 창 전문 보기</a>
+        <strong style="font-size:1.05rem;">이용 규칙 확인 및 동의 (최초 1회)</strong>
+        <a class="rules-link-btn" href="rules.html" target="_blank" rel="noopener noreferrer"><span>새 창으로 전문 보기</span></a>
       </div>
       <div class="consent-summary">
         <strong>동계 스터디룸 예약 핵심 규칙 요약</strong>
         <ul>
           <li>당일 예약 우선 오픈 · 1일 최대 2회 · 1회 최대 3시간 (306호 개인 2시간, 307·308호 비당일 2인 이상/당일 개인)</li>
-          <li>계절학기 운영 시간(307호 전용 · 월~토 09:00~12:00) 및 308호 교육대학원 수업(1/11~1/22 09:00~17:30) 차단</li>
+          <li>계절학기 운영 시간(307호 전용 · 월~토 09:00~12:00) 및 308호 교육대학원 수업(2027-01-11~01-22 월~토 09:00~17:30 · 공휴일 제외) 차단</li>
           <li>본인은 여러 기기에서 이용 가능 (타인 등록 기기 로그인/인증 시 보안 경고) · 중간 취소/퇴실 시 해당 30분 블록부터 비워짐</li>
           <li>도용·부정 이용·독점·갈등 유발 적발 시 연루 전원 일괄 정지</li>
         </ul>
@@ -378,43 +888,43 @@
         <span>위 동계 스터디룸 이용 규칙을 모두 확인했으며 이에 명시적으로 동의합니다.</span>
       </label>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-        <button type="button" class="btn red" onclick="declineRulesConsent()">동의 안 함</button>
-        <button type="button" class="btn green" id="rulesAgreeSubmitBtn" disabled onclick="confirmRulesConsent()">동의하고 입장</button>
+        <button type="button" class="lg-btn lg-red" onclick="declineRulesConsent()"><span>동의하지 않음 (로그아웃)</span></button>
+        <button type="button" class="lg-btn lg-green" id="rulesAgreeSubmitBtn" disabled onclick="confirmRulesConsent()"><span>동의하고 입장</span></button>
       </div>
     </div>
   </div>
 
   <!-- 최초 접속 온보딩 모달 -->
-  <div class="modal-backdrop" id="onboardingModal">
+  <div class="modal-backdrop" id="onboardingModal" style="z-index: 100004;">
     <div class="modal-card">
       <div style="border-bottom:2.5px solid #111;padding-bottom:8px;">
         <strong style="font-size:1.05rem;">최초 접속 필수 설정</strong>
       </div>
-      <div style="background:#fff3cd;border:2px solid #111;border-radius:12px;padding:9px 11px;font-size:0.8rem;font-weight:800;">
+      <div style="background:#fff3cd;border:2px solid #111;border-radius:10px;padding:9px 11px;font-size:0.8rem;font-weight:800;">
         비밀번호 변경, 생일, 학번, 커스텀 질문·답변을 모두 등록해야 입장할 수 있습니다.
       </div>
       <div class="feedback-box" id="onbFeedback"></div>
       <form onsubmit="handleCompleteOnboarding(event)" style="display:flex;flex-direction:column;gap:9px;">
-        <div class="field"><label>새 비밀번호 (4자 이상 · 1234 불가)</label><input type="password" id="onbNewPw" minlength="4" required></div>
-        <div class="field"><label>새 비밀번호 확인</label><input type="password" id="onbNewPwConfirm" minlength="4" required></div>
-        <div class="field"><label>생년월일</label><input type="date" id="onbBirthDate" required></div>
-        <div class="field"><label>학번</label><input type="text" id="onbStudentId" placeholder="예: 202312345" required></div>
-        <div class="field"><label>커스텀 질문 (본인 확인용)</label><input type="text" id="onbQuestion" placeholder="예: 가장 좋아하는 음식은?" required></div>
-        <div class="field"><label>커스텀 질문 답변</label><input type="text" id="onbAnswer" placeholder="비밀번호 찾기 시 사용할 답변" required></div>
-        <button type="submit" class="btn green full" id="onbSubmitBtn">등록 완료하고 입장</button>
+        <div class="field"><label for="onbNewPw">새 비밀번호 (4자 이상 · 1234 불가)</label><input type="password" id="onbNewPw" minlength="4" required></div>
+        <div class="field"><label for="onbNewPwConfirm">새 비밀번호 확인</label><input type="password" id="onbNewPwConfirm" minlength="4" required></div>
+        <div class="field"><label for="onbBirthDate">생년월일</label><input type="date" id="onbBirthDate" required></div>
+        <div class="field"><label for="onbStudentId">학번</label><input type="text" id="onbStudentId" placeholder="예: 202312345" required></div>
+        <div class="field"><label for="onbQuestion">커스텀 질문 (본인 확인용)</label><input type="text" id="onbQuestion" placeholder="예: 가장 좋아하는 음식은?" required></div>
+        <div class="field"><label for="onbAnswer">커스텀 질문 답변</label><input type="text" id="onbAnswer" placeholder="비밀번호 찾기 시 사용할 답변" required></div>
+        <button type="submit" class="lg-btn lg-green full" id="onbSubmitBtn"><span>등록 완료하고 입장</span></button>
       </form>
     </div>
   </div>
 
-  <!-- 관리자 암호 바이패스 모달 -->
-  <div class="modal-backdrop" id="adminBypassModal" style="z-index:100005;">
+  <!-- 관리자 암호 진입 모달 -->
+  <div class="modal-backdrop" id="adminBypassModal" style="z-index: 100005;">
     <div class="modal-card" style="max-width:360px;">
       <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2.5px solid #111;padding-bottom:8px;">
         <strong style="font-size:1.02rem;">🔑 관리자 모드 진입</strong>
-        <button type="button" class="btn red sm" onclick="App.closeModal('adminBypassModal')">닫기</button>
+        <button type="button" class="lg-btn sm lg-red" onclick="closeAdminBypassModal()"><span>닫기</span></button>
       </div>
-      <div style="font-size:0.8rem;font-weight:800;background:var(--paper-soft);border:2px solid #111;border-radius:12px;padding:9px 11px;">
-        관리자 모드 암호를 입력하면 관리자 전용 페이지로 입장합니다.
+      <div style="font-size:0.8rem;font-weight:800;background:var(--paper-soft);border:2px solid #111;border-radius:10px;padding:9px 11px;">
+        관리자 모드 암호를 입력하면 관리자 콘솔로 입장합니다.
       </div>
       <div class="feedback-box" id="adminBypassFeedback"></div>
       <form onsubmit="handleAdminBypassLogin(event)" style="display:flex;flex-direction:column;gap:10px;">
@@ -422,69 +932,483 @@
           <label for="adminBypassPw">관리자 암호</label>
           <input type="password" id="adminBypassPw" placeholder="관리자 암호 입력" required>
         </div>
-        <button type="submit" class="btn purple full" id="adminBypassSubmitBtn">관리자 모드 입장</button>
+        <button type="submit" class="lg-btn lg-green full" id="adminBypassSubmitBtn"><span>관리자 모드 입장</span></button>
       </form>
     </div>
   </div>
 
-  <button type="button" class="btn yellow admin-corner-btn" title="관리자 모드" aria-label="관리자 모드" onclick="openAdminBypassModal()">🔑</button>
+  <button type="button" class="lg-btn lg-purple admin-corner-btn" title="관리자 모드" aria-label="관리자 모드" onclick="openAdminBypassModal()">
+    <span>🔑</span>
+  </button>
 
   <script src="common.js"></script>
   <script>
     const MAINTENANCE_MODE = false;
     const MAINTENANCE_REASON = '서비스 오픈 준비 중입니다.';
 
+    const FALLBACK_GAS_URL = 'https://script.google.com/macros/s/AKfycbwOW3e1P7ytnEFfPmGA4GMC_EaeOsGD_c0nT_wmQa31kMdFEOtHMJZgf3tHpWlXX-Bh/exec';
+    const GAS_URL = (window.App && App.GAS_URL) || FALLBACK_GAS_URL;
+    const SESSION_KEY = (window.App && App.SESSION_KEY) || 'imyong_room_session';
+    const MAINT_BYPASS_KEY = (window.App && App.MAINT_BYPASS_KEY) || 'imyong_maint_bypass';
+    const DEVICE_KEY = (window.App && App.DEVICE_KEY) || 'imyong_device_token_v1';
+    const RULES_VERSION = 'winter_2026_v1';
+
+    let verifiedSession = null; // 서버 검증 완료된 세션만 신뢰 ({ token, user, role, rulesAgreed })
     let pendingSession = null;
-    let pendingTarget = null;
-    let verifiedAutoSession = null;
-    let verifiedAutoRulesAgreed = false;
-    let selectedEnv = App.getDefaultTargetForEnv();
+    let pendingRedirectUrl = '';
+    let pendingChooseIfAdmin = false;
     let foundQuestionText = '';
     let frogReplacedSpinner = false;
 
-    function setMsg(id, msg, type = 'ok') {
-      const el = document.getElementById(id);
-      if (!msg) { el.className = 'feedback-box'; el.textContent = ''; return; }
-      el.className = `feedback-box is-show ${type === 'error' ? 'is-error' : 'is-ok'}`;
-      el.textContent = msg;
-    }
-
-    function canSelectAdmin() {
-      return !!(verifiedAutoSession && App.isAdminUser(verifiedAutoSession.user));
-    }
-
-    function syncEnvButtonsUI() {
-      const adminBtn = document.getElementById('envAdminBtn');
-      const allowAdmin = canSelectAdmin();
-      adminBtn.disabled = !allowAdmin;
-      adminBtn.setAttribute('aria-disabled', String(!allowAdmin));
-      adminBtn.classList.toggle('is-locked', !allowAdmin);
-      adminBtn.textContent = allowAdmin ? '🔑 관리자용' : '🔒 관리자용';
-
-      if (selectedEnv === 'admin' && !allowAdmin) {
-        selectedEnv = App.getDefaultTargetForEnv();
-      }
-      document.getElementById('envMobileBtn').classList.toggle('is-active', selectedEnv === 'mobile');
-      document.getElementById('envPcBtn').classList.toggle('is-active', selectedEnv === 'pc');
-      document.getElementById('envAdminBtn').classList.toggle('is-active', selectedEnv === 'admin' && allowAdmin);
-
-      const labelMap = { mobile: '모바일용', pc: 'PC용', admin: '관리자용' };
-      const hintEl = document.getElementById('envDetectedHint');
-      hintEl.textContent = `자동 감지: ${App.isMobileEnv() ? '모바일' : 'PC'} → ${labelMap[selectedEnv]}`;
-
-      const autoSub = document.getElementById('autoLoginSub');
-      if (verifiedAutoSession && verifiedAutoSession.user) {
-        autoSub.textContent = `${verifiedAutoSession.user.name} · ${labelMap[selectedEnv]}`;
-      }
-    }
-
-    function selectTargetEnv(env) {
-      if (env === 'admin' && !canSelectAdmin()) {
-        App.showSystemAlert('관리자 권한이 없는 계정입니다.\n관리자 버튼은 관리자 토큰이 확인된 경우에만 작동합니다.', '권한 제한', false);
+    function openModal(id) {
+      if (window.App && typeof App.openModal === 'function') {
+        App.openModal(id);
         return;
       }
-      selectedEnv = env;
-      syncEnvButtonsUI();
+      const el = document.getElementById(id);
+      if (el) el.classList.add('is-open');
+    }
+
+    function closeModal(id) {
+      if (window.App && typeof App.closeModal === 'function') {
+        App.closeModal(id);
+        return;
+      }
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('is-open');
+    }
+
+    function isMobileEnv() {
+      if (window.App && typeof App.isMobileEnvironment === 'function') {
+        return !!App.isMobileEnvironment();
+      }
+      const uaMobile = /Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile/i.test(navigator.userAgent || '');
+      const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+      const narrow = window.innerWidth <= 820;
+      return uaMobile || (coarse && narrow) || narrow;
+    }
+
+    function updateEnvChip() {
+      const chip = document.getElementById('detectedEnvChip');
+      if (!chip) return;
+      chip.textContent = isMobileEnv() ? '📱 모바일 환경' : '💻 PC 환경';
+    }
+
+    function getDefaultPageByEnv() {
+      return isMobileEnv() ? 'mobile.html' : 'room.html';
+    }
+
+    function isVerifiedAdmin() {
+      return !!(verifiedSession && verifiedSession.token && verifiedSession.role === 'admin');
+    }
+
+    function syncAdminButtons() {
+      const adminOk = isVerifiedAdmin();
+      const quickBtn = document.getElementById('quickAdminBtn');
+      if (quickBtn) {
+        quickBtn.disabled = !adminOk;
+        quickBtn.setAttribute('aria-disabled', adminOk ? 'false' : 'true');
+        quickBtn.classList.toggle('is-locked', !adminOk);
+        quickBtn.innerHTML = adminOk ? '<span>🔓 관리자용</span>' : '<span>🔒 관리자용</span>';
+      }
+
+      const destBtn = document.getElementById('destAdminBtn');
+      const destIcon = document.getElementById('destAdminIcon');
+      const destTag = document.getElementById('destTagAdmin');
+      if (destBtn) {
+        destBtn.disabled = !adminOk;
+        destBtn.setAttribute('aria-disabled', adminOk ? 'false' : 'true');
+        destBtn.classList.toggle('is-locked', !adminOk);
+      }
+      if (destIcon) destIcon.textContent = adminOk ? '🛠️' : '🔒';
+      if (destTag) {
+        destTag.textContent = adminOk ? 'admin.html' : '권한 필요';
+        destTag.className = `dest-tag ${adminOk ? 'is-rec' : 'is-lock'}`;
+      }
+    }
+
+    // 관리자 버튼 이중 차단 (DOM disabled 해제 변조 방어)
+    function attachAdminButtonGuards() {
+      ['quickAdminBtn', 'destAdminBtn'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('click', (e) => {
+          if (!isVerifiedAdmin()) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            setMsg('mainFeedback', '관리자 권한이 없는 계정입니다.', 'error');
+            return false;
+          }
+        }, true);
+      });
+    }
+
+    function showAutoLoginUI(sess) {
+      verifiedSession = sess;
+      const row = document.getElementById('loginActionRow');
+      const autoBtn = document.getElementById('autoLoginBtn');
+      const loginBtn = document.getElementById('loginSubmitBtn');
+      const bar = document.getElementById('quickSessionBar');
+      const label = document.getElementById('savedSessionLabel');
+      const roleChip = document.getElementById('savedRoleChip');
+
+      if (row) row.classList.add('has-auto-login');
+      if (autoBtn) autoBtn.classList.remove('hidden');
+      if (loginBtn) loginBtn.innerHTML = '<span>로그인</span>';
+      if (bar) bar.classList.remove('hidden');
+
+      const userName = (sess.user && (sess.user.name || sess.user.userId)) || '사용자';
+      if (label) label.textContent = `${userName}님 로그인 토큰 유효`;
+      if (roleChip) {
+        const adm = sess.role === 'admin';
+        roleChip.textContent = adm ? '관리자' : '스터디원';
+        roleChip.classList.toggle('is-admin', adm);
+      }
+      syncAdminButtons();
+    }
+
+    function hideAutoLoginUI() {
+      verifiedSession = null;
+      const row = document.getElementById('loginActionRow');
+      const autoBtn = document.getElementById('autoLoginBtn');
+      const loginBtn = document.getElementById('loginSubmitBtn');
+      const bar = document.getElementById('quickSessionBar');
+
+      if (row) row.classList.remove('has-auto-login');
+      if (autoBtn) autoBtn.classList.add('hidden');
+      if (loginBtn) loginBtn.innerHTML = '<span>로그인하고 입장</span>';
+      if (bar) bar.classList.add('hidden');
+      syncAdminButtons();
+    }
+
+    function clearSavedSession() {
+      localStorage.removeItem(SESSION_KEY);
+      hideAutoLoginUI();
+      setMsg('mainFeedback', '저장된 자동 로그인 세션이 해제되었습니다.', 'ok');
+    }
+
+    function getRulesConsentKey(userId) {
+      return `imyong_rules_agreed_${RULES_VERSION}_${String(userId || '').trim()}`;
+    }
+
+    function hasAgreedRulesCache(userId) {
+      if (!userId) return false;
+      try { return localStorage.getItem(getRulesConsentKey(userId)) === '1'; } catch (_) { return false; }
+    }
+
+    function openDestinationModal(sess) {
+      if (!sess || !sess.token) return;
+      verifiedSession = sess;
+      syncAdminButtons();
+      const mob = isMobileEnv();
+      const userName = (sess.user && (sess.user.name || sess.user.userId)) || '사용자';
+      const roleText = sess.role === 'admin' ? '관리자 권한 인증됨' : '일반 사용자';
+      document.getElementById('destUserGreeting').textContent =
+        `${userName}님 (${roleText}) · 감지된 환경: ${mob ? '모바일' : 'PC'}`;
+
+      const tagMob = document.getElementById('destTagMobile');
+      const tagPc = document.getElementById('destTagPc');
+      if (tagMob) {
+        tagMob.textContent = mob ? '추천 · mobile.html' : 'mobile.html';
+        tagMob.className = `dest-tag ${mob ? 'is-rec' : ''}`;
+      }
+      if (tagPc) {
+        tagPc.textContent = !mob ? '추천 · room.html' : 'room.html';
+        tagPc.className = `dest-tag ${!mob ? 'is-rec' : ''}`;
+      }
+      openModal('destinationModal');
+    }
+
+    async function goSelectedPage(target) {
+      if (!verifiedSession || !verifiedSession.token) {
+        closeModal('destinationModal');
+        return setMsg('mainFeedback', '세션이 만료되었습니다. 다시 로그인해 주세요.', 'error');
+      }
+      if (target === 'admin') {
+        // 관리자 진입 직전 서버 권한 재확인
+        if (!isVerifiedAdmin()) {
+          setMsg('mainFeedback', '관리자 권한이 없는 계정입니다.', 'error');
+          return;
+        }
+        try {
+          const check = await callApi({ action: 'verifySession', token: verifiedSession.token });
+          if (!check || !check.ok || !check.valid || !check.user || String(check.user.role || '') !== 'admin') {
+            verifiedSession.role = (check && check.user && check.user.role) || 'member';
+            syncAdminButtons();
+            closeModal('destinationModal');
+            return setMsg('mainFeedback', '관리자 권한을 확인할 수 없어 이동이 차단되었습니다.', 'error');
+          }
+          window.location.href = 'admin.html';
+        } catch (_) {
+          setMsg('mainFeedback', '네트워크 오류로 권한을 확인하지 못했습니다.', 'error');
+        }
+        return;
+      }
+      if (target === 'mobile') {
+        window.location.href = 'mobile.html';
+        return;
+      }
+      window.location.href = 'room.html';
+    }
+
+    function navigateToTarget(target) {
+      if (!verifiedSession || !verifiedSession.token) {
+        hideAutoLoginUI();
+        return setMsg('mainFeedback', '유효한 세션이 없습니다. 다시 로그인해 주세요.', 'error');
+      }
+      if (target === 'admin' && !isVerifiedAdmin()) {
+        setMsg('mainFeedback', '관리자 권한이 없는 계정입니다.', 'error');
+        return;
+      }
+      const destUrl = target === 'admin' ? 'admin.html' : (target === 'mobile' ? 'mobile.html' : 'room.html');
+      proceedWithRulesGate(
+        { token: verifiedSession.token, user: verifiedSession.user },
+        destUrl,
+        verifiedSession.rulesAgreed,
+        false,
+        target
+      );
+    }
+
+    function enterAfterRulesConsent(sessionData, redirectUrl, chooseIfAdmin, explicitTarget) {
+      const role = String((sessionData && sessionData.user && sessionData.user.role) || 'member');
+      if (sessionData && sessionData.user) {
+        sessionData.user.rulesAgreed = true;
+        sessionData.user.rulesVersion = RULES_VERSION;
+      }
+      localStorage.setItem(SESSION_KEY, JSON.stringify(sessionData));
+      verifiedSession = {
+        token: sessionData.token,
+        user: sessionData.user,
+        role,
+        rulesAgreed: true
+      };
+      syncAdminButtons();
+
+      if (explicitTarget === 'admin') {
+        if (role !== 'admin') {
+          setMsg('mainFeedback', '관리자 권한이 없는 계정입니다.', 'error');
+          return;
+        }
+        window.location.href = 'admin.html';
+        return;
+      }
+      if (explicitTarget === 'mobile') {
+        window.location.href = 'mobile.html';
+        return;
+      }
+      if (explicitTarget === 'pc') {
+        window.location.href = 'room.html';
+        return;
+      }
+      if (chooseIfAdmin && role === 'admin') {
+        openDestinationModal(verifiedSession);
+        return;
+      }
+      window.location.href = redirectUrl || getDefaultPageByEnv();
+    }
+
+    function proceedWithRulesGate(sessionData, redirectUrl, serverAgreed, chooseIfAdmin = false, explicitTarget = '') {
+      const uid = sessionData && sessionData.user ? sessionData.user.userId : '';
+      const userAgreed = !!(sessionData && sessionData.user && sessionData.user.rulesAgreed);
+      const agreed = (serverAgreed === true) || userAgreed || hasAgreedRulesCache(uid);
+      if (agreed) {
+        try { localStorage.setItem(getRulesConsentKey(uid), '1'); } catch (_) {}
+        enterAfterRulesConsent(sessionData, redirectUrl, chooseIfAdmin, explicitTarget);
+        return;
+      }
+      pendingSession = Object.assign({}, sessionData, { _explicitTarget: explicitTarget });
+      pendingRedirectUrl = redirectUrl || getDefaultPageByEnv();
+      pendingChooseIfAdmin = !!chooseIfAdmin;
+      document.getElementById('maintenanceOverlay').classList.add('is-hidden');
+      document.getElementById('rulesAgreeCheckbox').checked = false;
+      syncConsentSubmitBtn();
+      openModal('rulesConsentModal');
+    }
+
+    function syncConsentSubmitBtn() {
+      const checked = document.getElementById('rulesAgreeCheckbox').checked;
+      document.getElementById('rulesAgreeSubmitBtn').disabled = !checked;
+    }
+
+    async function confirmRulesConsent() {
+      const checkbox = document.getElementById('rulesAgreeCheckbox');
+      const submitBtn = document.getElementById('rulesAgreeSubmitBtn');
+      if (!checkbox.checked || !pendingSession) return;
+
+      submitBtn.disabled = true;
+      const uid = pendingSession.user ? pendingSession.user.userId : '';
+      const targetSession = { token: pendingSession.token, user: pendingSession.user };
+      const targetUrl = pendingRedirectUrl;
+      const chooseFlag = pendingChooseIfAdmin;
+      const expTarget = pendingSession._explicitTarget || '';
+
+      try {
+        const dev = await collectDeviceFingerprint();
+        const res = await callApi({
+          action: 'acceptRulesConsent',
+          token: targetSession.token,
+          rulesVersion: RULES_VERSION,
+          deviceHash: dev.deviceHash
+        });
+
+        if (!res || !res.ok) {
+          submitBtn.disabled = false;
+          closeModal('rulesConsentModal');
+          return setMsg('mainFeedback', (res && res.error) || '규칙 동의 저장에 실패했습니다.', 'error');
+        }
+
+        try { localStorage.setItem(getRulesConsentKey(uid), '1'); } catch (_) {}
+        if (targetSession && targetSession.user) {
+          targetSession.user.rulesAgreed = true;
+          targetSession.user.rulesVersion = res.rulesVersion || RULES_VERSION;
+        }
+        closeModal('rulesConsentModal');
+        pendingSession = null;
+        enterAfterRulesConsent(targetSession, targetUrl, chooseFlag, expTarget);
+      } catch (_) {
+        submitBtn.disabled = false;
+        closeModal('rulesConsentModal');
+        setMsg('mainFeedback', '네트워크 오류로 규칙 동의를 저장하지 못했습니다.', 'error');
+      }
+    }
+
+    function declineRulesConsent() {
+      pendingSession = null;
+      localStorage.removeItem(SESSION_KEY);
+      hideAutoLoginUI();
+      closeModal('rulesConsentModal');
+      setMsg('mainFeedback', '이용 규칙에 동의해야 스터디룸 예약 시스템을 이용할 수 있습니다.', 'error');
+    }
+
+    function getOrCreateDeviceToken() {
+      let t = '';
+      try { t = localStorage.getItem(DEVICE_KEY) || ''; } catch (_) {}
+      if (!t) {
+        t = 'dev_' + Math.random().toString(36).slice(2) + '_' + Date.now().toString(36);
+        try { localStorage.setItem(DEVICE_KEY, t); } catch (_) {}
+      }
+      return t;
+    }
+
+    async function collectDeviceFingerprint() {
+      if (window.App && typeof App.collectDeviceFingerprint === 'function') {
+        return App.collectDeviceFingerprint();
+      }
+      const info = {
+        token: getOrCreateDeviceToken(),
+        ua: navigator.userAgent || '',
+        platform: navigator.platform || '',
+        lang: navigator.language || '',
+        tz: Intl.DateTimeFormat().resolvedOptions().timeZone || '',
+        screen: `${screen.width}x${screen.height}x${screen.colorDepth}`,
+        cores: navigator.hardwareConcurrency || 0,
+        mem: navigator.deviceMemory || 0
+      };
+      const raw = JSON.stringify(info);
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
+      const hash = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      return { deviceHash: hash, deviceInfo: info };
+    }
+
+    function openAdminBypassModal() {
+      setMsg('adminBypassFeedback', '');
+      document.getElementById('adminBypassPw').value = '';
+      openModal('adminBypassModal');
+      setTimeout(() => document.getElementById('adminBypassPw').focus(), 50);
+    }
+
+    function closeAdminBypassModal() {
+      closeModal('adminBypassModal');
+    }
+
+    async function handleAdminBypassLogin(e) {
+      e.preventDefault();
+      const pw = document.getElementById('adminBypassPw').value.trim();
+      const btn = document.getElementById('adminBypassSubmitBtn');
+      btn.disabled = true;
+      setMsg('adminBypassFeedback', '관리자 암호 확인 중...', 'ok');
+
+      try {
+        const res = await callApi({ action: 'adminKeyLogin', adminKey: pw });
+        if (!res || !res.ok || !res.token || !res.user || String(res.user.role || '') !== 'admin') {
+          return setMsg('adminBypassFeedback', (res && res.error) || '관리자 암호가 올바르지 않습니다.', 'error');
+        }
+
+        sessionStorage.setItem(MAINT_BYPASS_KEY, '1');
+        try { localStorage.setItem(getRulesConsentKey(res.user.userId), '1'); } catch (_) {}
+        closeAdminBypassModal();
+        const sessionData = { token: res.token, user: res.user };
+        localStorage.setItem(SESSION_KEY, JSON.stringify(sessionData));
+        verifiedSession = { token: res.token, user: res.user, role: 'admin', rulesAgreed: true };
+        window.location.href = 'admin.html?bypass=1';
+      } catch (_) {
+        setMsg('adminBypassFeedback', '네트워크 오류가 발생했습니다.', 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function spawnSpinningFrog() {
+      if (!frogReplacedSpinner) {
+        const spinner = document.getElementById('maintSpinner');
+        spinner.classList.add('is-frog');
+        spinner.textContent = '🐸';
+        frogReplacedSpinner = true;
+        return;
+      }
+      const layer = document.getElementById('frogLayer');
+      const btn = document.getElementById('spawnFrogBtn');
+      const btnRect = btn ? btn.getBoundingClientRect() : null;
+      const size = Math.floor(Math.random() * 62) + 26;
+      const duration = (Math.random() * 2.8 + 0.4).toFixed(2);
+      const direction = Math.random() < 0.5 ? 'normal' : 'reverse';
+      const maxX = Math.max(0, window.innerWidth - size);
+      const maxY = Math.max(0, window.innerHeight - size);
+      const pad = 10;
+      let x = 0, y = 0;
+      for (let attempt = 0; attempt < 30; attempt++) {
+        x = Math.random() * maxX;
+        y = Math.random() * maxY;
+        if (!btnRect) break;
+        const overlapsBtn =
+          x < btnRect.right + pad && x + size > btnRect.left - pad &&
+          y < btnRect.bottom + pad && y + size > btnRect.top - pad;
+        if (!overlapsBtn) break;
+      }
+      const frog = document.createElement('span');
+      frog.className = 'spinning-frog';
+      frog.textContent = '🐸';
+      frog.style.left = `${x}px`;
+      frog.style.top = `${y}px`;
+      frog.style.fontSize = `${size}px`;
+      frog.style.setProperty('--spin-dur', `${duration}s`);
+      frog.style.setProperty('--spin-dir', direction);
+      layer.appendChild(frog);
+    }
+
+    async function callApi(payload) {
+      if (window.App && typeof App.callApi === 'function') {
+        return App.callApi(payload);
+      }
+      const res = await fetch(GAS_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      return res.json();
+    }
+
+    function setMsg(id, msg, type = 'ok') {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (!msg) {
+        el.className = 'feedback-box';
+        el.textContent = '';
+        return;
+      }
+      el.className = `feedback-box is-show ${type === 'error' ? 'is-error' : 'is-ok'}`;
+      el.textContent = msg;
     }
 
     function switchAuthTab(tab) {
@@ -497,115 +1421,36 @@
       setMsg('mainFeedback', '');
     }
 
-    function resolveTargetForUser(user) {
-      if (selectedEnv === 'admin' && App.isAdminUser(user)) return 'admin';
-      if (selectedEnv === 'mobile' || selectedEnv === 'pc') return selectedEnv;
-      return App.isAdminUser(user) ? 'admin' : App.getDefaultTargetForEnv();
-    }
-
-    async function enterAfterRulesConsent(sessionData, target) {
-      if (sessionData && sessionData.user) {
-        sessionData.user.rulesAgreed = true;
-        sessionData.user.rulesVersion = App.CONFIG.RULES_VERSION;
-      }
-      App.saveSession(sessionData);
-      const finalTarget = (target === 'admin' && !App.isAdminUser(sessionData.user))
-        ? App.getDefaultTargetForEnv()
-        : target;
-      await App.navigateWithGuard(finalTarget, { sessionOverride: sessionData });
-    }
-
-    function proceedWithRulesGate(sessionData, target, serverAgreed) {
-      const uid = sessionData && sessionData.user ? sessionData.user.userId : '';
-      const agreed = (serverAgreed === true) ||
-        !!(sessionData && sessionData.user && sessionData.user.rulesAgreed) ||
-        App.hasAgreedRulesCache(uid);
-      if (agreed) {
-        App.setAgreedRulesCache(uid);
-        enterAfterRulesConsent(sessionData, target);
-        return;
-      }
-      pendingSession = sessionData;
-      pendingTarget = target;
-      document.getElementById('maintenanceOverlay').classList.add('is-hidden');
-      document.getElementById('rulesAgreeCheckbox').checked = false;
-      syncConsentSubmitBtn();
-      App.openModal('rulesConsentModal');
-    }
-
-    function syncConsentSubmitBtn() {
-      document.getElementById('rulesAgreeSubmitBtn').disabled = !document.getElementById('rulesAgreeCheckbox').checked;
-    }
-
-    async function confirmRulesConsent() {
-      const checkbox = document.getElementById('rulesAgreeCheckbox');
-      const submitBtn = document.getElementById('rulesAgreeSubmitBtn');
-      if (!checkbox.checked || !pendingSession) return;
-      submitBtn.disabled = true;
-      const uid = pendingSession.user ? pendingSession.user.userId : '';
-      const targetSession = pendingSession;
-      const target = pendingTarget || resolveTargetForUser(targetSession.user);
-      try {
-        const dev = await App.collectDeviceFingerprint();
-        const res = await App.callApi({
-          action: 'acceptRulesConsent',
-          token: targetSession.token,
-          rulesVersion: App.CONFIG.RULES_VERSION,
-          deviceHash: dev.deviceHash
-        }, { includeToken: false, handleAuthError: false });
-        if (!res || !res.ok) {
-          submitBtn.disabled = false;
-          App.closeModal('rulesConsentModal');
-          return setMsg('mainFeedback', (res && res.error) || '규칙 동의 저장에 실패했습니다.', 'error');
-        }
-        App.setAgreedRulesCache(uid);
-        if (targetSession.user) {
-          targetSession.user.rulesAgreed = true;
-          targetSession.user.rulesVersion = res.rulesVersion || App.CONFIG.RULES_VERSION;
-        }
-        App.closeModal('rulesConsentModal');
-        pendingSession = null;
-        await enterAfterRulesConsent(targetSession, target);
-      } catch (_) {
-        submitBtn.disabled = false;
-        App.closeModal('rulesConsentModal');
-        setMsg('mainFeedback', '네트워크 오류로 규칙 동의를 저장하지 못했습니다.', 'error');
-      }
-    }
-
-    function declineRulesConsent() {
-      pendingSession = null;
-      verifiedAutoSession = null;
-      App.clearSession();
-      document.getElementById('loginActionRow').classList.remove('has-auto-login');
-      document.getElementById('autoLoginBtn').classList.add('hidden');
-      document.getElementById('loginSubmitBtn').textContent = '로그인하고 입장';
-      syncEnvButtonsUI();
-      App.closeModal('rulesConsentModal');
-      setMsg('mainFeedback', '이용 규칙에 동의해야 스터디룸 예약 시스템을 이용할 수 있습니다.', 'error');
-    }
-
     async function handleAutoLogin() {
-      if (!verifiedAutoSession || !verifiedAutoSession.token) {
-        return setMsg('mainFeedback', '유효한 자동 로그인 토큰이 없습니다. 아이디와 비밀번호로 로그인해 주세요.', 'error');
+      if (!verifiedSession || !verifiedSession.token) {
+        hideAutoLoginUI();
+        return setMsg('mainFeedback', '유효한 자동 로그인 토큰이 없습니다.', 'error');
       }
       const btn = document.getElementById('autoLoginBtn');
       btn.disabled = true;
+      setMsg('mainFeedback', '세션 확인 및 자동 로그인 중...', 'ok');
       try {
-        const v = await App.verifyTokenOnServer(verifiedAutoSession.token);
+        const v = await callApi({ action: 'verifySession', token: verifiedSession.token });
         if (!v || !v.ok || !v.valid) {
-          App.clearSession();
-          verifiedAutoSession = null;
-          document.getElementById('loginActionRow').classList.remove('has-auto-login');
-          btn.classList.add('hidden');
-          document.getElementById('loginSubmitBtn').textContent = '로그인하고 입장';
-          syncEnvButtonsUI();
-          return setMsg('mainFeedback', '토큰이 만료되었습니다. 다시 로그인해 주세요.', 'error');
+          localStorage.removeItem(SESSION_KEY);
+          hideAutoLoginUI();
+          return setMsg('mainFeedback', '저장된 세션이 만료되었습니다. 다시 로그인해 주세요.', 'error');
         }
-        const freshSession = { token: verifiedAutoSession.token, user: v.user || verifiedAutoSession.user };
-        const agreed = (v.rulesAgreed === true) || verifiedAutoRulesAgreed;
-        const target = resolveTargetForUser(freshSession.user);
-        proceedWithRulesGate(freshSession, target, agreed);
+        const userObj = v.user || verifiedSession.user;
+        const role = String((userObj && userObj.role) || 'member');
+        const isAgreed = (v.rulesAgreed === true) || !!(userObj && userObj.rulesAgreed) || hasAgreedRulesCache(userObj && userObj.userId);
+        verifiedSession = { token: verifiedSession.token, user: userObj, role, rulesAgreed: isAgreed };
+        localStorage.setItem(SESSION_KEY, JSON.stringify({ token: verifiedSession.token, user: userObj }));
+        syncAdminButtons();
+        setMsg('mainFeedback', '');
+        proceedWithRulesGate(
+          { token: verifiedSession.token, user: userObj },
+          getDefaultPageByEnv(),
+          isAgreed,
+          true
+        );
+      } catch (_) {
+        setMsg('mainFeedback', '네트워크 오류로 자동 로그인하지 못했습니다.', 'error');
       } finally {
         btn.disabled = false;
       }
@@ -617,24 +1462,28 @@
       btn.disabled = true;
       setMsg('mainFeedback', '로그인 확인 중...', 'ok');
       try {
-        const dev = await App.collectDeviceFingerprint();
-        const res = await App.callApi({
+        const dev = await collectDeviceFingerprint();
+        const res = await callApi({
           action: 'login',
           userId: document.getElementById('loginUserId').value.trim(),
           password: document.getElementById('loginPassword').value,
           deviceHash: dev.deviceHash
-        }, { includeToken: false, handleAuthError: false });
+        });
         if (!res || !res.ok) return setMsg('mainFeedback', (res && res.error) || '로그인 실패', 'error');
 
-        const target = resolveTargetForUser(res.user);
         if (res.needsOnboarding) {
           pendingSession = res;
-          pendingTarget = target;
-          App.openModal('onboardingModal');
+          pendingRedirectUrl = getDefaultPageByEnv();
+          pendingChooseIfAdmin = true;
+          openModal('onboardingModal');
           setMsg('mainFeedback', '');
           return;
         }
-        proceedWithRulesGate({ token: res.token, user: res.user }, target, res.rulesAgreed);
+        const role = String((res.user && res.user.role) || 'member');
+        verifiedSession = { token: res.token, user: res.user, role, rulesAgreed: !!res.rulesAgreed };
+        syncAdminButtons();
+        setMsg('mainFeedback', '');
+        proceedWithRulesGate({ token: res.token, user: res.user }, getDefaultPageByEnv(), res.rulesAgreed, true);
       } catch (_) {
         setMsg('mainFeedback', '네트워크 오류가 발생했습니다.', 'error');
       } finally {
@@ -652,8 +1501,8 @@
       btn.disabled = true;
       setMsg('mainFeedback', '회원가입 처리 중...', 'ok');
       try {
-        const dev = await App.collectDeviceFingerprint();
-        const res = await App.callApi({
+        const dev = await collectDeviceFingerprint();
+        const res = await callApi({
           action: 'register',
           userId: document.getElementById('regUserId').value.trim(),
           name: document.getElementById('regName').value.trim(),
@@ -663,9 +1512,13 @@
           securityQuestion: document.getElementById('regQuestion').value.trim(),
           securityAnswer: document.getElementById('regAnswer').value.trim(),
           deviceHash: dev.deviceHash
-        }, { includeToken: false, handleAuthError: false });
+        });
         if (!res || !res.ok) return setMsg('mainFeedback', (res && res.error) || '회원가입 실패', 'error');
-        proceedWithRulesGate({ token: res.token, user: res.user }, App.getDefaultTargetForEnv(), res.rulesAgreed);
+
+        const role = String((res.user && res.user.role) || 'member');
+        verifiedSession = { token: res.token, user: res.user, role, rulesAgreed: !!res.rulesAgreed };
+        syncAdminButtons();
+        proceedWithRulesGate({ token: res.token, user: res.user }, getDefaultPageByEnv(), res.rulesAgreed, true);
       } catch (_) {
         setMsg('mainFeedback', '네트워크 오류가 발생했습니다.', 'error');
       } finally {
@@ -682,32 +1535,47 @@
       }
       const btn = document.getElementById('onbSubmitBtn');
       btn.disabled = true;
-      const res = await App.callApi({
-        action: 'completeFirstSetup',
-        token: pendingSession.token,
-        newPassword: pw,
-        birthDate: document.getElementById('onbBirthDate').value,
-        studentId: document.getElementById('onbStudentId').value.trim(),
-        securityQuestion: document.getElementById('onbQuestion').value.trim(),
-        securityAnswer: document.getElementById('onbAnswer').value.trim()
-      }, { includeToken: false, handleAuthError: false });
-      btn.disabled = false;
-      if (!res || !res.ok) return setMsg('onbFeedback', (res && res.error) || '저장 실패', 'error');
-      App.closeModal('onboardingModal');
-      proceedWithRulesGate({ token: pendingSession.token, user: res.user }, pendingTarget || resolveTargetForUser(res.user), res.rulesAgreed);
+      try {
+        const res = await callApi({
+          action: 'completeFirstSetup',
+          token: pendingSession.token,
+          newPassword: pw,
+          birthDate: document.getElementById('onbBirthDate').value,
+          studentId: document.getElementById('onbStudentId').value.trim(),
+          securityQuestion: document.getElementById('onbQuestion').value.trim(),
+          securityAnswer: document.getElementById('onbAnswer').value.trim()
+        });
+        if (!res || !res.ok) return setMsg('onbFeedback', (res && res.error) || '저장 실패', 'error');
+
+        const tok = pendingSession.token;
+        const role = String((res.user && res.user.role) || 'member');
+        verifiedSession = { token: tok, user: res.user, role, rulesAgreed: !!res.rulesAgreed };
+        syncAdminButtons();
+        closeModal('onboardingModal');
+        proceedWithRulesGate({ token: tok, user: res.user }, pendingRedirectUrl || getDefaultPageByEnv(), res.rulesAgreed, true);
+      } catch (_) {
+        setMsg('onbFeedback', '네트워크 오류가 발생했습니다.', 'error');
+      } finally {
+        btn.disabled = false;
+      }
     }
 
     async function lookupSecurityQuestion() {
       const userId = document.getElementById('resetUserId').value.trim();
-      const res = await App.callApi({ action: 'getSecurityQuestion', userId }, { includeToken: false, handleAuthError: false });
-      if (!res || !res.ok) {
-        document.getElementById('resetStep2Form').classList.add('hidden');
-        return setMsg('mainFeedback', (res && res.error) || '조회 실패', 'error');
+      if (!userId) return setMsg('mainFeedback', '이름 또는 아이디를 입력해 주세요.', 'error');
+      try {
+        const res = await callApi({ action: 'getSecurityQuestion', userId });
+        if (!res || !res.ok) {
+          document.getElementById('resetStep2Form').classList.add('hidden');
+          return setMsg('mainFeedback', (res && res.error) || '조회 실패', 'error');
+        }
+        foundQuestionText = res.securityQuestion;
+        document.getElementById('resetStep2Form').classList.remove('hidden');
+        updateResetMethodUI();
+        setMsg('mainFeedback', `${res.name} 계정이 확인되었습니다. 아래에서 1가지 방법으로 인증해 주세요.`, 'ok');
+      } catch (_) {
+        setMsg('mainFeedback', '네트워크 오류가 발생했습니다.', 'error');
       }
-      foundQuestionText = res.securityQuestion;
-      document.getElementById('resetStep2Form').classList.remove('hidden');
-      updateResetMethodUI();
-      setMsg('mainFeedback', `${res.name} 계정이 확인되었습니다. 아래에서 1가지 방법으로 인증해 주세요.`, 'ok');
     }
 
     function updateResetMethodUI() {
@@ -715,126 +1583,101 @@
       const qBox = document.getElementById('resetQuestionLabelBox');
       const ansLabel = document.getElementById('resetAnswerLabel');
       const ansInput = document.getElementById('resetAnswer');
-      if (m === 'birth') { qBox.style.display = 'none'; ansLabel.textContent = '생년월일'; ansInput.type = 'date'; ansInput.placeholder = ''; }
-      else if (m === 'studentId') { qBox.style.display = 'none'; ansLabel.textContent = '학번'; ansInput.type = 'text'; ansInput.placeholder = '등록한 학번 입력'; }
-      else { qBox.style.display = 'block'; qBox.textContent = `Q. ${foundQuestionText}`; ansLabel.textContent = '커스텀 질문 답변'; ansInput.type = 'text'; ansInput.placeholder = '답변 입력'; }
+      if (m === 'birth') {
+        qBox.style.display = 'none';
+        ansLabel.textContent = '생년월일';
+        ansInput.type = 'date';
+        ansInput.placeholder = '';
+      } else if (m === 'studentId') {
+        qBox.style.display = 'none';
+        ansLabel.textContent = '학번';
+        ansInput.type = 'text';
+        ansInput.placeholder = '등록한 학번 입력';
+      } else {
+        qBox.style.display = 'block';
+        qBox.textContent = `Q. ${foundQuestionText}`;
+        ansLabel.textContent = '커스텀 질문 답변';
+        ansInput.type = 'text';
+        ansInput.placeholder = '답변 입력';
+      }
       ansInput.value = '';
     }
 
     async function handleResetPassword(e) {
       e.preventDefault();
-      const res = await App.callApi({
-        action: 'resetPasswordByRecovery',
-        userId: document.getElementById('resetUserId').value.trim(),
-        method: document.getElementById('resetMethod').value,
-        answer: document.getElementById('resetAnswer').value.trim(),
-        newPassword: document.getElementById('resetNewPw').value.trim()
-      }, { includeToken: false, handleAuthError: false });
-      if (!res || !res.ok) return setMsg('mainFeedback', (res && res.error) || '재설정 실패', 'error');
-      setMsg('mainFeedback', '비밀번호가 변경되었습니다. 새 비밀번호로 로그인해 주세요.', 'ok');
-      switchAuthTab('login');
-    }
-
-    function openAdminBypassModal() {
-      setMsg('adminBypassFeedback', '');
-      document.getElementById('adminBypassPw').value = '';
-      App.openModal('adminBypassModal');
-      setTimeout(() => document.getElementById('adminBypassPw').focus(), 50);
-    }
-
-    async function handleAdminBypassLogin(e) {
-      e.preventDefault();
-      const pw = document.getElementById('adminBypassPw').value.trim();
-      const btn = document.getElementById('adminBypassSubmitBtn');
-      btn.disabled = true;
-      setMsg('adminBypassFeedback', '관리자 암호 확인 중...', 'ok');
       try {
-        const res = await App.callApi({ action: 'adminKeyLogin', adminKey: pw }, { includeToken: false, handleAuthError: false });
-        if (!res || !res.ok) return setMsg('adminBypassFeedback', (res && res.error) || '관리자 암호가 올바르지 않습니다.', 'error');
-        sessionStorage.setItem(App.CONFIG.MAINT_BYPASS_KEY, '1');
-        App.setAgreedRulesCache(res.user.userId);
-        App.saveSession({ token: res.token, user: res.user });
-        App.closeModal('adminBypassModal');
-        window.location.href = 'admin.html?bypass=1';
+        const res = await callApi({
+          action: 'resetPasswordByRecovery',
+          userId: document.getElementById('resetUserId').value.trim(),
+          method: document.getElementById('resetMethod').value,
+          answer: document.getElementById('resetAnswer').value.trim(),
+          newPassword: document.getElementById('resetNewPw').value.trim()
+        });
+        if (!res || !res.ok) return setMsg('mainFeedback', (res && res.error) || '재설정 실패', 'error');
+        setMsg('mainFeedback', '비밀번호가 변경되었습니다. 새 비밀번호로 로그인해 주세요.', 'ok');
+        switchAuthTab('login');
       } catch (_) {
-        setMsg('adminBypassFeedback', '네트워크 오류가 발생했습니다.', 'error');
-      } finally {
-        btn.disabled = false;
+        setMsg('mainFeedback', '네트워크 오류가 발생했습니다.', 'error');
       }
     }
 
-    function spawnSpinningFrog() {
-      if (!frogReplacedSpinner) {
-        const sp = document.getElementById('maintSpinner');
-        sp.classList.add('is-frog');
-        sp.textContent = '🐸';
-        frogReplacedSpinner = true;
-        return;
-      }
-      const layer = document.getElementById('frogLayer');
-      const btn = document.getElementById('spawnFrogBtn');
-      const rect = btn ? btn.getBoundingClientRect() : null;
-      const size = Math.floor(Math.random() * 58) + 26;
-      const maxX = Math.max(0, window.innerWidth - size);
-      const maxY = Math.max(0, window.innerHeight - size);
-      let x = 0, y = 0;
-      for (let i = 0; i < 30; i++) {
-        x = Math.random() * maxX; y = Math.random() * maxY;
-        if (!rect || x >= rect.right + 10 || x + size <= rect.left - 10 || y >= rect.bottom + 10 || y + size <= rect.top - 10) break;
-      }
-      const frog = document.createElement('span');
-      frog.className = 'spinning-frog';
-      frog.textContent = '🐸';
-      frog.style.left = `${x}px`; frog.style.top = `${y}px`; frog.style.fontSize = `${size}px`;
-      frog.style.setProperty('--spin-dur', `${(Math.random() * 2.6 + 0.4).toFixed(2)}s`);
-      frog.style.setProperty('--spin-dir', Math.random() < 0.5 ? 'normal' : 'reverse');
-      layer.appendChild(frog);
-    }
+    (async function checkAuto() {
+      updateEnvChip();
+      window.addEventListener('resize', updateEnvChip);
+      attachAdminButtonGuards();
 
-    (async function init() {
       const params = new URLSearchParams(window.location.search);
-      const bypass = params.get('bypass') === '1' || sessionStorage.getItem(App.CONFIG.MAINT_BYPASS_KEY) === '1';
+      const bypass = params.get('bypass') === '1' || sessionStorage.getItem(MAINT_BYPASS_KEY) === '1';
 
       if (MAINTENANCE_MODE && !bypass) {
-        const rText = String(MAINTENANCE_REASON || '').trim();
-        document.getElementById('maintReasonBox').style.display = rText ? 'block' : 'none';
-        document.getElementById('maintReasonText').textContent = rText;
+        const reasonBox = document.getElementById('maintReasonBox');
+        const reasonText = document.getElementById('maintReasonText');
+        const trimmedReason = String(MAINTENANCE_REASON || '').trim();
+        if (trimmedReason) {
+          reasonText.textContent = trimmedReason;
+          reasonBox.style.display = 'block';
+        } else {
+          reasonBox.style.display = 'none';
+        }
         return;
       }
 
       document.getElementById('maintenanceOverlay').classList.add('is-hidden');
       document.title = '로그인 // 스터디룸 예약 (동계)';
-      syncEnvButtonsUI();
-      window.addEventListener('resize', syncEnvButtonsUI);
 
-      if (params.get('logout') === '1' || params.get('expired') === '1') {
-        App.clearSession();
+      if (params.get('logout') === '1') {
+        localStorage.removeItem(SESSION_KEY);
+        hideAutoLoginUI();
+        setMsg('mainFeedback', '안전하게 로그아웃되었습니다.', 'ok');
+        return;
+      }
+      if (params.get('expired') === '1') {
+        localStorage.removeItem(SESSION_KEY);
+        hideAutoLoginUI();
+        setMsg('mainFeedback', '세션이 만료되었습니다. 다시 로그인해 주세요.', 'error');
         return;
       }
 
-      const saved = App.getSession();
-      if (saved && saved.token && saved.user) {
-        document.getElementById('envDetectedHint').textContent = '저장된 토큰 확인 중...';
-        const v = await App.verifyTokenOnServer(saved.token);
-        if (v && v.ok && v.valid) {
-          verifiedAutoSession = { token: saved.token, user: v.user || saved.user };
-          verifiedAutoRulesAgreed = (v.rulesAgreed === true) ||
-            !!(v.user && v.user.rulesAgreed) ||
-            App.hasAgreedRulesCache(verifiedAutoSession.user.userId);
-          App.saveSession(verifiedAutoSession);
-          if (App.isAdminUser(verifiedAutoSession.user)) {
-            selectedEnv = 'admin';
+      try {
+        const s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+        if (s && s.token) {
+          const v = await callApi({ action: 'verifySession', token: s.token });
+          if (v && v.ok && v.valid) {
+            const userObj = v.user || s.user || {};
+            const role = String(userObj.role || 'member');
+            const isAgreed = (v.rulesAgreed === true) || !!userObj.rulesAgreed || hasAgreedRulesCache(userObj.userId);
+            if (isAgreed) {
+              try { localStorage.setItem(getRulesConsentKey(userObj.userId), '1'); } catch (_) {}
+            }
+            localStorage.setItem(SESSION_KEY, JSON.stringify({ token: s.token, user: userObj }));
+            // 유효한 토큰 발견 -> 로그인 버튼 축소 + 오른쪽 "자동 로그인" 버튼 표시
+            showAutoLoginUI({ token: s.token, user: userObj, role, rulesAgreed: isAgreed });
+            return;
           }
-          document.getElementById('loginActionRow').classList.add('has-auto-login');
-          document.getElementById('loginSubmitBtn').textContent = '로그인';
-          document.getElementById('autoLoginBtn').classList.remove('hidden');
-          syncEnvButtonsUI();
-          setMsg('mainFeedback', `${verifiedAutoSession.user.name}님의 유효한 토큰이 확인되었습니다. 오른쪽 "자동 로그인" 버튼을 눌러 바로 입장할 수 있습니다.`, 'ok');
-          return;
+          localStorage.removeItem(SESSION_KEY);
+          hideAutoLoginUI();
         }
-        App.clearSession();
-        syncEnvButtonsUI();
-      }
+      } catch (_) {}
     })();
   </script>
 </body>
