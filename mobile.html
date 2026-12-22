@@ -602,6 +602,9 @@
     let lastCreatedReservation = null;
     let pendingVerifyDraft = null;
     const isAdmin = () => App.isAdminUser(session && session.user);
+    const isOwnerRes = (r) => typeof App.isReservationOwner === 'function'
+      ? App.isReservationOwner(r, session && session.user)
+      : (r && (r.isOwner === true || (!r.isMasked && String(r.userId) === String(session.user.userId))));
 
     function switchView(v) {
       ['launcher', 'home', 'board', 'calendar', 'mine', 'split', 'report'].forEach(k => {
@@ -696,7 +699,7 @@
           if (blk) return `<div class="slot-btn is-blocked">${App.escapeHtml(App.formatBlockLabel(blk).slice(0, 4))}</div>`;
           const hit = reservations.find(x => x.date === date && String(x.roomId) === String(r.roomId) && x.startTime < endStr && x.endTime > startStr);
           if (!hit) return `<button type="button" class="slot-btn is-empty" onclick="openReserveModal('${App.escapeHtml(r.roomId)}','${date}','${startStr}','${endStr}')">가능</button>`;
-          const mine = String(hit.userId) === String(session.user.userId);
+          const mine = isOwnerRes(hit);
           if (mine || isAdmin()) return `<button type="button" class="slot-btn is-mine" onclick="cancelRes('${App.escapeHtml(hit.resId)}')">${App.escapeHtml(hit.userName)}</button>`;
           return `<button type="button" class="slot-btn is-other" onclick="openSplitModal('${App.escapeHtml(hit.resId)}')">${App.escapeHtml(hit.userName)}</button>`;
         }).join('');
@@ -738,7 +741,7 @@
       const wrap = document.getElementById('myReservationsList');
       if (!mine.length) { wrap.innerHTML = `<div class="res-card">예약된 내역이 없습니다.</div>`; return; }
       wrap.innerHTML = mine.map(r => {
-        const isOwner = String(r.userId) === String(session.user.userId);
+        const isOwner = isOwnerRes(r);
         const pIds = App.parseParticipantIds(r);
         return `<div class="res-card">
           <div>
@@ -857,7 +860,7 @@
         String(item.date) === String(draft.date) &&
         String(item.startTime) === String(draft.startTime) &&
         String(item.endTime) === String(draft.endTime) &&
-        String(item.userId) === String(session.user.userId)
+        (item.isOwner === true || (!item.isMasked && String(item.userId) === String(session.user.userId)))
       );
     }
 
