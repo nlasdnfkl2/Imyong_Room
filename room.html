@@ -12,26 +12,28 @@
       if (r) window.location.replace('qr.html?room=' + encodeURIComponent(r));
     })();
   </script>
-  <meta name="theme-color" content="#67E8F9">
+  <meta name="theme-color" content="#FFDE00">
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="style.css">
   <style>
-    body.theme-pc {
-      background: #f4f4f0;
-    }
     .page-wrap { max-width: 1240px; margin: 0 auto; padding: 20px; }
     @media (max-width: 768px) {
       .page-wrap { padding: 12px; }
     }
-    .room-status-card.is-blocked { background: #f3f4f6; }
     .today-res-item.is-continuous,
     .slot-btn.is-continuous,
     .res-card.is-continuous {
-      border: 3px solid #dc2626 !important;
-      background: #fee2e2 !important;
-      color: #7f1d1d !important;
+      border: 3px solid var(--neo-red-line) !important;
+      background-color: var(--neo-red-soft) !important;
+      background-image:
+        radial-gradient(ellipse at center, rgba(254, 226, 226, 0) 20%, rgba(254, 226, 226, 0.92) 95%),
+        radial-gradient(rgba(220, 38, 38, 0.16) 1.15px, transparent 1.15px),
+        radial-gradient(rgba(220, 38, 38, 0.16) 1.15px, transparent 1.15px) !important;
+      background-size: 100% 100%, 10px 10px, 10px 10px !important;
+      background-position: 0 0, 0 0, 5px 5px !important;
+      color: var(--neo-red-text) !important;
     }
   </style>
 </head>
@@ -54,11 +56,12 @@
         <button type="button" class="btn" id="navBoardBtn" onclick="switchView('board')">예약하기</button>
         <button type="button" class="btn" id="navCalBtn" onclick="switchView('calendar')">캘린더</button>
         <button type="button" class="btn" id="navMineBtn" onclick="switchView('mine')">내 예약</button>
-        <button type="button" class="btn cyan" onclick="App.navigateWithGuard('mobile')">📱 모바일용</button>
-        <button type="button" class="btn purple is-locked" id="navAdminBtn" disabled aria-disabled="true" onclick="App.navigateWithGuard('admin')">🔒 관리자 모드</button>
-        <button type="button" class="btn cyan" onclick="openVerifyModal()">학번+위치 인증</button>
-        <button type="button" class="btn green" onclick="refreshAll()">새로고침</button>
-        <button type="button" class="btn red" onclick="App.logout()">로그아웃</button>
+        <button type="button" class="btn white" onclick="App.navigateWithGuard('mobile')">📱 모바일용</button>
+        <!-- 일반 사용자 화면에서는 초기부터 완전히 숨김 -->
+        <button type="button" class="btn black hidden" id="navAdminBtn" disabled aria-disabled="true" onclick="App.navigateWithGuard('admin')">🔑 관리자 모드</button>
+        <button type="button" class="btn black" onclick="openVerifyModal()">학번+위치 인증</button>
+        <button type="button" class="btn white" onclick="refreshAll()">새로고침</button>
+        <button type="button" class="btn red-soft" onclick="App.logout()">로그아웃</button>
       </div>
     </header>
 
@@ -84,7 +87,7 @@
         </div>
       </div>
       <div style="font-size:0.78rem;font-weight:800;margin-bottom:10px;">
-        * 다른 사람의 예약 칸을 클릭하면 <strong>분할 사용 신청</strong>을 보낼 수 있습니다.
+        * 빈 칸(흰색): 예약 가능 / 내 예약(노란색): 클릭 시 취소 / 타인 예약(검은색): 클릭 시 <strong>분할 사용 신청</strong>
       </div>
       <div class="timetable-wrap">
         <table class="timetable" id="timetableGrid"><thead></thead><tbody></tbody></table>
@@ -137,7 +140,7 @@
     <div class="modal-card">
       <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2.5px solid #111;padding-bottom:8px;">
         <strong>스터디룸 예약 (최대 3시간 · 30분 단위)</strong>
-        <button type="button" class="btn red sm" onclick="App.closeModal('reserveModal')">닫기</button>
+        <button type="button" class="btn sm" onclick="App.closeModal('reserveModal')">닫기</button>
       </div>
       <form onsubmit="handleCreateReservation(event)" style="display:flex;flex-direction:column;gap:9px;">
         <div class="field"><label>강의실</label><select id="resRoomId" required></select></div>
@@ -157,13 +160,13 @@
         <div style="background:var(--paper-soft);border:2px solid #111;border-radius:10px;padding:9px;display:flex;flex-direction:column;gap:6px;">
           <div style="display:flex;justify-content:space-between;align-items:center;">
             <span style="font-size:0.78rem;font-weight:900;">참여 스터디원 학번 (본인 외)</span>
-            <button type="button" class="btn cyan sm" onclick="addParticipantRow()">+ 추가</button>
+            <button type="button" class="btn black sm" onclick="addParticipantRow()">+ 추가</button>
           </div>
           <div id="participantListBox" style="display:flex;flex-direction:column;gap:6px;"></div>
           <small style="font-size:0.72rem;font-weight:700;color:#555;">등록된 스터디원도 본인 학번 + GPS 위치로 입실 인증할 수 있습니다.</small>
         </div>
         <div class="field"><label>메모</label><input type="text" id="resMemo" placeholder="함께 쓰는 멤버 등"></div>
-        <button type="submit" class="btn green full" id="resSubmitBtn">예약 확정</button>
+        <button type="submit" class="btn yellow full" id="resSubmitBtn">예약 확정</button>
       </form>
     </div>
   </div>
@@ -173,16 +176,16 @@
     <div class="modal-card">
       <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2.5px solid #111;padding-bottom:8px;">
         <strong>예약이 완료되었습니다</strong>
-        <button type="button" class="btn red sm" onclick="App.closeModal('reserveDoneModal')">닫기</button>
+        <button type="button" class="btn sm" onclick="App.closeModal('reserveDoneModal')">닫기</button>
       </div>
-      <div id="reserveDoneSummary" style="background:var(--neo-yellow);border:2px solid #111;border-radius:10px;padding:12px;font-size:0.88rem;font-weight:800;white-space:pre-line;"></div>
+      <div id="reserveDoneSummary" class="dot-yellow" style="border:2px solid #111;border-radius:10px;padding:12px;font-size:0.88rem;font-weight:800;white-space:pre-line;"></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-        <button type="button" class="btn green" onclick="App.downloadReservationIcs(lastCreatedReservation)">일정에 추가 (.ics)</button>
-        <button type="button" class="btn cyan" onclick="App.openGoogleCalendar(lastCreatedReservation)">Google 캘린더</button>
+        <button type="button" class="btn yellow" onclick="App.downloadReservationIcs(lastCreatedReservation)">일정에 추가 (.ics)</button>
+        <button type="button" class="btn black" onclick="App.openGoogleCalendar(lastCreatedReservation)">Google 캘린더</button>
       </div>
-      <button type="button" class="btn yellow full" onclick="handleShare(lastCreatedReservation)">메신저로 일정 공유</button>
-      <div id="reserveShareStatus" style="font-size:0.78rem;font-weight:800;color:#166534;display:none;"></div>
-      <div style="background:#fee2e2;border:2px solid #111;border-radius:10px;padding:10px 12px;font-size:0.78rem;font-weight:800;line-height:1.55;color:#7f1d1d;">
+      <button type="button" class="btn white full" onclick="handleShare(lastCreatedReservation)">메신저로 일정 공유</button>
+      <div id="reserveShareStatus" style="font-size:0.78rem;font-weight:800;color:#111;background:#fef9c3;border:2px solid #111;border-radius:8px;padding:6px 9px;display:none;"></div>
+      <div style="background:#fee2e2;border:2px solid #dc2626;border-radius:10px;padding:10px 12px;font-size:0.78rem;font-weight:800;line-height:1.55;color:#7f1d1d;">
         - 입실 인증은 시작 <strong>30분 전 ~ 30분 후</strong>에 진행해야 합니다.<br>
         - 중간 취소·퇴실 시 해당 시각이 포함된 <strong>30분 블록부터</strong> 즉시 비워집니다.
       </div>
@@ -194,14 +197,14 @@
     <div class="modal-card">
       <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2.5px solid #111;padding-bottom:8px;">
         <strong>강의실 분할 사용 신청</strong>
-        <button type="button" class="btn red sm" onclick="App.closeModal('splitModal')">닫기</button>
+        <button type="button" class="btn sm" onclick="App.closeModal('splitModal')">닫기</button>
       </div>
       <div id="splitTargetInfo" style="background:var(--paper-soft);border:2px solid #111;border-radius:10px;padding:8px;font-size:0.82rem;font-weight:800;"></div>
       <form onsubmit="handleRequestSplit(event)" style="display:flex;flex-direction:column;gap:9px;">
         <input type="hidden" id="splitTargetResId">
         <div class="field"><label>신청 인원 수</label><input type="number" id="splitMemberCount" min="1" max="10" value="1" required></div>
         <div class="field"><label>사유 / 메모</label><input type="text" id="splitMemo" placeholder="예: 뒤쪽 공간에서 2명 면접 연습 요청드립니다." required></div>
-        <button type="submit" class="btn purple full">분할 사용 신청 보내기</button>
+        <button type="submit" class="btn black full">분할 사용 신청 보내기</button>
       </form>
     </div>
   </div>
@@ -211,15 +214,15 @@
     <div class="modal-card">
       <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2.5px solid #111;padding-bottom:8px;">
         <strong>입실 인증 (학번 + 현재 GPS 위치)</strong>
-        <button type="button" class="btn red sm" onclick="App.closeModal('verifyModal')">닫기</button>
+        <button type="button" class="btn sm" onclick="App.closeModal('verifyModal')">닫기</button>
       </div>
-      <div style="font-size:0.78rem;font-weight:800;background:var(--neo-yellow);border:2px solid #111;border-radius:10px;padding:8px;">
+      <div style="font-size:0.78rem;font-weight:800;background:var(--neo-yellow-soft);border:2px solid #111;border-radius:10px;padding:8px;">
         시작 시간 <strong>30분 전 ~ 30분 후</strong> 사이에만 인증 가능합니다.
       </div>
       <form onsubmit="handleStudentIdVerify(event)" style="display:flex;flex-direction:column;gap:9px;">
         <div class="field"><label>인증할 예약 선택</label><select id="verifyResId" required></select></div>
         <div class="field"><label>본인 또는 참여 인원 학번</label><input type="text" id="verifyStudentId" placeholder="예: 202312345" required></div>
-        <button type="submit" class="btn cyan full">학번 + 위치로 입실 인증</button>
+        <button type="submit" class="btn yellow full">학번 + 위치로 입실 인증</button>
       </form>
     </div>
   </div>
@@ -234,7 +237,7 @@
       <div id="noticeModalBody" style="font-size:0.9rem;font-weight:700;line-height:1.6;white-space:pre-line;background:var(--paper-soft);border:2px solid #111;border-radius:10px;padding:12px;"></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
         <button type="button" class="btn yellow" onclick="hideNoticeToday()">오늘 더 이상 보지 않기</button>
-        <button type="button" class="btn" onclick="App.closeModal('noticeModal')">닫기</button>
+        <button type="button" class="btn white" onclick="App.closeModal('noticeModal')">닫기</button>
       </div>
     </div>
   </div>
@@ -244,10 +247,10 @@
     <div class="modal-card">
       <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2.5px solid #111;padding-bottom:8px;">
         <strong id="systemAlertTitle">안내</strong>
-        <button type="button" class="btn red sm" onclick="App.closeModal('systemAlertModal')">닫기</button>
+        <button type="button" class="btn sm" onclick="App.closeModal('systemAlertModal')">닫기</button>
       </div>
       <div id="systemAlertMessage" style="background:var(--paper-soft);border:2px solid #111;border-radius:10px;padding:12px;font-size:0.88rem;font-weight:800;line-height:1.55;white-space:pre-line;"></div>
-      <div id="systemAlertContact" style="background:#fee2e2;border:2px solid #111;border-radius:10px;padding:9px 11px;font-size:0.78rem;font-weight:800;color:#7f1d1d;">
+      <div id="systemAlertContact" style="background:#fee2e2;border:2px solid #dc2626;border-radius:10px;padding:9px 11px;font-size:0.78rem;font-weight:800;color:#7f1d1d;">
         오류 또는 이용 제한 관련 문의: <strong>관리자 문태양</strong>
       </div>
       <button type="button" class="btn yellow full" onclick="App.closeModal('systemAlertModal')">확인</button>
@@ -440,17 +443,10 @@
     function syncAdminNavButton() {
       const btn = document.getElementById('navAdminBtn');
       if (!btn) return;
-      if (isAdmin()) {
-        btn.disabled = false;
-        btn.setAttribute('aria-disabled', 'false');
-        btn.classList.remove('is-locked');
-        btn.textContent = '🔓 관리자 모드';
-      } else {
-        btn.disabled = true;
-        btn.setAttribute('aria-disabled', 'true');
-        btn.classList.add('is-locked');
-        btn.textContent = '🔒 관리자 모드';
-      }
+      const allow = isAdmin();
+      btn.classList.toggle('hidden', !allow);
+      btn.disabled = !allow;
+      btn.setAttribute('aria-disabled', String(!allow));
     }
 
     function attachAdminGuard() {
@@ -899,7 +895,7 @@
 
       document.querySelector('#timetableGrid thead').innerHTML = `<tr><th style="width:104px;">시간</th>${rooms.map(r => {
         const note = getDayBlockSummary(r.roomId, date);
-        return `<th>${escapeHtml(r.roomName)}${note ? `<br><small style="color:#b45309;">${escapeHtml(note)}</small>` : ''}</th>`;
+        return `<th>${escapeHtml(r.roomName)}${note ? `<br><small style="color:#7f1d1d;">${escapeHtml(note)}</small>` : ''}</th>`;
       }).join('')}</tr>`;
 
       document.querySelector('#timetableGrid tbody').innerHTML = TIME_SLOTS.map(startStr => {
@@ -996,7 +992,7 @@
             <strong>${escapeHtml(r.roomId)}호 · ${escapeHtml(r.date)} ${escapeHtml(r.startTime)}~${escapeHtml(r.endTime)}</strong>
             ${contSet.has(r.resId) ? '<span class="cont-badge">연속</span>' : ''}
             ${r.splitUsers ? `<span class="split-badge">분할:${escapeHtml(r.splitUsers)}</span>` : ''}
-            ${!isOwner ? '<span class="split-badge" style="background:#0284c7;">참여</span>' : ''}
+            ${!isOwner ? '<span class="split-badge" style="background:#111;color:#ffde00;">참여</span>' : ''}
             <div style="font-size:0.8rem;font-weight:800;margin-top:3px;">
               예약자: ${escapeHtml(r.userName)} · ${Number(r.memberCount || 1)}명 · 인증: ${r.checkInStatus === 'checked_in' ? '완료' : '대기'}
               ${pIds.length ? `<br>참여 학번: ${escapeHtml(pIds.join(', '))}` : ''}
@@ -1005,9 +1001,9 @@
           <div class="row-actions">
             ${(isOwner || isAdmin()) && canExtendReservation(r) ? `<button type="button" class="btn yellow sm" onclick="extendRes30('${escapeHtml(r.resId)}')">30분 연장</button>` : ''}
             ${(isOwner || isAdmin()) && r.date === today ? `<button type="button" class="btn sm" onclick="cancelResFromTime('${escapeHtml(r.resId)}','${curBlock}')">${curBlock}부터 비우기</button>` : ''}
-            <button type="button" class="btn green sm" onclick="triggerIcsByResId('${escapeHtml(r.resId)}')">일정 저장</button>
+            <button type="button" class="btn yellow sm" onclick="triggerIcsByResId('${escapeHtml(r.resId)}')">일정 저장</button>
             <button type="button" class="btn sm" onclick="triggerShareByResId('${escapeHtml(r.resId)}')">공유</button>
-            ${r.checkInStatus !== 'checked_in' ? `<button type="button" class="btn cyan sm" onclick="openVerifyModal('${escapeHtml(r.resId)}')">입실 인증</button>` : ''}
+            ${r.checkInStatus !== 'checked_in' ? `<button type="button" class="btn black sm" onclick="openVerifyModal('${escapeHtml(r.resId)}')">입실 인증</button>` : ''}
             ${(isOwner || isAdmin()) ? `<button type="button" class="btn red sm" onclick="cancelRes('${escapeHtml(r.resId)}')">전체 취소</button>` : ''}
           </div>
         </div>`;
@@ -1033,7 +1029,7 @@
             </div>
             ${isOwner && sq.status === 'pending' ? `
               <div class="row-actions">
-                <button type="button" class="btn green sm" onclick="respondSplit('${escapeHtml(sq.splitId)}','accepted')">수락</button>
+                <button type="button" class="btn yellow sm" onclick="respondSplit('${escapeHtml(sq.splitId)}','accepted')">수락</button>
                 <button type="button" class="btn red sm" onclick="respondSplit('${escapeHtml(sq.splitId)}','rejected')">거절</button>
               </div>` : ''}
           </div>`;
@@ -1321,7 +1317,6 @@
       try { session = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch (_) {}
       if (!session || !session.token) return window.location.replace('index.html?expired=1');
 
-      // 서버 기준 세션·권한 재검증 (로컬스토리지 role 변조 방지)
       const v = await callApi({ action: 'verifySession', token: session.token }, '세션 확인 중...');
       if (!v || !v.ok || !v.valid) {
         localStorage.removeItem(SESSION_KEY);
