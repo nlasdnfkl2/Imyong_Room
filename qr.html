@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>스터디룸 QR 입·퇴실 인증 // 동계</title>
-  <meta name="theme-color" content="#22E58B">
+  <meta name="theme-color" content="#4ADE80">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="manifest" href="manifest.json">
@@ -12,81 +12,11 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="style.css">
   <style>
-    :root {
-      --black: #111111;
-      --paper: #ffffff;
-      --paper-soft: #f4f4f0;
-      --neo-yellow: #ffde00;
-      --neo-cyan: #00c2ff;
-      --neo-green: #22e58b;
-      --neo-pink: #ff5fa2;
-      --neo-purple: #9d4edd;
-      --neo-red: #ff595e;
-      --border-md: 2.5px solid #111111;
-      --border-thick: 3.5px solid #111111;
-      --shadow-sm: 3px 3px 0 #111111;
-      --shadow-lg: 8px 8px 0 #111111;
-    }
-
-    *, *::before, *::after { box-sizing: border-box; }
-    html { font-size: 16px; -webkit-text-size-adjust: 100%; }
-
     body.theme-qr {
-      margin: 0;
-      min-height: 100vh;
-      min-height: 100dvh;
-      font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, sans-serif;
-      color: var(--black);
-      background-color: var(--neo-green);
-      background-image:
-        radial-gradient(rgba(17, 17, 17, 0.14) 1.5px, transparent 1.5px),
-        linear-gradient(135deg, #22e58b 0%, #34d399 48%, #6ee7b7 100%);
-      background-size: 22px 22px, 100% 100%;
-      overflow-x: hidden;
-    }
-
-    /* 배경 원색 도형 포인트 */
-    .neo-bg-shapes {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      overflow: hidden;
-      z-index: 0;
-    }
-    .neo-shape {
-      position: absolute;
-      border: 3.5px solid #111;
-      box-shadow: 7px 7px 0 #111;
-    }
-    .neo-shape.s1 {
-      width: 155px; height: 155px;
-      border-radius: 34px;
-      background: var(--neo-yellow);
-      top: -34px; right: -30px;
-      transform: rotate(15deg);
-    }
-    .neo-shape.s2 {
-      width: 138px; height: 138px;
-      border-radius: 50%;
-      background: var(--neo-cyan);
-      bottom: 8%; left: -38px;
-    }
-    .neo-shape.s3 {
-      width: 120px; height: 78px;
-      border-radius: 22px;
-      background: var(--neo-pink);
-      top: 32%; right: -42px;
-      transform: rotate(-18deg);
-    }
-    @media (max-width: 560px) {
-      .neo-shape.s1 { width: 112px; height: 112px; top: -36px; right: -32px; }
-      .neo-shape.s2 { width: 100px; height: 100px; bottom: 2%; left: -34px; }
-      .neo-shape.s3 { width: 92px; height: 60px; top: 44%; right: -40px; }
+      background: #f4f4f0;
     }
 
     .qr-wrap {
-      position: relative;
-      z-index: 1;
       max-width: 560px;
       margin: 0 auto;
       padding:
@@ -99,23 +29,31 @@
       gap: 14px;
     }
 
+    .qr-header {
+      background: #4ade80;
+      border: 3px solid #111;
+      border-radius: 14px;
+      box-shadow: 6px 6px 0 #111;
+      padding: 16px 18px;
+    }
+
     .qr-card {
-      background: rgba(255, 255, 255, 0.96);
-      border: var(--border-thick);
-      border-radius: 22px;
-      box-shadow: var(--shadow-lg);
-      padding: 20px;
+      background: #ffffff;
+      border: 3px solid #111;
+      border-radius: 14px;
+      box-shadow: 6px 6px 0 #111;
+      padding: 18px 20px;
       display: flex;
       flex-direction: column;
       gap: 13px;
     }
     @media (max-width: 480px) {
-      .qr-card { padding: 16px; border-radius: 20px; }
+      .qr-card { padding: 15px; }
     }
 
     .badge {
       display: inline-block;
-      background: var(--neo-yellow);
+      background: #ffde00;
       border: 2px solid #111;
       border-radius: 999px;
       box-shadow: 2px 2px 0 #111;
@@ -132,134 +70,32 @@
     .sub {
       font-size: 0.84rem;
       font-weight: 700;
-      color: #333;
+      color: #111;
       line-height: 1.5;
     }
 
     .policy-note {
-      background: #fff3cd;
+      background: #fffbeb;
       border: 2px solid #111;
-      border-radius: 12px;
+      border-radius: 10px;
       padding: 10px 12px;
       font-size: 0.79rem;
       font-weight: 800;
       line-height: 1.5;
     }
 
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      min-width: 0;
-    }
-    .field label { font-size: 0.8rem; font-weight: 900; }
-
-    input[type="text"], input[type="password"], select, textarea {
-      width: 100%;
-      min-width: 0;
-      border: 2.5px solid #111;
-      border-radius: 12px;
-      box-shadow: 2.5px 2.5px 0 #111;
-      padding: 10px 12px;
-      font-family: inherit;
-      font-size: 0.94rem;
-      font-weight: 700;
-      color: #111;
-      background: #fff;
-      outline: none;
-    }
-    input[type="text"]:focus, input[type="password"]:focus, select:focus, textarea:focus {
-      box-shadow: 3px 3px 0 #111, 0 0 0 3px rgba(0, 194, 255, 0.45);
-    }
-    @media (max-width: 560px) {
-      input[type="text"], input[type="password"], select, textarea {
-        font-size: 16px;
-        padding: 11px 12px;
-      }
-    }
-
-    /* 리퀴드 글래스 버튼 */
-    .lg-btn {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-      overflow: hidden;
-      font-family: inherit;
-      font-weight: 900;
-      color: #111;
-      text-decoration: none;
-      text-align: center;
-      cursor: pointer;
-      touch-action: manipulation;
-      border: 2.5px solid #111;
-      border-radius: 14px;
-      min-height: 46px;
-      padding: 10px 14px;
-      font-size: 0.92rem;
-      line-height: 1.25;
-      background: linear-gradient(155deg, rgba(255, 255, 255, 0.8) 0%, rgba(255, 255, 255, 0.36) 52%, rgba(255, 255, 255, 0.58) 100%);
-      backdrop-filter: blur(14px) saturate(185%);
-      -webkit-backdrop-filter: blur(14px) saturate(185%);
-      box-shadow:
-        4px 4px 0 #111,
-        inset 0 2px 1px rgba(255, 255, 255, 0.92),
-        inset 0 -2px 5px rgba(17, 17, 17, 0.08);
-      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
-    }
-    .lg-btn::before {
-      content: '';
-      position: absolute;
-      inset: 1px 2px auto 2px;
-      height: 46%;
-      border-radius: 11px 11px 50% 50%;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.75) 0%, rgba(255, 255, 255, 0) 100%);
-      pointer-events: none;
-    }
-    .lg-btn > * { position: relative; z-index: 1; }
-    .lg-btn:hover:not(:disabled) {
-      transform: translate(-1.5px, -1.5px);
-      box-shadow:
-        5.5px 5.5px 0 #111,
-        inset 0 2px 2px rgba(255, 255, 255, 0.96),
-        inset 0 -2px 5px rgba(17, 17, 17, 0.1);
-      filter: brightness(1.03);
-    }
-    .lg-btn:active:not(:disabled) {
-      transform: translate(2.5px, 2.5px);
-      box-shadow: 1.5px 1.5px 0 #111, inset 0 1px 2px rgba(255, 255, 255, 0.65);
-    }
-    .lg-btn:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
-      filter: grayscale(0.5);
-    }
-    .lg-btn.sm {
-      min-height: 38px;
-      padding: 7px 11px;
-      font-size: 0.8rem;
-      border-radius: 11px;
-      box-shadow: 2.5px 2.5px 0 #111, inset 0 1.5px 1px rgba(255, 255, 255, 0.9);
-    }
-    .lg-btn.full { width: 100%; }
-    .lg-yellow { background: linear-gradient(155deg, rgba(255, 240, 118, 0.9) 0%, rgba(255, 214, 10, 0.64) 56%, rgba(254, 240, 138, 0.8) 100%); }
-    .lg-cyan { background: linear-gradient(155deg, rgba(165, 243, 252, 0.9) 0%, rgba(0, 194, 255, 0.58) 58%, rgba(103, 232, 249, 0.8) 100%); }
-    .lg-green { background: linear-gradient(155deg, rgba(187, 247, 208, 0.92) 0%, rgba(34, 229, 139, 0.62) 58%, rgba(134, 239, 172, 0.84) 100%); }
-    .lg-red { background: linear-gradient(155deg, rgba(254, 202, 202, 0.9) 0%, rgba(255, 89, 94, 0.6) 58%, rgba(252, 165, 165, 0.82) 100%); }
-
     .status-box {
       border: 2.5px solid #111;
-      border-radius: 14px;
+      border-radius: 10px;
       padding: 12px 13px;
       font-size: 0.86rem;
       font-weight: 800;
       line-height: 1.55;
-      background: var(--paper-soft);
+      background: #f4f4f0;
       white-space: pre-line;
     }
-    .status-box.ok { background: #e8fbe4; color: #114718; }
-    .status-box.err { background: #fff0f3; color: #8a001e; }
+    .status-box.ok { background: #dcfce7; color: #14532d; }
+    .status-box.err { background: #fee2e2; color: #7f1d1d; }
 
     .check-row {
       display: flex;
@@ -267,20 +103,20 @@
       gap: 9px;
       font-size: 0.83rem;
       font-weight: 800;
-      background: var(--paper-soft);
+      background: #f4f4f0;
       border: 2px solid #111;
-      border-radius: 12px;
+      border-radius: 10px;
       padding: 10px 11px;
       cursor: pointer;
     }
-    .check-row input { width: auto; margin-top: 2px; cursor: pointer; flex-shrink: 0; }
+    .check-row input { width: auto; margin-top: 2px; flex-shrink: 0; }
 
     .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .nav-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 8px;
-      padding-top: 4px;
+      padding-top: 10px;
       border-top: 2px dashed #111;
     }
     @media (min-width: 480px) {
@@ -289,8 +125,8 @@
 
     .candidate-card {
       border: 2.5px solid #111;
-      border-radius: 14px;
-      background: var(--paper-soft);
+      border-radius: 10px;
+      background: #f4f4f0;
       box-shadow: 3px 3px 0 #111;
       padding: 11px 12px;
       display: flex;
@@ -299,49 +135,9 @@
       gap: 8px;
     }
     .candidate-card.is-selected {
-      background: #fef08a;
+      background: #ffde00;
       box-shadow: 4px 4px 0 #111;
     }
-
-    .hidden { display: none !important; }
-
-    /* 로딩 오버레이 */
-    .loading-overlay {
-      display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 9999;
-      background: rgba(255, 255, 255, 0.45);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
-      align-items: center;
-      justify-content: center;
-      flex-direction: column;
-      gap: 14px;
-    }
-    .loading-overlay.is-active { display: flex; }
-    .loading-card {
-      background: #fff;
-      border: 3px solid #111;
-      border-radius: 18px;
-      box-shadow: 6px 6px 0 #111;
-      padding: 20px 28px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 12px;
-    }
-    .pie-spinner {
-      width: 44px; height: 44px;
-      border-radius: 50%;
-      border: 7px solid var(--neo-yellow);
-      border-top-color: #111;
-      box-shadow: 0 0 0 2.5px #111;
-      background: transparent;
-      animation: pieSpin 1s linear infinite;
-    }
-    @keyframes pieSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-    .loading-text { font-size: 0.9rem; font-weight: 900; color: #111; }
   </style>
   <script>
     (function () {
@@ -410,12 +206,6 @@
   </script>
 </head>
 <body class="theme-qr">
-  <div class="neo-bg-shapes" aria-hidden="true">
-    <span class="neo-shape s1"></span>
-    <span class="neo-shape s2"></span>
-    <span class="neo-shape s3"></span>
-  </div>
-
   <div class="loading-overlay" id="loadingOverlay" aria-live="polite" aria-busy="true">
     <div class="loading-card">
       <div class="pie-spinner"></div>
@@ -424,13 +214,13 @@
   </div>
 
   <main class="qr-wrap">
-    <section class="qr-card">
-      <div>
-        <span class="badge">WINTER STUDYROOM QR · 306 · 307 · 308호</span>
-        <h1 id="roomTitle">강의실 QR 입·퇴실 인증</h1>
-        <div class="sub">우정연수관 반경 100m 이내 GPS 위치(2회 검증)로 입실하며, 퇴실·취소는 예약자 비밀번호만 가능합니다.</div>
-      </div>
+    <header class="qr-header">
+      <span class="badge">WINTER STUDYROOM QR · 306 · 307 · 308호</span>
+      <h1 id="roomTitle">강의실 QR 입·퇴실 인증</h1>
+      <div class="sub">우정연수관 반경 100m 이내 GPS 위치(2회 검증)로 입실하며, 퇴실·취소는 예약자 비밀번호만 가능합니다.</div>
+    </header>
 
+    <section class="qr-card">
       <div class="policy-note">
         <strong>세미나실 짐 빼기 및 뒷정리 필수:</strong> 다음 이용자가 확인할 수 있도록 정리해 주세요. 공식 행사·기타 사정으로 비워야 할 수 있으며, 도용·독점·갈등 유발 적발 시 연루 전원 일괄 정지됩니다.
       </div>
