@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>이용 규칙 안내 // 동계 스터디룸 예약 (306·307·308호)</title>
-  <meta name="theme-color" content="#FFC857">
+  <meta name="theme-color" content="#FFDE00">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="manifest" href="manifest.json">
@@ -13,7 +13,9 @@
   <link rel="stylesheet" href="style.css">
   <style>
     body.theme-rules {
-      background: #f4f4f0;
+      background-color: var(--bg);
+      background-image: radial-gradient(rgba(17, 17, 17, 0.08) 1px, transparent 1px);
+      background-size: 18px 18px;
       line-height: 1.55;
     }
 
@@ -31,7 +33,13 @@
     }
 
     .header {
-      background: #ffc857;
+      background-color: var(--neo-yellow);
+      background-image:
+        radial-gradient(ellipse at center, rgba(255, 222, 0, 0) 15%, rgba(255, 222, 0, 0.92) 95%),
+        radial-gradient(rgba(17, 17, 17, 0.16) 1.25px, transparent 1.25px),
+        radial-gradient(rgba(17, 17, 17, 0.16) 1.25px, transparent 1.25px);
+      background-size: 100% 100%, 10px 10px, 10px 10px;
+      background-position: 0 0, 0 0, 5px 5px;
       border: 3px solid #111;
       border-radius: 14px;
       box-shadow: 6px 6px 0 #111;
@@ -41,10 +49,12 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 12px;
+      color: var(--black);
     }
     .badge {
       display: inline-block;
-      background: #4ade80;
+      background: var(--black);
+      color: var(--neo-yellow);
       border: 2px solid #111;
       border-radius: 999px;
       box-shadow: 2px 2px 0 #111;
@@ -62,18 +72,24 @@
     .nav-actions { display: flex; gap: 7px; flex-wrap: wrap; }
 
     .alert-banner {
-      background: #fee2e2;
-      border: 3px solid #111;
+      background-color: var(--neo-red-soft);
+      background-image:
+        radial-gradient(ellipse at center, rgba(254, 226, 226, 0) 20%, rgba(254, 226, 226, 0.94) 95%),
+        radial-gradient(rgba(220, 38, 38, 0.12) 1.1px, transparent 1.1px),
+        radial-gradient(rgba(220, 38, 38, 0.12) 1.1px, transparent 1.1px);
+      background-size: 100% 100%, 10px 10px, 10px 10px;
+      background-position: 0 0, 0 0, 5px 5px;
+      border: 3px solid var(--neo-red-line);
       border-radius: 12px;
       box-shadow: 4px 4px 0 #111;
       padding: 13px 16px;
       font-size: 0.92rem;
       font-weight: 900;
-      color: #7f1d1d;
+      color: var(--neo-red-text);
     }
 
     .card {
-      background: #ffffff;
+      background: var(--paper);
       border: 3px solid #111;
       border-radius: 14px;
       box-shadow: 6px 6px 0 #111;
@@ -97,7 +113,12 @@
       align-items: center;
       justify-content: center;
       width: 26px; height: 26px;
-      background: #ffde00;
+      background-color: var(--neo-yellow);
+      background-image:
+        radial-gradient(ellipse at center, rgba(255, 222, 0, 0) 20%, rgba(255, 222, 0, 0.92) 95%),
+        radial-gradient(rgba(17, 17, 17, 0.14) 1px, transparent 1px);
+      background-size: 100% 100%, 6px 6px;
+      color: var(--black);
       border: 2px solid #111;
       border-radius: 8px;
       box-shadow: 2px 2px 0 #111;
@@ -110,16 +131,31 @@
     @media (max-width: 720px) { .grid-2 { grid-template-columns: 1fr; } }
 
     .sub-box {
-      background: #f4f4f0;
+      background: var(--paper-soft);
       border: 2px solid #111;
       border-radius: 10px;
       padding: 13px 14px;
+    }
+    .sub-box.is-danger {
+      background-color: var(--neo-red-soft);
+      background-image:
+        radial-gradient(ellipse at center, rgba(254, 226, 226, 0) 20%, rgba(254, 226, 226, 0.94) 95%),
+        radial-gradient(rgba(220, 38, 38, 0.11) 1.1px, transparent 1.1px),
+        radial-gradient(rgba(220, 38, 38, 0.11) 1.1px, transparent 1.1px);
+      background-size: 100% 100%, 10px 10px, 10px 10px;
+      background-position: 0 0, 0 0, 5px 5px;
+      border-color: var(--neo-red-line);
+      color: var(--neo-red-text);
     }
     .sub-box strong.label {
       display: block;
       font-size: 0.9rem;
       font-weight: 900;
       margin-bottom: 5px;
+      color: var(--black);
+    }
+    .sub-box.is-danger strong.label {
+      color: var(--neo-red-text);
     }
     .rule-list {
       margin: 0;
@@ -132,6 +168,7 @@
     .table-scroll {
       overflow-x: auto;
       -webkit-overflow-scrolling: touch;
+      border: 2px solid #111;
       border-radius: 10px;
     }
     table {
@@ -140,7 +177,7 @@
       border-collapse: collapse;
       font-size: 0.86rem;
       font-weight: 800;
-      background: #fff;
+      background: var(--paper);
     }
     th, td {
       border: 2px solid #111;
@@ -148,10 +185,20 @@
       text-align: left;
       vertical-align: top;
     }
-    th { background: #f4f4f0; font-weight: 900; }
+    thead th {
+      background-color: var(--neo-yellow);
+      background-image:
+        radial-gradient(ellipse at center, rgba(255, 222, 0, 0) 20%, rgba(255, 222, 0, 0.92) 95%),
+        radial-gradient(rgba(17, 17, 17, 0.14) 1.2px, transparent 1.2px),
+        radial-gradient(rgba(17, 17, 17, 0.14) 1.2px, transparent 1.2px);
+      background-size: 100% 100%, 10px 10px, 10px 10px;
+      background-position: 0 0, 0 0, 5px 5px;
+      color: var(--black);
+      font-weight: 900;
+    }
 
     .footer-card {
-      background: #ffffff;
+      background: var(--paper);
       border: 2.5px solid #111;
       border-radius: 12px;
       box-shadow: 4px 4px 0 #111;
@@ -163,7 +210,7 @@
       gap: 10px;
       font-size: 0.8rem;
       font-weight: 800;
-      color: #222;
+      color: var(--black);
     }
   </style>
   <script>
@@ -240,9 +287,9 @@
         <h1>동계 스터디룸 이용 규칙 안내</h1>
       </div>
       <div class="nav-actions">
-        <button type="button" class="lg-btn sm lg-cyan" onclick="goBack()"><span>← 이전 화면으로</span></button>
-        <a class="lg-btn sm lg-green" href="qr.html"><span>QR 인증</span></a>
-        <a class="lg-btn sm" href="index.html"><span>로그인</span></a>
+        <button type="button" class="btn sm white" onclick="goBack()"><span>← 이전 화면으로</span></button>
+        <a class="btn sm black" href="qr.html"><span>QR 인증</span></a>
+        <a class="btn sm white" href="index.html"><span>로그인</span></a>
       </div>
     </header>
 
@@ -332,8 +379,8 @@
             <li>직전 이용자의 짐 방치·오염은 입실 화면이나 예약 보드의 <strong>짐 방치·뒷정리 신고</strong>로 접수할 수 있습니다.</li>
           </ul>
         </div>
-        <div class="sub-box" style="background: #fff5f5;">
-          <strong class="label" style="color: #7f1d1d;">즉시 정지(일괄 제재) 대상</strong>
+        <div class="sub-box is-danger">
+          <strong class="label">즉시 정지(일괄 제재) 대상</strong>
           <ul class="rule-list">
             <li>계정 도용 및 대리 입실 인증</li>
             <li>허위·부정 예약 및 장시간 독점</li>
@@ -345,10 +392,10 @@
     </section>
 
     <footer class="footer-card">
-      <span>동계 스터디룸 예약 시스템 (306 · 307 · 308호) · 로그인 화면의 이름·비밀번호 또는 우측 하단 관리자 버튼으로 접속</span>
+      <span>동계 스터디룸 예약 시스템 (306 · 307 · 308호) · 로그인 화면의 이름·비밀번호로 접속</span>
       <div class="nav-actions">
-        <a class="lg-btn sm lg-cyan" href="mobile.html"><span>📱 모바일용</span></a>
-        <a class="lg-btn sm lg-yellow" href="room.html"><span>💻 PC용</span></a>
+        <a class="btn sm white" href="mobile.html"><span>📱 모바일용</span></a>
+        <a class="btn sm yellow" href="room.html"><span>💻 PC용</span></a>
       </div>
     </footer>
   </div>
