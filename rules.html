@@ -1,419 +1,149 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>이용 규칙 안내 // 동계 스터디룸 예약 (306·307·308호)</title>
-  <meta name="theme-color" content="#FFDE00">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="manifest" href="manifest.json">
-  <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="style.css">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>이용규정</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable.css" />
+  <link rel="stylesheet" href="./style.css" />
   <style>
-    body.theme-rules {
-      background-color: var(--bg);
-      background-image: radial-gradient(rgba(17, 17, 17, 0.08) 1px, transparent 1px);
-      background-size: 18px 18px;
-      line-height: 1.55;
-    }
-
-    .wrap {
-      max-width: 920px;
-      margin: 0 auto;
-      padding:
-        max(16px, env(safe-area-inset-top))
-        max(14px, env(safe-area-inset-right))
-        max(28px, env(safe-area-inset-bottom))
-        max(14px, env(safe-area-inset-left));
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    .header {
-      background-color: var(--neo-yellow);
-      background-image:
-        radial-gradient(ellipse at center, rgba(255, 222, 0, 0) 15%, rgba(255, 222, 0, 0.92) 95%),
-        radial-gradient(rgba(17, 17, 17, 0.16) 1.25px, transparent 1.25px),
-        radial-gradient(rgba(17, 17, 17, 0.16) 1.25px, transparent 1.25px);
-      background-size: 100% 100%, 10px 10px, 10px 10px;
-      background-position: 0 0, 0 0, 5px 5px;
-      border: 3px solid #111;
-      border-radius: 14px;
-      box-shadow: 6px 6px 0 #111;
-      padding: 16px 18px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      color: var(--black);
-    }
-    .badge {
-      display: inline-block;
-      background: var(--black);
-      color: var(--neo-yellow);
-      border: 2px solid #111;
-      border-radius: 999px;
-      box-shadow: 2px 2px 0 #111;
-      padding: 2px 10px;
-      font-size: 0.74rem;
-      font-weight: 900;
-      margin-bottom: 6px;
-    }
-    .header h1 {
+    .rules-topbar-title {
       margin: 0;
-      font-size: clamp(1.2rem, 3.6vw, 1.48rem);
+      font-size: 1.35rem;
       font-weight: 900;
       letter-spacing: -0.02em;
     }
-    .nav-actions { display: flex; gap: 7px; flex-wrap: wrap; }
-
-    .alert-banner {
-      background-color: var(--neo-red-soft);
-      background-image:
-        radial-gradient(ellipse at center, rgba(254, 226, 226, 0) 20%, rgba(254, 226, 226, 0.94) 95%),
-        radial-gradient(rgba(220, 38, 38, 0.12) 1.1px, transparent 1.1px),
-        radial-gradient(rgba(220, 38, 38, 0.12) 1.1px, transparent 1.1px);
-      background-size: 100% 100%, 10px 10px, 10px 10px;
-      background-position: 0 0, 0 0, 5px 5px;
-      border: 3px solid var(--neo-red-line);
-      border-radius: 12px;
-      box-shadow: 4px 4px 0 #111;
-      padding: 13px 16px;
-      font-size: 0.92rem;
-      font-weight: 900;
-      color: var(--neo-red-text);
+    .rules-topbar-sub {
+      margin: 2px 0 0;
+      font-size: 0.84rem;
+      font-weight: 800;
     }
-
-    .card {
+    .rules-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .rule-section {
       background: var(--paper);
-      border: 3px solid #111;
-      border-radius: 14px;
-      box-shadow: 6px 6px 0 #111;
-      padding: 20px;
+      border: var(--border-thick);
+      box-shadow: var(--shadow-md);
+      padding: 18px;
     }
-    @media (max-width: 480px) {
-      .card { padding: 15px; }
-    }
-    .card h2 {
-      margin: 0 0 12px;
+    .rule-section h2 {
+      margin: 0 0 10px;
       font-size: 1.08rem;
       font-weight: 900;
-      border-bottom: 2.5px solid #111;
+      border-bottom: var(--border-md);
       padding-bottom: 8px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .num {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 26px; height: 26px;
-      background-color: var(--neo-yellow);
-      background-image:
-        radial-gradient(ellipse at center, rgba(255, 222, 0, 0) 20%, rgba(255, 222, 0, 0.92) 95%),
-        radial-gradient(rgba(17, 17, 17, 0.14) 1px, transparent 1px);
-      background-size: 100% 100%, 6px 6px;
-      color: var(--black);
-      border: 2px solid #111;
-      border-radius: 8px;
-      box-shadow: 2px 2px 0 #111;
-      font-size: 0.82rem;
-      font-weight: 900;
-      flex-shrink: 0;
-    }
-
-    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-    @media (max-width: 720px) { .grid-2 { grid-template-columns: 1fr; } }
-
-    .sub-box {
-      background: var(--paper-soft);
-      border: 2px solid #111;
-      border-radius: 10px;
-      padding: 13px 14px;
-    }
-    .sub-box.is-danger {
-      background-color: var(--neo-red-soft);
-      background-image:
-        radial-gradient(ellipse at center, rgba(254, 226, 226, 0) 20%, rgba(254, 226, 226, 0.94) 95%),
-        radial-gradient(rgba(220, 38, 38, 0.11) 1.1px, transparent 1.1px),
-        radial-gradient(rgba(220, 38, 38, 0.11) 1.1px, transparent 1.1px);
-      background-size: 100% 100%, 10px 10px, 10px 10px;
-      background-position: 0 0, 0 0, 5px 5px;
-      border-color: var(--neo-red-line);
-      color: var(--neo-red-text);
-    }
-    .sub-box strong.label {
-      display: block;
-      font-size: 0.9rem;
-      font-weight: 900;
-      margin-bottom: 5px;
-      color: var(--black);
-    }
-    .sub-box.is-danger strong.label {
-      color: var(--neo-red-text);
     }
     .rule-list {
       margin: 0;
       padding-left: 18px;
-      font-size: 0.88rem;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.9rem;
       font-weight: 700;
     }
-    .rule-list li + li { margin-top: 6px; }
-
-    .table-scroll {
+    .rule-table-wrap {
       overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-      border: 2px solid #111;
-      border-radius: 10px;
+      border: var(--border-md);
+      margin-top: 8px;
     }
-    table {
+    .rule-table {
       width: 100%;
-      min-width: 540px;
       border-collapse: collapse;
-      font-size: 0.86rem;
-      font-weight: 800;
       background: var(--paper);
+      font-size: 0.86rem;
     }
-    th, td {
-      border: 2px solid #111;
-      padding: 9px 11px;
+    .rule-table th,
+    .rule-table td {
+      border: 2px solid var(--black);
+      padding: 9px 12px;
       text-align: left;
       vertical-align: top;
     }
-    thead th {
-      background-color: var(--neo-yellow);
-      background-image:
-        radial-gradient(ellipse at center, rgba(255, 222, 0, 0) 20%, rgba(255, 222, 0, 0.92) 95%),
-        radial-gradient(rgba(17, 17, 17, 0.14) 1.2px, transparent 1.2px),
-        radial-gradient(rgba(17, 17, 17, 0.14) 1.2px, transparent 1.2px);
-      background-size: 100% 100%, 10px 10px, 10px 10px;
-      background-position: 0 0, 0 0, 5px 5px;
-      color: var(--black);
+    .rule-table thead th {
+      background: var(--neo-yellow);
       font-weight: 900;
     }
-
-    .footer-card {
-      background: var(--paper);
-      border: 2.5px solid #111;
-      border-radius: 12px;
-      box-shadow: 4px 4px 0 #111;
-      padding: 12px 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      font-size: 0.8rem;
+    .rule-table tbody td {
+      font-weight: 700;
+    }
+    .callout-warn {
+      margin-top: 10px;
+      background: var(--neo-red-soft);
+      border: 2px solid var(--neo-red-line);
+      color: var(--neo-red-text);
+      padding: 10px 12px;
+      font-size: 0.84rem;
       font-weight: 800;
-      color: var(--black);
     }
   </style>
-  <script>
-    (function () {
-      const REPO_API = 'https://api.github.com/repos/nlasdnfkl2/Imyong_Room/commits/main';
-      const SHA_KEY = 'imyong_gh_commit_sha';
-      const RELOAD_GUARD_KEY = 'imyong_gh_reload_guard';
-
-      async function getRemoteVersion() {
-        try {
-          const res = await fetch(REPO_API, { cache: 'no-store' });
-          if (res.ok) {
-            const data = await res.json();
-            if (data && data.sha) return String(data.sha).slice(0, 12);
-          }
-        } catch (_) {}
-
-        try {
-          const head = await fetch('index.html?_=' + Date.now(), { method: 'HEAD', cache: 'no-store' });
-          const ver = head.headers.get('etag') || head.headers.get('last-modified');
-          if (ver) return ver.trim();
-        } catch (_) {}
-        return '';
-      }
-
-      async function clearBrowserCaches() {
-        if ('caches' in window) {
-          const keys = await caches.keys();
-          await Promise.all(keys.map(k => caches.delete(k)));
-        }
-        if ('serviceWorker' in navigator) {
-          const regs = await navigator.serviceWorker.getRegistrations();
-          await Promise.all(regs.map(r => r.update().catch(() => {})));
-        }
-      }
-
-      async function checkAndRefresh() {
-        const remoteVer = await getRemoteVersion();
-        if (!remoteVer) return;
-
-        const prevVer = localStorage.getItem(SHA_KEY);
-        if (!prevVer) {
-          localStorage.setItem(SHA_KEY, remoteVer);
-          return;
-        }
-
-        if (prevVer !== remoteVer && sessionStorage.getItem(RELOAD_GUARD_KEY) !== remoteVer) {
-          localStorage.setItem(SHA_KEY, remoteVer);
-          sessionStorage.setItem(RELOAD_GUARD_KEY, remoteVer);
-          await clearBrowserCaches();
-
-          const url = new URL(window.location.href);
-          url.searchParams.set('v', remoteVer);
-          window.location.replace(url.toString());
-        }
-      }
-
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', checkAndRefresh, { once: true });
-      } else {
-        checkAndRefresh();
-      }
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') checkAndRefresh();
-      });
-    })();
-  </script>
 </head>
-<body class="theme-rules">
-  <div class="wrap">
-    <header class="header">
+<body>
+  <div class="page-wrap">
+    <header class="neo-topbar">
       <div>
-        <span class="badge">WINTER STUDYROOM · 306 · 307 · 308호</span>
-        <h1>동계 스터디룸 이용 규칙 안내</h1>
+        <h1 class="rules-topbar-title">동계 스터디룸 이용규정</h1>
+        <p class="rules-topbar-sub">306호 · 307호 · 308호 공통 안내</p>
       </div>
-      <div class="nav-actions">
-        <button type="button" class="btn sm white" onclick="goBack()"><span>← 이전 화면으로</span></button>
-        <a class="btn sm black" href="qr.html"><span>QR 인증</span></a>
-        <a class="btn sm white" href="index.html"><span>로그인</span></a>
+      <div class="row-actions">
+        <a href="./index.html" class="btn sm white">예약 현황</a>
+        <a href="./room.html?room=306" class="btn sm yellow">306호 상세</a>
       </div>
     </header>
 
-    <div class="alert-banner">
-      계정 도용 · 부정 이용 · 독점 · 갈등 유발 적발 시 연루된 모든 계정이 한 번에 이용 정지됩니다.
-    </div>
+    <main class="rules-stack">
+      <section class="rule-section">
+        <h2>1. 운영 대상 및 기본 원칙</h2>
+        <ul class="rule-list">
+          <li>대상 강의실은 306호, 307호, 308호이며 30분 단위로 예약 및 조회가 가능합니다.</li>
+          <li>계절학기 및 교육대학원 정규 수업 시간과 겹치는 시간대에는 예약이 제한됩니다.</li>
+          <li>예약자는 본인 이름으로 신청해야 하며, 타인 명의 양도나 무단 점유를 금지합니다.</li>
+        </ul>
+      </section>
 
-    <section class="card">
-      <h2><span class="num">1</span>기본 운영 및 예약 규칙</h2>
-      <div class="grid-2">
-        <div class="sub-box">
-          <strong class="label">운영 시간 · 예약 단위</strong>
-          <ul class="rule-list">
-            <li>운영 시간: <strong>24시간</strong> (공휴일은 모든 제한 규칙 자동 해제)</li>
-            <li>예약·연장 단위: <strong>30분 단위</strong></li>
-            <li>1회 최대 이용: <strong>3시간(180분)</strong></li>
-          </ul>
+      <section class="rule-section">
+        <h2>2. 예약 · 퇴실 · 취소</h2>
+        <ul class="rule-list">
+          <li>예약 시 입력한 비밀번호로 취소 및 퇴실 처리를 진행합니다.</li>
+          <li>사용을 마친 후에는 반드시 퇴실 처리를 하고 조명, 냉난방, 멀티탭, 책상 정리를 완료합니다.</li>
+          <li>연속 사용 또는 중복 예약이 의심되는 경우 관리자 판단에 따라 조정될 수 있습니다.</li>
+        </ul>
+      </section>
+
+      <section class="rule-section">
+        <h2>3. 기기 연동 및 제재 기준</h2>
+        <div class="rule-table-wrap">
+          <table class="rule-table">
+            <thead>
+              <tr>
+                <th style="width:180px;">구분</th>
+                <th>기준 및 조치</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>기기 연동 안내</td>
+                <td>부정 예약 및 계정 도용 방지를 위해 접속 기기 정보가 기록될 수 있습니다.</td>
+              </tr>
+              <tr>
+                <td>노쇼 / 미퇴실</td>
+                <td>반복적인 미사용 예약이나 퇴실 미처리 시 패널티가 누적됩니다.</td>
+              </tr>
+              <tr>
+                <td>시설 훼손 · 규정 위반</td>
+                <td>주의 또는 이용 제한 조치가 적용되며, 관리자 점검 시간에는 강제 제한될 수 있습니다.</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
-        <div class="sub-box">
-          <strong class="label">오픈 범위 · 횟수 제한</strong>
-          <ul class="rule-list">
-            <li>대상: <strong>전체 학년</strong> 이용 가능 (회원가입 필요)</li>
-            <li>예약 가능일: 현재 서비스 시작 단계로 <strong>당일 예약만 가능</strong></li>
-            <li>예약 횟수: <strong>1일 최대 2회</strong></li>
-          </ul>
+        <div class="callout-warn">
+          분실물 발생 또는 긴급 점검이 필요한 경우 즉시 관리자에게 문의해 주시기 바랍니다.
         </div>
-      </div>
-    </section>
-
-    <section class="card">
-      <h2><span class="num">2</span>호실별 이용 기준 및 제한 일정</h2>
-      <div class="table-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th style="width: 14%;">호실</th>
-              <th style="width: 44%;">인원 · 시간 기준</th>
-              <th>주요 사용 불가 / 변동 안내</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><strong>306호</strong></td>
-              <td>개인(1명) 예약 시 <strong>최대 2시간(120분)</strong><br>2인 이상 최대 3시간(180분)</td>
-              <td>공식 행사·기타 사정에 따라 사용이 제한될 수 있습니다.</td>
-            </tr>
-            <tr>
-              <td><strong>307호</strong></td>
-              <td>비당일: <strong>2인 이상</strong> 예약 가능<br>당일: <strong>개인 예약 오픈</strong> (최대 3시간)</td>
-              <td><strong>계절학기 운영 시간 차단 (307호 전용)</strong><br>월~토 09:00 ~ 12:00 및 별도 지정 기간 (일요일·공휴일 제외)</td>
-            </tr>
-            <tr>
-              <td><strong>308호</strong></td>
-              <td>비당일: <strong>2인 이상</strong> 예약 가능<br>당일: <strong>개인 예약 오픈</strong> (최대 3시간)</td>
-              <td><strong>교육대학원 수업 차단</strong><br>2027-01-11 ~ 2027-01-22 월~토 09:00 ~ 17:30 (일요일·공휴일 제외)</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <ul class="rule-list" style="margin-top: 12px;">
-        <li><strong>당일 빈 시간 2시간 단위 추가:</strong> 당일 남은 빈 시간에 한해 개인 2시간(120분) 단위로 추가 예약할 수 있습니다.</li>
-        <li><strong>30분 연장:</strong> 다음 시간대에 다른 예약이나 차단 일정이 없는 경우 30분 단위로 연장할 수 있습니다.</li>
-        <li><strong>중간 취소 · 조기 퇴실:</strong> 중간에 예약 취소 또는 QR 퇴실 시 <strong>해당 시각이 포함된 30분 블록부터</strong> 뒤쪽 시간이 즉시 비워집니다.</li>
-        <li><strong>빈 시간 임시 사용:</strong> 예약이 없는 시간대는 임시로 사용할 수 있으나, 예약이 잡히면 <strong>즉시 퇴실</strong>해야 합니다.</li>
-        <li><strong>공식 행사 비움 안내:</strong> 학과 공식 행사나 기타 사정으로 인해 기존 예약 중이라도 강의실을 비워야 할 수 있습니다.</li>
-      </ul>
-    </section>
-
-    <section class="card">
-      <h2><span class="num">3</span>계정 · 기기 등록 · QR 입·퇴실 인증</h2>
-      <ul class="rule-list">
-        <li><strong>기기 등록 및 타인 기기 중복 방지:</strong> 본인은 여러 기기에서 로그인·이용할 수 있으나, 이미 다른 계정에 등록된 기기로 로그인하거나 같은 날 입실 인증을 시도하면 경고와 함께 차단됩니다.</li>
-        <li><strong>입실 인증:</strong> 예약 시작 <strong>30분 전 ~ 30분 후</strong> 사이에 우정연수관 <strong>반경 100m 이내 GPS 위치(2회 검증)</strong>와 예약자 비밀번호 또는 등록된 참여 스터디원 학번으로 인증합니다.</li>
-        <li><strong>퇴실 · 취소:</strong> 예약자 비밀번호로만 처리할 수 있습니다.</li>
-        <li><strong>노쇼(미입실) 자동 취소:</strong> 시작 시각 후 허용 시간이 지나도록 입실 인증을 하지 않으면 예약이 자동 취소되며 <strong>경고 1회</strong>가 누적됩니다.</li>
-      </ul>
-    </section>
-
-    <section class="card">
-      <h2><span class="num">4</span>세미나실 짐 빼기 · 뒷정리 · 제재 기준</h2>
-      <div class="grid-2">
-        <div class="sub-box">
-          <strong class="label">퇴실 시 필수 사항</strong>
-          <ul class="rule-list">
-            <li>세미나실 내에 개인 짐을 두고 가지 마세요.</li>
-            <li>QR 퇴실 시 <strong>뒷정리 완료 여부 확인</strong>을 필수로 체크합니다.</li>
-            <li>직전 이용자의 짐 방치·오염은 입실 화면이나 예약 보드의 <strong>짐 방치·뒷정리 신고</strong>로 접수할 수 있습니다.</li>
-          </ul>
-        </div>
-        <div class="sub-box is-danger">
-          <strong class="label">즉시 정지(일괄 제재) 대상</strong>
-          <ul class="rule-list">
-            <li>계정 도용 및 대리 입실 인증</li>
-            <li>허위·부정 예약 및 장시간 독점</li>
-            <li>스터디원 간 갈등 유발 및 비매너 이용</li>
-            <li>적발 시 예약자·참여자·분할 이용자 등 <strong>연루 전원 일괄 정지</strong></li>
-          </ul>
-        </div>
-      </div>
-    </section>
-
-    <footer class="footer-card">
-      <span>동계 스터디룸 예약 시스템 (306 · 307 · 308호) · 로그인 화면의 이름·비밀번호로 접속</span>
-      <div class="nav-actions">
-        <a class="btn sm white" href="mobile.html"><span>📱 모바일용</span></a>
-        <a class="btn sm yellow" href="room.html"><span>💻 PC용</span></a>
-      </div>
-    </footer>
+      </section>
+    </main>
   </div>
-
-  <script src="common.js"></script>
-  <script>
-    function goBack() {
-      if (window.history.length > 1) {
-        window.history.back();
-        return;
-      }
-      if (document.referrer) {
-        window.location.href = document.referrer;
-        return;
-      }
-      window.close();
-      window.location.href = 'index.html';
-    }
-  </script>
 </body>
 </html>
