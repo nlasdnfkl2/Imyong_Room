@@ -1,26 +1,34 @@
 /* =========================================================
    동계 스터디룸 예약 시스템 (306·307·308호)
-   Unified Simple Neo-Brutalism Theme (No Liquid Glass)
+   Yellow / White / Black + Red (Special) Neo-Brutalism
+   Center Halftone Dot Fill Edition (No Liquid Glass)
    ========================================================= */
 
 :root {
-  --bg: #f4f4f0;
+  /* 기본 4색 팔레트 */
+  --bg: #f5f5f0;
   --black: #111111;
+  --black-soft: #1c1c1c;
   --paper: #ffffff;
-  --paper-soft: #f4f4f0;
-  --muted-bg: #e5e7eb;
-  --muted-text: #6b7280;
+  --paper-soft: #f5f5f0;
+  --muted-bg: #e5e5e0;
+  --muted-text: #525252;
 
-  /* 단색 네오브루탈리즘 포인트 컬러 */
   --neo-yellow: #ffde00;
-  --neo-cyan: #67e8f9;
-  --neo-blue: #60a5fa;
-  --neo-green: #4ade80;
-  --neo-red: #ff7575;
-  --neo-purple: #d8b4fe;
-  --neo-orange: #fb923c;
-  --neo-amber: #ffc857;
-  --neo-pink: #fbcfe8;
+  --neo-yellow-soft: #fef9c3;
+  --neo-red: #ff5c5c;
+  --neo-red-soft: #fee2e2;
+  --neo-red-line: #dc2626;
+  --neo-red-text: #7f1d1d;
+
+  /* 기존 페이지 호환 매핑 (타 페이지 색 이탈 방지) */
+  --neo-cyan: #ffffff;
+  --neo-blue: #ffde00;
+  --neo-green: #ffde00;
+  --neo-purple: #111111;
+  --neo-orange: #ff5c5c;
+  --neo-amber: #ffde00;
+  --neo-pink: #fee2e2;
 
   /* 테두리 · 그림자 · 라운드 */
   --border-sm: 2px solid #111111;
@@ -51,10 +59,67 @@ body {
   min-height: 100dvh;
   font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, sans-serif;
   color: var(--black);
-  background: var(--bg);
-  background-image: none;
+  background-color: var(--bg);
+  background-image: radial-gradient(rgba(17, 17, 17, 0.08) 1px, transparent 1px);
+  background-size: 18px 18px;
   line-height: 1.5;
   overflow-x: hidden;
+}
+
+/* 가운데 망점(하프톤) 재사용 유틸 */
+.dot-yellow {
+  background-color: var(--neo-yellow);
+  background-image:
+    radial-gradient(ellipse at center, rgba(255, 222, 0, 0) 20%, rgba(255, 222, 0, 0.92) 95%),
+    radial-gradient(rgba(17, 17, 17, 0.16) 1.25px, transparent 1.25px),
+    radial-gradient(rgba(17, 17, 17, 0.16) 1.25px, transparent 1.25px);
+  background-size: 100% 100%, 10px 10px, 10px 10px;
+  background-position: 0 0, 0 0, 5px 5px;
+  color: var(--black);
+}
+
+.dot-white {
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(ellipse at center, rgba(255, 255, 255, 0) 20%, rgba(255, 255, 255, 0.94) 95%),
+    radial-gradient(rgba(17, 17, 17, 0.11) 1.15px, transparent 1.15px),
+    radial-gradient(rgba(17, 17, 17, 0.11) 1.15px, transparent 1.15px);
+  background-size: 100% 100%, 10px 10px, 10px 10px;
+  background-position: 0 0, 0 0, 5px 5px;
+  color: var(--black);
+}
+
+.dot-black {
+  background-color: var(--black-soft);
+  background-image:
+    radial-gradient(ellipse at center, rgba(28, 28, 28, 0) 20%, rgba(28, 28, 28, 0.92) 95%),
+    radial-gradient(rgba(255, 255, 255, 0.18) 1.15px, transparent 1.15px),
+    radial-gradient(rgba(255, 255, 255, 0.18) 1.15px, transparent 1.15px);
+  background-size: 100% 100%, 10px 10px, 10px 10px;
+  background-position: 0 0, 0 0, 5px 5px;
+  color: var(--paper);
+}
+
+.dot-red {
+  background-color: var(--neo-red);
+  background-image:
+    radial-gradient(ellipse at center, rgba(255, 92, 92, 0) 20%, rgba(255, 92, 92, 0.92) 95%),
+    radial-gradient(rgba(17, 17, 17, 0.17) 1.2px, transparent 1.2px),
+    radial-gradient(rgba(17, 17, 17, 0.17) 1.2px, transparent 1.2px);
+  background-size: 100% 100%, 10px 10px, 10px 10px;
+  background-position: 0 0, 0 0, 5px 5px;
+  color: var(--black);
+}
+
+.dot-red-soft {
+  background-color: var(--neo-red-soft);
+  background-image:
+    radial-gradient(ellipse at center, rgba(254, 226, 226, 0) 20%, rgba(254, 226, 226, 0.92) 95%),
+    radial-gradient(rgba(220, 38, 38, 0.16) 1.15px, transparent 1.15px),
+    radial-gradient(rgba(220, 38, 38, 0.16) 1.15px, transparent 1.15px);
+  background-size: 100% 100%, 10px 10px, 10px 10px;
+  background-position: 0 0, 0 0, 5px 5px;
+  color: var(--neo-red-text);
 }
 
 /* 공통 유틸 */
@@ -69,7 +134,6 @@ body {
   align-items: center;
 }
 
-/* 배경 장식 도형 제거 */
 .neo-bg-shapes {
   display: none !important;
 }
@@ -92,15 +156,31 @@ body {
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
-  background: var(--neo-cyan);
+  background-color: var(--neo-yellow);
+  background-image:
+    radial-gradient(ellipse at center, rgba(255, 222, 0, 0) 15%, rgba(255, 222, 0, 0.92) 95%),
+    radial-gradient(rgba(17, 17, 17, 0.15) 1.25px, transparent 1.25px),
+    radial-gradient(rgba(17, 17, 17, 0.15) 1.25px, transparent 1.25px);
+  background-size: 100% 100%, 10px 10px, 10px 10px;
+  background-position: 0 0, 0 0, 5px 5px;
+  color: var(--black);
   border: var(--border-thick);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
   padding: 16px 18px;
   margin-bottom: 16px;
 }
+
 body.theme-admin .neo-topbar {
-  background: var(--neo-purple);
+  background-color: var(--black-soft);
+  background-image:
+    radial-gradient(ellipse at center, rgba(28, 28, 28, 0) 15%, rgba(28, 28, 28, 0.92) 95%),
+    radial-gradient(rgba(255, 222, 0, 0.22) 1.2px, transparent 1.2px),
+    radial-gradient(rgba(255, 222, 0, 0.22) 1.2px, transparent 1.2px);
+  background-size: 100% 100%, 10px 10px, 10px 10px;
+  background-position: 0 0, 0 0, 5px 5px;
+  color: var(--neo-yellow);
+  box-shadow: 6px 6px 0 var(--neo-yellow), 8.5px 8.5px 0 var(--black);
 }
 
 .neo-panel {
@@ -132,7 +212,7 @@ body.theme-admin .neo-topbar {
   font-weight: 900;
 }
 
-/* 공통 버튼 (플랫 단색 네오브루탈리즘 · 광택/블러 없음) */
+/* 공통 버튼 (네오브루탈리즘 + 가운데 망점 채움) */
 .btn,
 .lg-btn,
 .tab-btn,
@@ -155,7 +235,7 @@ body.theme-admin .neo-topbar {
   font-size: 0.88rem;
   line-height: 1.25;
   background-color: var(--paper);
-  background-image: none !important;
+  background-image: none;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   box-shadow: 3px 3px 0 var(--black);
@@ -180,7 +260,6 @@ body.theme-admin .neo-topbar {
 .rules-link-btn:hover {
   transform: translate(-1px, -1px);
   box-shadow: 4px 4px 0 var(--black);
-  filter: none;
 }
 
 .btn:active:not(:disabled):not(.is-locked),
@@ -217,51 +296,85 @@ body.theme-admin .neo-topbar {
   width: 100%;
 }
 
-/* 버튼 컬러 변형 (단색 솔리드) */
+/* 버튼 컬러 변형: 노란색 / 흰색 / 검은색 / 빨간색(특수) */
 .btn.yellow,
 .lg-btn.yellow,
 .lg-btn.lg-yellow,
-.btn.is-active,
-.tab-btn.is-active {
-  background-color: var(--neo-yellow) !important;
-}
-
-.btn.cyan,
-.lg-btn.cyan,
-.lg-btn.lg-cyan,
-.rules-link-btn {
-  background-color: var(--neo-cyan) !important;
-}
-
-.btn.blue,
-.lg-btn.blue,
-.lg-btn.lg-blue {
-  background-color: var(--neo-blue) !important;
-}
-
 .btn.green,
 .lg-btn.green,
 .lg-btn.lg-green,
-.lg-btn.lg-auto {
-  background-color: var(--neo-green) !important;
+.lg-btn.lg-auto,
+.btn.is-active,
+.tab-btn.is-active {
+  background-color: var(--neo-yellow);
+  background-image:
+    radial-gradient(ellipse at center, rgba(255, 222, 0, 0) 20%, rgba(255, 222, 0, 0.92) 95%),
+    radial-gradient(rgba(17, 17, 17, 0.16) 1.2px, transparent 1.2px),
+    radial-gradient(rgba(17, 17, 17, 0.16) 1.2px, transparent 1.2px);
+  background-size: 100% 100%, 10px 10px, 10px 10px;
+  background-position: 0 0, 0 0, 5px 5px;
+  color: var(--black);
+}
+
+.btn.white,
+.btn.cyan,
+.lg-btn.cyan,
+.lg-btn.lg-cyan,
+.btn.blue,
+.lg-btn.blue,
+.lg-btn.lg-blue,
+.rules-link-btn {
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(ellipse at center, rgba(255, 255, 255, 0) 20%, rgba(255, 255, 255, 0.94) 95%),
+    radial-gradient(rgba(17, 17, 17, 0.1) 1.1px, transparent 1.1px),
+    radial-gradient(rgba(17, 17, 17, 0.1) 1.1px, transparent 1.1px);
+  background-size: 100% 100%, 10px 10px, 10px 10px;
+  background-position: 0 0, 0 0, 5px 5px;
+  color: var(--black);
+}
+
+.btn.black,
+.btn.dark,
+.lg-btn.black,
+.btn.purple,
+.lg-btn.purple,
+.lg-btn.lg-purple {
+  background-color: var(--black-soft);
+  background-image:
+    radial-gradient(ellipse at center, rgba(28, 28, 28, 0) 20%, rgba(28, 28, 28, 0.92) 95%),
+    radial-gradient(rgba(255, 255, 255, 0.18) 1.15px, transparent 1.15px),
+    radial-gradient(rgba(255, 255, 255, 0.18) 1.15px, transparent 1.15px);
+  background-size: 100% 100%, 10px 10px, 10px 10px;
+  background-position: 0 0, 0 0, 5px 5px;
+  color: var(--paper);
 }
 
 .btn.red,
 .lg-btn.red,
-.lg-btn.lg-red {
-  background-color: var(--neo-red) !important;
-}
-
-.btn.purple,
-.lg-btn.purple,
-.lg-btn.lg-purple {
-  background-color: var(--neo-purple) !important;
-}
-
+.lg-btn.lg-red,
 .btn.orange,
 .lg-btn.orange,
 .lg-btn.lg-orange {
-  background-color: var(--neo-orange) !important;
+  background-color: var(--neo-red);
+  background-image:
+    radial-gradient(ellipse at center, rgba(255, 92, 92, 0) 20%, rgba(255, 92, 92, 0.92) 95%),
+    radial-gradient(rgba(17, 17, 17, 0.17) 1.2px, transparent 1.2px),
+    radial-gradient(rgba(17, 17, 17, 0.17) 1.2px, transparent 1.2px);
+  background-size: 100% 100%, 10px 10px, 10px 10px;
+  background-position: 0 0, 0 0, 5px 5px;
+  color: var(--black);
+}
+
+.btn.red-soft {
+  background-color: var(--neo-red-soft);
+  background-image:
+    radial-gradient(ellipse at center, rgba(254, 226, 226, 0) 20%, rgba(254, 226, 226, 0.92) 95%),
+    radial-gradient(rgba(220, 38, 38, 0.16) 1.15px, transparent 1.15px),
+    radial-gradient(rgba(220, 38, 38, 0.16) 1.15px, transparent 1.15px);
+  background-size: 100% 100%, 10px 10px, 10px 10px;
+  background-position: 0 0, 0 0, 5px 5px;
+  color: var(--neo-red-text);
 }
 
 /* 비활성 · 잠금 상태 */
@@ -271,12 +384,18 @@ body.theme-admin .neo-topbar {
 .lg-btn.is-locked,
 .tab-btn:disabled {
   background-color: var(--muted-bg) !important;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 5px,
+    rgba(17, 17, 17, 0.045) 5px,
+    rgba(17, 17, 17, 0.045) 10px
+  ) !important;
   color: var(--muted-text) !important;
-  border-color: var(--muted-text) !important;
+  border-color: #9ca3af !important;
   box-shadow: none !important;
   cursor: not-allowed;
-  opacity: 0.78;
-  filter: none;
+  opacity: 0.8;
   transform: none;
 }
 
@@ -314,7 +433,7 @@ textarea {
 input:not([type="checkbox"]):not([type="radio"]):focus,
 select:focus,
 textarea:focus {
-  background: #fffbeb;
+  background: var(--neo-yellow-soft);
   box-shadow: 3.5px 3.5px 0 var(--black);
 }
 
@@ -357,21 +476,23 @@ input[type="radio"] {
   padding: 2px 10px;
   font-size: 0.72rem;
 }
-.neo-pill.yellow { background: var(--neo-yellow); }
-.neo-pill.cyan { background: var(--neo-cyan); }
-.neo-pill.green { background: var(--neo-green); }
-.neo-pill.blue { background: var(--neo-blue); }
-.neo-pill.purple { background: var(--neo-purple); }
-.neo-pill.red { background: var(--neo-red); }
+.neo-pill.yellow,
+.neo-pill.green { background: var(--neo-yellow); color: var(--black); }
+.neo-pill.cyan,
+.neo-pill.blue,
+.neo-pill.white { background: var(--paper); color: var(--black); }
+.neo-pill.black,
+.neo-pill.purple { background: var(--black); color: var(--neo-yellow); }
+.neo-pill.red { background: var(--neo-red); color: var(--black); }
 
 .status-badge {
   padding: 2px 9px;
   font-size: 0.72rem;
   flex-shrink: 0;
 }
-.status-badge.ok { background: var(--neo-green); }
-.status-badge.busy { background: var(--neo-red); }
-.status-badge.blocked { background: var(--muted-bg); color: #374151; }
+.status-badge.ok { background: var(--neo-yellow); color: var(--black); }
+.status-badge.busy { background: var(--neo-red); color: var(--black); }
+.status-badge.blocked { background: var(--muted-bg); color: var(--muted-text); }
 
 /* 강의실 현황 카드 */
 .room-cards-grid {
@@ -399,7 +520,14 @@ input[type="radio"] {
   gap: 10px;
 }
 .room-status-card.is-blocked {
-  background: #f3f4f6;
+  background-color: var(--muted-bg);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 6px,
+    rgba(17, 17, 17, 0.04) 6px,
+    rgba(17, 17, 17, 0.04) 12px
+  );
 }
 
 .room-card-head {
@@ -412,13 +540,13 @@ input[type="radio"] {
 }
 
 .block-note {
-  background: #fffbeb;
+  background: var(--neo-yellow-soft);
   border: 2px solid var(--black);
   border-radius: var(--radius-sm);
   padding: 6px 10px;
   font-size: 0.76rem;
   font-weight: 800;
-  color: #78350f;
+  color: var(--black);
 }
 
 .today-res-item {
@@ -457,7 +585,13 @@ input[type="radio"] {
   vertical-align: middle;
 }
 .timetable thead th {
-  background: var(--neo-cyan);
+  background-color: var(--neo-yellow);
+  background-image:
+    radial-gradient(ellipse at center, rgba(255, 222, 0, 0) 20%, rgba(255, 222, 0, 0.92) 95%),
+    radial-gradient(rgba(17, 17, 17, 0.14) 1.2px, transparent 1.2px),
+    radial-gradient(rgba(17, 17, 17, 0.14) 1.2px, transparent 1.2px);
+  background-size: 100% 100%, 10px 10px, 10px 10px;
+  background-position: 0 0, 0 0, 5px 5px;
   font-size: 0.84rem;
   font-weight: 900;
   padding: 9px 6px;
@@ -469,7 +603,13 @@ input[type="radio"] {
   white-space: nowrap;
 }
 .timetable tbody tr.is-now-row th {
-  background: var(--neo-orange);
+  background-color: var(--neo-red);
+  background-image:
+    radial-gradient(ellipse at center, rgba(255, 92, 92, 0) 20%, rgba(255, 92, 92, 0.92) 95%),
+    radial-gradient(rgba(17, 17, 17, 0.16) 1.15px, transparent 1.15px),
+    radial-gradient(rgba(17, 17, 17, 0.16) 1.15px, transparent 1.15px);
+  background-size: 100% 100%, 10px 10px, 10px 10px;
+  background-position: 0 0, 0 0, 5px 5px;
   color: var(--black);
 }
 
@@ -477,8 +617,8 @@ input[type="radio"] {
   display: inline-block;
   margin-left: 4px;
   padding: 1px 5px;
-  background: var(--neo-yellow);
-  color: var(--black);
+  background: var(--black);
+  color: var(--neo-yellow);
   border: 1.5px solid var(--black);
   border-radius: 4px;
   font-size: 0.64rem;
@@ -515,20 +655,50 @@ input[type="radio"] {
   transform: translate(1px, 1px);
   box-shadow: 0 0 0 var(--black);
 }
+
+/* 빈 칸: 흰색 */
 .slot-btn.is-empty {
-  background: #dcfce7;
-  color: #14532d;
-}
-.slot-btn.is-mine {
-  background: var(--neo-yellow);
+  background: var(--paper);
   color: var(--black);
 }
-.slot-btn.is-other {
-  background: #dbeafe;
-  color: #1e3a8a;
+.slot-btn.is-empty:hover {
+  background: var(--neo-yellow-soft);
 }
+
+/* 내 예약: 노란색 망점 */
+.slot-btn.is-mine {
+  background-color: var(--neo-yellow);
+  background-image:
+    radial-gradient(ellipse at center, rgba(255, 222, 0, 0) 20%, rgba(255, 222, 0, 0.92) 95%),
+    radial-gradient(rgba(17, 17, 17, 0.16) 1.15px, transparent 1.15px),
+    radial-gradient(rgba(17, 17, 17, 0.16) 1.15px, transparent 1.15px);
+  background-size: 100% 100%, 9px 9px, 9px 9px;
+  background-position: 0 0, 0 0, 4.5px 4.5px;
+  color: var(--black);
+}
+
+/* 다른 사람 예약: 검은색 망점 */
+.slot-btn.is-other {
+  background-color: var(--black-soft);
+  background-image:
+    radial-gradient(ellipse at center, rgba(28, 28, 28, 0) 20%, rgba(28, 28, 28, 0.92) 95%),
+    radial-gradient(rgba(255, 255, 255, 0.18) 1.1px, transparent 1.1px),
+    radial-gradient(rgba(255, 255, 255, 0.18) 1.1px, transparent 1.1px);
+  background-size: 100% 100%, 9px 9px, 9px 9px;
+  background-position: 0 0, 0 0, 4.5px 4.5px;
+  color: var(--paper);
+}
+
+/* 불가 / 시간 제한 */
 .slot-btn.is-blocked {
-  background: var(--muted-bg);
+  background-color: var(--muted-bg);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 4px,
+    rgba(17, 17, 17, 0.05) 4px,
+    rgba(17, 17, 17, 0.05) 8px
+  );
   color: var(--muted-text);
   border-color: #9ca3af;
   cursor: not-allowed;
@@ -542,7 +712,11 @@ input[type="radio"] {
   gap: 6px;
 }
 .cal-wd {
-  background: var(--neo-cyan);
+  background-color: var(--neo-yellow);
+  background-image:
+    radial-gradient(ellipse at center, rgba(255, 222, 0, 0) 25%, rgba(255, 222, 0, 0.92) 95%),
+    radial-gradient(rgba(17, 17, 17, 0.14) 1px, transparent 1px);
+  background-size: 100% 100%, 8px 8px;
   border: 2px solid var(--black);
   border-radius: var(--radius-sm);
   padding: 6px 4px;
@@ -575,12 +749,25 @@ input[type="radio"] {
   box-shadow: 3px 3px 0 var(--black);
 }
 .cal-day.is-selected {
-  background: var(--neo-yellow);
+  background-color: var(--neo-yellow);
+  background-image:
+    radial-gradient(ellipse at center, rgba(255, 222, 0, 0) 20%, rgba(255, 222, 0, 0.92) 95%),
+    radial-gradient(rgba(17, 17, 17, 0.16) 1.15px, transparent 1.15px),
+    radial-gradient(rgba(17, 17, 17, 0.16) 1.15px, transparent 1.15px);
+  background-size: 100% 100%, 9px 9px, 9px 9px;
+  background-position: 0 0, 0 0, 4.5px 4.5px;
   box-shadow: 3px 3px 0 var(--black);
 }
 .cal-day.is-muted,
 .cal-day:disabled {
-  background: var(--muted-bg);
+  background-color: var(--muted-bg);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 5px,
+    rgba(17, 17, 17, 0.04) 5px,
+    rgba(17, 17, 17, 0.04) 10px
+  );
   color: var(--muted-text);
   border-color: #9ca3af;
   box-shadow: none;
@@ -592,18 +779,18 @@ input[type="radio"] {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  background: #dbeafe;
+  background: var(--black);
   border: 1.5px solid var(--black);
   border-radius: 4px;
   padding: 1px 4px;
   font-size: 0.68rem;
   font-weight: 900;
-  color: var(--black);
+  color: var(--paper);
 }
 .cal-pill.is-cont {
-  border-color: #dc2626;
-  background: #fee2e2;
-  color: #991b1b;
+  border-color: var(--neo-red-line);
+  background: var(--neo-red);
+  color: var(--black);
 }
 
 @media (max-width: 560px) {
@@ -657,11 +844,16 @@ input[type="radio"] {
   margin-left: 4px;
   font-size: 0.66rem;
   font-weight: 900;
-  color: #fff;
   vertical-align: middle;
 }
-.cont-badge { background: #dc2626; }
-.split-badge { background: #7e22ce; }
+.cont-badge {
+  background: var(--neo-red-line);
+  color: var(--paper);
+}
+.split-badge {
+  background: var(--black);
+  color: var(--paper);
+}
 
 /* 인라인 관리/신고 폼 */
 .admin-grid-form {
@@ -693,7 +885,7 @@ input[type="radio"] {
   position: fixed;
   inset: 0;
   z-index: 999;
-  background: rgba(17, 17, 17, 0.52);
+  background: rgba(17, 17, 17, 0.54);
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   align-items: center;
@@ -738,22 +930,24 @@ input[type="radio"] {
 }
 .feedback-box.is-error,
 .feedback-inline.is-err {
-  background: #fee2e2;
-  color: #7f1d1d;
+  background: var(--neo-red-soft);
+  border-color: var(--neo-red-line);
+  color: var(--neo-red-text);
 }
 .feedback-box.is-ok,
 .feedback-inline.is-ok {
-  background: #dcfce7;
-  color: #14532d;
+  background: var(--neo-yellow-soft);
+  border-color: var(--black);
+  color: var(--black);
 }
 
-/* 로딩 오버레이 (블러 제거) */
+/* 로딩 오버레이 */
 .loading-overlay {
   display: none;
   position: fixed;
   inset: 0;
   z-index: 9999;
-  background: rgba(17, 17, 17, 0.45);
+  background: rgba(17, 17, 17, 0.48);
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   align-items: center;
