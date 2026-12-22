@@ -774,9 +774,21 @@
       return String(res.participantStudentIds || '').split(',').map(s => s.trim()).filter(Boolean);
     }
 
-    function isMyOrParticipantRes(res) {
+    function isReservationOwner(res) {
+      if (!res) return false;
+      if (res.isOwner === true) return true;
+      if (res.isMasked) return false;
       if (!session || !session.user) return false;
-      if (String(res.userId) === String(session.user.userId)) return true;
+      const uid = String(res.userId || '').trim();
+      return !!(uid && uid === String(session.user.userId || '').trim());
+    }
+
+    function isMyOrParticipantRes(res) {
+      if (!res) return false;
+      if (res.isOwner === true || res.isParticipant === true) return true;
+      if (res.isMasked) return false;
+      if (!session || !session.user) return false;
+      if (isReservationOwner(res)) return true;
       const mySid = String(session.user.studentId || '').trim();
       return !!(mySid && parseParticipantIds(res).includes(mySid));
     }
@@ -949,7 +961,7 @@
         String(item.date) === String(draft.date) &&
         String(item.startTime) === String(draft.startTime) &&
         String(item.endTime) === String(draft.endTime) &&
-        String(item.userId) === String(session.user.userId)
+        (item.isOwner === true || (!item.isMasked && String(item.userId) === String(session.user.userId)))
       );
     }
 
@@ -1164,7 +1176,7 @@
             return `<td><button type="button" class="slot-btn is-empty" onclick="openReserveModal('${escapeHtml(r.roomId)}','${date}','${startStr}','${endStr}')">예약 가능</button></td>`;
           }
           const isCont = contSet.has(hit.resId);
-          const isMine = String(hit.userId) === String(session.user.userId);
+          const isMine = isReservationOwner(hit);
           const label = `${escapeHtml(hit.userName)}(${Number(hit.memberCount || 1)}명)${isCont ? '<span class="cont-badge">연속</span>' : ''}${hit.splitUsers ? '<span class="split-badge">분할</span>' : ''}`;
           if (isMine || isAdmin()) {
             return `<td><button type="button" class="slot-btn is-mine ${isCont ? 'is-continuous' : ''}" onclick="cancelRes('${escapeHtml(hit.resId)}')">${label}</button></td>`;
@@ -1232,7 +1244,7 @@
       }
 
       wrap.innerHTML = mine.map(r => {
-        const isOwner = String(r.userId) === String(session.user.userId);
+        const isOwner = isReservationOwner(r);
         const pIds = parseParticipantIds(r);
         return `
         <div class="res-card ${contSet.has(r.resId) ? 'is-continuous' : ''}">
