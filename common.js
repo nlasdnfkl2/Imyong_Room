@@ -238,16 +238,22 @@
 
   /* ───── API 통신 ───── */
   async function callApi(payload, opts = {}) {
-    const { loadingMessage = '', includeToken = true, handleAuthError = true } =
-      typeof opts === 'string' ? { loadingMessage: opts } : opts;
+    const {
+      loadingMessage = '',
+      includeToken = true,
+      handleAuthError = true,
+      cacheBust = false
+    } = typeof opts === 'string' ? { loadingMessage: opts } : opts;
     if (loadingMessage) showLoading(loadingMessage);
     try {
       const s = getSession();
-      const body = includeToken && s && s.token && !payload.token
+      const base = includeToken && s && s.token && !payload.token
         ? Object.assign({ token: s.token }, payload)
         : Object.assign({}, payload);
+      const body = cacheBust && !base._ts ? Object.assign({ _ts: Date.now() }, base) : base;
       const res = await fetch(CONFIG.GAS_URL, {
         method: 'POST',
+        cache: 'no-store',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(body)
       });
@@ -266,9 +272,45 @@
     }
   }
 
+  function classifyApiError(rawError, kind = 'reservation') {
+    const msg = String(rawError || '요청을 처리하지 못했습니다.').trim();
+    if (/중복|이미 예약|겹치|충돌|conflict|overlap/i.test(msg)) {
+      return { tag: '중복 예약', level: 'is-error', detail: msg };
+    }
+    if (/계절학기|대학원|차단|사용 불가|휴일|block/i.test(msg)) {
+      return { tag: '이용 제한', level: 'is-error', detail: msg };
+    }
+    if (/비밀번호|학번|일치|틀렸|invalid|credential/i.test(msg)) {
+      return { tag: '인증 불일치', level: 'is-error', detail: msg };
+    }
+    if (/gps|위치|반경|거리|정확도|100m|location/i.test(msg)) {
+      return { tag: 'GPS 검증 실패', level: 'is-error', detail: msg };
+    }
+    if (/기간|최대|인원|횟수|제한|limit|quota/i.test(msg)) {
+      return { tag: '규칙 제한', level: 'is-error', detail: msg };
+    }
+    if (/권한|세션|만료|인증|auth|token/i.test(msg)) {
+      return { tag: '인증 오류', level: 'is-warn', detail: msg };
+    }
+    if (/네트워크|통신|시간 초과|timeout|fetch|서버/i.test(msg)) {
+      return { tag: '서버/네트워크 오류', level: 'is-error', detail: msg };
+    }
+    return { tag: kind === 'qr' ? 'QR 처리 실패' : '예약 실패', level: 'is-error', detail: msg };
+  }
+
+  async function verifyByPolling(checkFn, retries = 2, delayMs = 800) {
+    let last = null;
+    for (let i = 0; i <= retries; i++) {
+      if (i > 0) await sleep(delayMs);
+      last = await checkFn(i);
+      if (last && last.verified) return last;
+    }
+    return last || { verified: false };
+  }
+
   async function verifyTokenOnServer(token) {
     if (!token) return { ok: false, valid: false };
-    return callApi({ action: 'verifySession', token }, { includeToken: false, handleAuthError: false });
+    return callApi({ action: 'verifySession', token }, { includeToken: false, handleAuthError: false, cacheBust: true });
   }
 
   /* ───── 환경 감지 & 권한 가드 라우팅 ───── */
@@ -652,12 +694,14 @@
   }
 
   /* ───── 예약 데이터 일괄 조회 ───── */
-  async function fetchBoardData() {
+  async function fetchBoardData(opts = {}) {
+    const ts = Date.now();
+    const callOpts = Object.assign({ cacheBust: true }, opts);
     const [rRes, bRes, resRes, sRes] = await Promise.all([
-      callApi({ action: 'listRooms' }),
-      callApi({ action: 'listRoomBlocks' }),
-      callApi({ action: 'listReservations' }),
-      callApi({ action: 'listSplitRequests' })
+      callApi({ action: 'listRooms', _ts: ts }, callOpts),
+      callApi({ action: 'listRoomBlocks', _ts: ts }, callOpts),
+      callApi({ action: 'listReservations', _ts: ts }, callOpts),
+      callApi({ action: 'listSplitRequests', _ts: ts }, callOpts)
     ]);
     return {
       rooms: (rRes && rRes.ok) ? (rRes.rooms || []) : [],
@@ -680,7 +724,7 @@
     getSession, saveSession, clearSession, isAdminUser,
     getRulesConsentKey, hasAgreedRulesCache, setAgreedRulesCache,
     getOrCreateDeviceToken, collectDeviceFingerprint,
-    callApi, verifyTokenOnServer,
+    callApi, classifyApiError, verifyByPolling, verifyTokenOnServer,
     isMobileEnv, getTargetUrl, getDefaultTargetForEnv, navigateWithGuard,
     enforceMaintenanceFromIndex, guardPage, logout,
     isKoreanHoliday, getAllowedDateRange, isDateWithinAllowedRange,
