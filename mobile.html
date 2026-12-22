@@ -23,16 +23,23 @@
     }
 
     .m-header {
-      background: var(--neo-yellow);
+      background-color: var(--neo-yellow);
+      background-image:
+        radial-gradient(ellipse at center, rgba(255, 222, 0, 0.12) 18%, rgba(255, 222, 0, 0.92) 96%),
+        radial-gradient(rgba(17, 17, 17, 0.16) 1.25px, transparent 1.25px),
+        radial-gradient(rgba(17, 17, 17, 0.16) 1.25px, transparent 1.25px);
+      background-size: 100% 100%, 12px 12px, 12px 12px;
+      background-position: 0 0, 0 0, 6px 6px;
       color: var(--black);
-      border: var(--border-lg);
-      box-shadow: var(--shadow-md);
+      border: var(--border-thick);
+      box-shadow: var(--shadow-lg);
       border-radius: 0;
       padding: 15px 16px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
+      animation: panelEnter 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
     .m-header-title {
       margin: 6px 0 0;
@@ -53,7 +60,7 @@
 
     .m-live-strip {
       background: var(--paper);
-      border: var(--border-lg);
+      border: var(--border-thick);
       box-shadow: var(--shadow-md);
       border-radius: 0;
       padding: 10px;
@@ -71,12 +78,31 @@
       color: var(--black);
       font-family: inherit;
       cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .m-live-chip:hover {
+      transform: translate(-1.5px, -1.5px);
+      box-shadow: 3.5px 3.5px 0 var(--black);
     }
     .m-live-chip strong { display: block; font-size: clamp(0.86rem, 3.6vw, 0.96rem); font-weight: 900; }
     .m-live-chip span { display: block; font-size: clamp(0.68rem, 2.7vw, 0.74rem); font-weight: 800; margin-top: 2px; }
-    .m-live-chip.ok { background: var(--neo-yellow); color: var(--black); }
-    .m-live-chip.busy { background: var(--neo-red-soft); color: var(--neo-red-text); border-color: var(--neo-red-line); }
-    .m-live-chip.blocked { background: var(--muted-bg); color: var(--muted-text); }
+    .m-live-chip.ok {
+      background-color: var(--neo-yellow);
+      background-image: radial-gradient(rgba(17, 17, 17, 0.14) 1px, transparent 1px);
+      background-size: 9px 9px;
+      color: var(--black);
+    }
+    .m-live-chip.busy {
+      background: var(--black-soft);
+      color: var(--neo-yellow);
+    }
+    .m-live-chip.blocked {
+      background-color: var(--neo-red-soft);
+      background-image: radial-gradient(rgba(220, 38, 38, 0.16) 1px, transparent 1px);
+      background-size: 9px 9px;
+      color: var(--neo-red-text);
+      border-color: var(--neo-red-line);
+    }
 
     .m-tile-grid {
       display: grid;
@@ -85,7 +111,7 @@
     }
     .m-tile {
       min-height: clamp(110px, 30vw, 128px);
-      border: var(--border-lg);
+      border: var(--border-thick);
       border-radius: 0;
       box-shadow: var(--shadow-sm);
       padding: 14px 13px;
@@ -96,6 +122,10 @@
       text-align: left;
       line-height: 1.25;
       width: 100%;
+    }
+    .m-tile.yellow {
+      background-image: radial-gradient(rgba(17, 17, 17, 0.12) 1.1px, transparent 1.1px);
+      background-size: 11px 11px;
     }
     .m-tile-wide {
       grid-column: span 2;
@@ -144,8 +174,17 @@
       padding: 4px 2px;
       line-height: 1.15;
     }
-    .m-slot-time.m-slot-head { background: var(--neo-yellow); }
-    .m-slot-row.is-now .m-slot-time { background: var(--neo-red-soft); color: var(--neo-red-text); border-color: var(--neo-red-line); }
+    .m-slot-time.m-slot-head {
+      background-color: var(--neo-yellow);
+      background-image: radial-gradient(rgba(17, 17, 17, 0.12) 1px, transparent 1px);
+      background-size: 9px 9px;
+    }
+    .m-slot-row.is-now .m-slot-time {
+      background-color: var(--neo-yellow);
+      background-image: radial-gradient(rgba(17, 17, 17, 0.16) 1px, transparent 1px);
+      background-size: 8px 8px;
+      color: var(--black);
+    }
     .m-slot-row.is-now .m-slot-time span {
       margin-top: 2px;
       padding: 0 4px;
@@ -162,8 +201,8 @@
       bottom: max(12px, env(safe-area-inset-bottom));
       width: min(calc(100% - 24px), 516px);
       background: var(--paper);
-      border: var(--border-lg);
-      box-shadow: var(--shadow-md);
+      border: var(--border-thick);
+      box-shadow: var(--shadow-lg);
       border-radius: 0;
       padding: 7px;
       display: grid;
@@ -179,6 +218,11 @@
       box-shadow: var(--shadow-sm);
       flex-direction: column;
       gap: 2px;
+    }
+    .m-dock .btn.is-active {
+      background-color: var(--neo-yellow);
+      background-image: radial-gradient(rgba(17, 17, 17, 0.14) 1px, transparent 1px);
+      background-size: 8px 8px;
     }
 
     .modal-head {
@@ -198,12 +242,14 @@
       margin-bottom: 6px;
     }
     .result-tag.is-error {
-      background: var(--neo-red-soft);
+      background-color: var(--neo-red-soft);
+      background-image: radial-gradient(rgba(220, 38, 38, 0.16) 1px, transparent 1px);
+      background-size: 8px 8px;
       color: var(--neo-red-text);
       border-color: var(--neo-red-line);
     }
     .result-tag.is-warn {
-      background: var(--neo-yellow-soft);
+      background: var(--neo-yellow);
       color: var(--black);
     }
   </style>
@@ -468,7 +514,7 @@
         <strong id="reserveDoneTitle">예약이 완료되었습니다</strong>
         <button type="button" class="btn sm" onclick="App.closeModal('reserveDoneModal')">닫기</button>
       </div>
-      <div id="reserveDoneSummary" class="dot-yellow" style="border:2px solid var(--black);border-radius:0;padding:12px;font-size:0.86rem;font-weight:800;white-space:pre-line;"></div>
+      <div id="reserveDoneSummary" class="dot-pattern-yellow" style="border:2px solid var(--black);border-radius:0;padding:12px;font-size:0.86rem;font-weight:800;white-space:pre-line;"></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
         <button type="button" class="btn yellow" onclick="App.downloadReservationIcs(lastCreatedReservation)">일정 저장 (.ics)</button>
         <button type="button" class="btn black" onclick="App.openGoogleCalendar(lastCreatedReservation)">Google 캘린더</button>
@@ -488,7 +534,7 @@
         <span class="result-tag is-error" id="reserveResultTag">실패</span>
         <div id="reserveResultMessage" style="background:var(--paper-soft);border:2px solid var(--black);padding:12px;font-size:0.86rem;font-weight:800;line-height:1.55;white-space:pre-line;"></div>
       </div>
-      <div style="background:var(--neo-red-soft);border:2px solid var(--neo-red-line);color:var(--neo-red-text);padding:9px 11px;font-size:0.78rem;font-weight:800;">
+      <div class="dot-pattern-red" style="border:2px solid var(--neo-red-line);padding:9px 11px;font-size:0.78rem;font-weight:800;">
         반복 실패 시 문의: <strong>관리자 문태양</strong>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
@@ -773,7 +819,6 @@
       App.openModal('reserveModal');
     }
 
-    /* ───── 예약 실패 사유 분류 & 반영 검증 ───── */
     function classifyReservationError(rawError) {
       const msg = String(rawError || '예약 요청을 처리하지 못했습니다.').trim();
       if (/중복|이미 예약|겹치|충돌|conflict|overlap/i.test(msg)) {
