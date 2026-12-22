@@ -12,12 +12,15 @@
       if (r) window.location.replace('qr.html?room=' + encodeURIComponent(r));
     })();
   </script>
-  <meta name="theme-color" content="#00C2FF">
+  <meta name="theme-color" content="#67E8F9">
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="style.css">
   <style>
+    body.theme-pc {
+      background: #f4f4f0;
+    }
     .page-wrap { max-width: 1240px; margin: 0 auto; padding: 20px; }
     @media (max-width: 768px) {
       .page-wrap { padding: 12px; }
@@ -30,34 +33,6 @@
       background: #fee2e2 !important;
       color: #7f1d1d !important;
     }
-    .cal-pill.is-cont { border-color: #dc2626; background: #fee2e2; color: #991b1b; }
-    .cont-badge {
-      display: inline-block; background: #dc2626; color: #fff;
-      font-size: 0.65rem; font-weight: 900; padding: 0 4px; margin-left: 3px; border-radius: 4px;
-    }
-    .split-badge {
-      display: inline-block; background: #7e22ce; color: #fff;
-      font-size: 0.65rem; font-weight: 900; padding: 0 4px; margin-left: 3px; border-radius: 4px;
-    }
-    .loading-overlay {
-      display: none; position: fixed; inset: 0; z-index: 9999;
-      background: rgba(255, 255, 255, 0.45);
-      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-      align-items: center; justify-content: center; flex-direction: column; gap: 14px;
-    }
-    .loading-overlay.is-active { display: flex; }
-    .loading-card {
-      background: #fff; border: 3px solid #111; box-shadow: 6px 6px 0 #111; border-radius: 16px;
-      padding: 20px 28px; display: flex; flex-direction: column; align-items: center; gap: 12px;
-    }
-    .pie-spinner {
-      width: 44px; height: 44px; border-radius: 50%;
-      border: 7px solid var(--neo-yellow, #fef08a); border-top-color: #111;
-      box-shadow: 0 0 0 2.5px #111; background: transparent;
-      animation: pieSpin 1s linear infinite;
-    }
-    @keyframes pieSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-    .loading-text { font-size: 0.9rem; font-weight: 900; color: #111; }
   </style>
 </head>
 <body class="theme-pc">
@@ -179,7 +154,7 @@
             <option value="개인연습">개인 연습</option>
           </select>
         </div>
-        <div style="background:var(--paper-soft);border:2px solid #111;border-radius:12px;padding:9px;display:flex;flex-direction:column;gap:6px;">
+        <div style="background:var(--paper-soft);border:2px solid #111;border-radius:10px;padding:9px;display:flex;flex-direction:column;gap:6px;">
           <div style="display:flex;justify-content:space-between;align-items:center;">
             <span style="font-size:0.78rem;font-weight:900;">참여 스터디원 학번 (본인 외)</span>
             <button type="button" class="btn cyan sm" onclick="addParticipantRow()">+ 추가</button>
@@ -200,14 +175,14 @@
         <strong>예약이 완료되었습니다</strong>
         <button type="button" class="btn red sm" onclick="App.closeModal('reserveDoneModal')">닫기</button>
       </div>
-      <div id="reserveDoneSummary" style="background:var(--neo-yellow);border:2px solid #111;border-radius:12px;padding:12px;font-size:0.88rem;font-weight:800;white-space:pre-line;"></div>
+      <div id="reserveDoneSummary" style="background:var(--neo-yellow);border:2px solid #111;border-radius:10px;padding:12px;font-size:0.88rem;font-weight:800;white-space:pre-line;"></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
         <button type="button" class="btn green" onclick="App.downloadReservationIcs(lastCreatedReservation)">일정에 추가 (.ics)</button>
         <button type="button" class="btn cyan" onclick="App.openGoogleCalendar(lastCreatedReservation)">Google 캘린더</button>
       </div>
       <button type="button" class="btn yellow full" onclick="handleShare(lastCreatedReservation)">메신저로 일정 공유</button>
       <div id="reserveShareStatus" style="font-size:0.78rem;font-weight:800;color:#166534;display:none;"></div>
-      <div style="background:#fee2e2;border:2px solid #111;border-radius:12px;padding:10px 12px;font-size:0.78rem;font-weight:800;line-height:1.55;color:#7f1d1d;">
+      <div style="background:#fee2e2;border:2px solid #111;border-radius:10px;padding:10px 12px;font-size:0.78rem;font-weight:800;line-height:1.55;color:#7f1d1d;">
         - 입실 인증은 시작 <strong>30분 전 ~ 30분 후</strong>에 진행해야 합니다.<br>
         - 중간 취소·퇴실 시 해당 시각이 포함된 <strong>30분 블록부터</strong> 즉시 비워집니다.
       </div>
@@ -221,7 +196,7 @@
         <strong>강의실 분할 사용 신청</strong>
         <button type="button" class="btn red sm" onclick="App.closeModal('splitModal')">닫기</button>
       </div>
-      <div id="splitTargetInfo" style="background:var(--paper-soft);border:2px solid #111;border-radius:12px;padding:8px;font-size:0.82rem;font-weight:800;"></div>
+      <div id="splitTargetInfo" style="background:var(--paper-soft);border:2px solid #111;border-radius:10px;padding:8px;font-size:0.82rem;font-weight:800;"></div>
       <form onsubmit="handleRequestSplit(event)" style="display:flex;flex-direction:column;gap:9px;">
         <input type="hidden" id="splitTargetResId">
         <div class="field"><label>신청 인원 수</label><input type="number" id="splitMemberCount" min="1" max="10" value="1" required></div>
@@ -238,7 +213,7 @@
         <strong>입실 인증 (학번 + 현재 GPS 위치)</strong>
         <button type="button" class="btn red sm" onclick="App.closeModal('verifyModal')">닫기</button>
       </div>
-      <div style="font-size:0.78rem;font-weight:800;background:var(--neo-yellow);border:2px solid #111;border-radius:12px;padding:8px;">
+      <div style="font-size:0.78rem;font-weight:800;background:var(--neo-yellow);border:2px solid #111;border-radius:10px;padding:8px;">
         시작 시간 <strong>30분 전 ~ 30분 후</strong> 사이에만 인증 가능합니다.
       </div>
       <form onsubmit="handleStudentIdVerify(event)" style="display:flex;flex-direction:column;gap:9px;">
@@ -256,7 +231,7 @@
         <strong style="font-size:1.05rem;" id="noticeModalTitle">전체 공지</strong>
         <div id="noticeModalPeriod" style="font-size:0.75rem;font-weight:800;color:#555;margin-top:4px;"></div>
       </div>
-      <div id="noticeModalBody" style="font-size:0.9rem;font-weight:700;line-height:1.6;white-space:pre-line;background:var(--paper-soft);border:2px solid #111;border-radius:12px;padding:12px;"></div>
+      <div id="noticeModalBody" style="font-size:0.9rem;font-weight:700;line-height:1.6;white-space:pre-line;background:var(--paper-soft);border:2px solid #111;border-radius:10px;padding:12px;"></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
         <button type="button" class="btn yellow" onclick="hideNoticeToday()">오늘 더 이상 보지 않기</button>
         <button type="button" class="btn" onclick="App.closeModal('noticeModal')">닫기</button>
@@ -271,8 +246,8 @@
         <strong id="systemAlertTitle">안내</strong>
         <button type="button" class="btn red sm" onclick="App.closeModal('systemAlertModal')">닫기</button>
       </div>
-      <div id="systemAlertMessage" style="background:var(--paper-soft);border:2px solid #111;border-radius:12px;padding:12px;font-size:0.88rem;font-weight:800;line-height:1.55;white-space:pre-line;"></div>
-      <div id="systemAlertContact" style="background:#fee2e2;border:2px solid #111;border-radius:12px;padding:9px 11px;font-size:0.78rem;font-weight:800;color:#7f1d1d;">
+      <div id="systemAlertMessage" style="background:var(--paper-soft);border:2px solid #111;border-radius:10px;padding:12px;font-size:0.88rem;font-weight:800;line-height:1.55;white-space:pre-line;"></div>
+      <div id="systemAlertContact" style="background:#fee2e2;border:2px solid #111;border-radius:10px;padding:9px 11px;font-size:0.78rem;font-weight:800;color:#7f1d1d;">
         오류 또는 이용 제한 관련 문의: <strong>관리자 문태양</strong>
       </div>
       <button type="button" class="btn yellow full" onclick="App.closeModal('systemAlertModal')">확인</button>
