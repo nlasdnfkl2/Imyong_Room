@@ -2,56 +2,342 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>스터디룸 QR 입·퇴실 인증 // 동계</title>
+  <meta name="theme-color" content="#22E58B">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="style.css">
   <style>
     :root {
-      --black: #111; --bg: #f8f7f2; --bg-subtle: #f4f4f0; --yellow: #fef08a;
-      --cyan: #67e8f9; --green: #86efac; --red: #fca5a5;
-      --border-thick: 3px solid #111; --shadow-lg: 8px 8px 0 #111;
+      --black: #111111;
+      --paper: #ffffff;
+      --paper-soft: #f4f4f0;
+      --neo-yellow: #ffde00;
+      --neo-cyan: #00c2ff;
+      --neo-green: #22e58b;
+      --neo-pink: #ff5fa2;
+      --neo-purple: #9d4edd;
+      --neo-red: #ff595e;
+      --border-md: 2.5px solid #111111;
+      --border-thick: 3.5px solid #111111;
+      --shadow-sm: 3px 3px 0 #111111;
+      --shadow-lg: 8px 8px 0 #111111;
     }
+
     *, *::before, *::after { box-sizing: border-box; }
-    body { margin: 0; font-family: 'Pretendard Variable', Pretendard, sans-serif; background: var(--bg); color: var(--black); padding: 18px; }
-    .shell { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
-    .card { background: #fff; border: var(--border-thick); box-shadow: var(--shadow-lg); padding: 18px; display: flex; flex-direction: column; gap: 12px; }
-    .badge { display: inline-block; background: var(--yellow); border: 2px solid #111; padding: 3px 9px; font-size: 0.76rem; font-weight: 900; }
-    h1 { margin: 4px 0 0; font-size: 1.28rem; font-weight: 900; }
-    .sub { font-size: 0.84rem; font-weight: 700; color: #333; line-height: 1.5; }
-    .policy-note { background: #fff3cd; border: 2px solid #111; padding: 10px 12px; font-size: 0.78rem; font-weight: 800; line-height: 1.5; }
-    .field { display: flex; flex-direction: column; gap: 5px; }
+    html { font-size: 16px; -webkit-text-size-adjust: 100%; }
+
+    body.theme-qr {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--black);
+      background-color: var(--neo-green);
+      background-image:
+        radial-gradient(rgba(17, 17, 17, 0.14) 1.5px, transparent 1.5px),
+        linear-gradient(135deg, #22e58b 0%, #34d399 48%, #6ee7b7 100%);
+      background-size: 22px 22px, 100% 100%;
+      overflow-x: hidden;
+    }
+
+    /* 배경 원색 도형 포인트 */
+    .neo-bg-shapes {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .neo-shape {
+      position: absolute;
+      border: 3.5px solid #111;
+      box-shadow: 7px 7px 0 #111;
+    }
+    .neo-shape.s1 {
+      width: 155px; height: 155px;
+      border-radius: 34px;
+      background: var(--neo-yellow);
+      top: -34px; right: -30px;
+      transform: rotate(15deg);
+    }
+    .neo-shape.s2 {
+      width: 138px; height: 138px;
+      border-radius: 50%;
+      background: var(--neo-cyan);
+      bottom: 8%; left: -38px;
+    }
+    .neo-shape.s3 {
+      width: 120px; height: 78px;
+      border-radius: 22px;
+      background: var(--neo-pink);
+      top: 32%; right: -42px;
+      transform: rotate(-18deg);
+    }
+    @media (max-width: 560px) {
+      .neo-shape.s1 { width: 112px; height: 112px; top: -36px; right: -32px; }
+      .neo-shape.s2 { width: 100px; height: 100px; bottom: 2%; left: -34px; }
+      .neo-shape.s3 { width: 92px; height: 60px; top: 44%; right: -40px; }
+    }
+
+    .qr-wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 560px;
+      margin: 0 auto;
+      padding:
+        max(16px, env(safe-area-inset-top))
+        max(14px, env(safe-area-inset-right))
+        max(28px, env(safe-area-inset-bottom))
+        max(14px, env(safe-area-inset-left));
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .qr-card {
+      background: rgba(255, 255, 255, 0.96);
+      border: var(--border-thick);
+      border-radius: 22px;
+      box-shadow: var(--shadow-lg);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+    @media (max-width: 480px) {
+      .qr-card { padding: 16px; border-radius: 20px; }
+    }
+
+    .badge {
+      display: inline-block;
+      background: var(--neo-yellow);
+      border: 2px solid #111;
+      border-radius: 999px;
+      box-shadow: 2px 2px 0 #111;
+      padding: 3px 10px;
+      font-size: 0.74rem;
+      font-weight: 900;
+    }
+    h1 {
+      margin: 8px 0 4px;
+      font-size: clamp(1.24rem, 3.8vw, 1.48rem);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+    }
+    .sub {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #333;
+      line-height: 1.5;
+    }
+
+    .policy-note {
+      background: #fff3cd;
+      border: 2px solid #111;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.79rem;
+      font-weight: 800;
+      line-height: 1.5;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
     .field label { font-size: 0.8rem; font-weight: 900; }
-    input, select, textarea { width: 100%; border: 2px solid #111; padding: 10px 11px; font-family: inherit; font-size: 0.92rem; font-weight: 700; background: #fff; }
-    .btn { background: #fff; color: #111; border: 2px solid #111; box-shadow: 3px 3px 0 #111; padding: 11px 14px; font-family: inherit; font-size: 0.92rem; font-weight: 900; cursor: pointer; text-align: center; text-decoration: none; }
-    .btn.yellow { background: var(--yellow); }
-    .btn.cyan { background: var(--cyan); }
-    .btn.green { background: var(--green); }
-    .btn.red { background: var(--red); }
-    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
-    .status-box { border: 2px solid #111; padding: 11px 12px; font-size: 0.84rem; font-weight: 800; line-height: 1.5; background: var(--bg-subtle); white-space: pre-line; }
+
+    input[type="text"], input[type="password"], select, textarea {
+      width: 100%;
+      min-width: 0;
+      border: 2.5px solid #111;
+      border-radius: 12px;
+      box-shadow: 2.5px 2.5px 0 #111;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: #111;
+      background: #fff;
+      outline: none;
+    }
+    input[type="text"]:focus, input[type="password"]:focus, select:focus, textarea:focus {
+      box-shadow: 3px 3px 0 #111, 0 0 0 3px rgba(0, 194, 255, 0.45);
+    }
+    @media (max-width: 560px) {
+      input[type="text"], input[type="password"], select, textarea {
+        font-size: 16px;
+        padding: 11px 12px;
+      }
+    }
+
+    /* 리퀴드 글래스 버튼 */
+    .lg-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      overflow: hidden;
+      font-family: inherit;
+      font-weight: 900;
+      color: #111;
+      text-decoration: none;
+      text-align: center;
+      cursor: pointer;
+      touch-action: manipulation;
+      border: 2.5px solid #111;
+      border-radius: 14px;
+      min-height: 46px;
+      padding: 10px 14px;
+      font-size: 0.92rem;
+      line-height: 1.25;
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.8) 0%, rgba(255, 255, 255, 0.36) 52%, rgba(255, 255, 255, 0.58) 100%);
+      backdrop-filter: blur(14px) saturate(185%);
+      -webkit-backdrop-filter: blur(14px) saturate(185%);
+      box-shadow:
+        4px 4px 0 #111,
+        inset 0 2px 1px rgba(255, 255, 255, 0.92),
+        inset 0 -2px 5px rgba(17, 17, 17, 0.08);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+    .lg-btn::before {
+      content: '';
+      position: absolute;
+      inset: 1px 2px auto 2px;
+      height: 46%;
+      border-radius: 11px 11px 50% 50%;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.75) 0%, rgba(255, 255, 255, 0) 100%);
+      pointer-events: none;
+    }
+    .lg-btn > * { position: relative; z-index: 1; }
+    .lg-btn:hover:not(:disabled) {
+      transform: translate(-1.5px, -1.5px);
+      box-shadow:
+        5.5px 5.5px 0 #111,
+        inset 0 2px 2px rgba(255, 255, 255, 0.96),
+        inset 0 -2px 5px rgba(17, 17, 17, 0.1);
+      filter: brightness(1.03);
+    }
+    .lg-btn:active:not(:disabled) {
+      transform: translate(2.5px, 2.5px);
+      box-shadow: 1.5px 1.5px 0 #111, inset 0 1px 2px rgba(255, 255, 255, 0.65);
+    }
+    .lg-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      filter: grayscale(0.5);
+    }
+    .lg-btn.sm {
+      min-height: 38px;
+      padding: 7px 11px;
+      font-size: 0.8rem;
+      border-radius: 11px;
+      box-shadow: 2.5px 2.5px 0 #111, inset 0 1.5px 1px rgba(255, 255, 255, 0.9);
+    }
+    .lg-btn.full { width: 100%; }
+    .lg-yellow { background: linear-gradient(155deg, rgba(255, 240, 118, 0.9) 0%, rgba(255, 214, 10, 0.64) 56%, rgba(254, 240, 138, 0.8) 100%); }
+    .lg-cyan { background: linear-gradient(155deg, rgba(165, 243, 252, 0.9) 0%, rgba(0, 194, 255, 0.58) 58%, rgba(103, 232, 249, 0.8) 100%); }
+    .lg-green { background: linear-gradient(155deg, rgba(187, 247, 208, 0.92) 0%, rgba(34, 229, 139, 0.62) 58%, rgba(134, 239, 172, 0.84) 100%); }
+    .lg-red { background: linear-gradient(155deg, rgba(254, 202, 202, 0.9) 0%, rgba(255, 89, 94, 0.6) 58%, rgba(252, 165, 165, 0.82) 100%); }
+
+    .status-box {
+      border: 2.5px solid #111;
+      border-radius: 14px;
+      padding: 12px 13px;
+      font-size: 0.86rem;
+      font-weight: 800;
+      line-height: 1.55;
+      background: var(--paper-soft);
+      white-space: pre-line;
+    }
     .status-box.ok { background: #e8fbe4; color: #114718; }
     .status-box.err { background: #fff0f3; color: #8a001e; }
-    .check-row { display: flex; align-items: flex-start; gap: 8px; font-size: 0.82rem; font-weight: 800; background: var(--bg-subtle); border: 2px solid #111; padding: 9px 11px; }
-    .check-row input { width: auto; margin-top: 2px; }
-    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .hidden { display: none !important; }
-    .candidate-card { border: 2px solid #111; background: var(--bg-subtle); padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .candidate-card.is-selected { background: var(--yellow); }
 
+    .check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      font-size: 0.83rem;
+      font-weight: 800;
+      background: var(--paper-soft);
+      border: 2px solid #111;
+      border-radius: 12px;
+      padding: 10px 11px;
+      cursor: pointer;
+    }
+    .check-row input { width: auto; margin-top: 2px; cursor: pointer; flex-shrink: 0; }
+
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .nav-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      padding-top: 4px;
+      border-top: 2px dashed #111;
+    }
+    @media (min-width: 480px) {
+      .nav-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+
+    .candidate-card {
+      border: 2.5px solid #111;
+      border-radius: 14px;
+      background: var(--paper-soft);
+      box-shadow: 3px 3px 0 #111;
+      padding: 11px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .candidate-card.is-selected {
+      background: #fef08a;
+      box-shadow: 4px 4px 0 #111;
+    }
+
+    .hidden { display: none !important; }
+
+    /* 로딩 오버레이 */
     .loading-overlay {
-      display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(255, 255, 255, 0.45);
-      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-      align-items: center; justify-content: center; flex-direction: column; gap: 14px;
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(255, 255, 255, 0.45);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 14px;
     }
     .loading-overlay.is-active { display: flex; }
     .loading-card {
-      background: #fff; border: 3px solid #111; box-shadow: 6px 6px 0 #111;
-      padding: 20px 28px; display: flex; flex-direction: column; align-items: center; gap: 12px;
+      background: #fff;
+      border: 3px solid #111;
+      border-radius: 18px;
+      box-shadow: 6px 6px 0 #111;
+      padding: 20px 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
     }
     .pie-spinner {
-      width: 44px; height: 44px; border-radius: 50%;
-      border: 7px solid var(--yellow); border-top-color: #111;
-      box-shadow: 0 0 0 2.5px #111; background: transparent;
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      border: 7px solid var(--neo-yellow);
+      border-top-color: #111;
+      box-shadow: 0 0 0 2.5px #111;
+      background: transparent;
       animation: pieSpin 1s linear infinite;
     }
     @keyframes pieSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
@@ -123,7 +409,13 @@
     })();
   </script>
 </head>
-<body>
+<body class="theme-qr">
+  <div class="neo-bg-shapes" aria-hidden="true">
+    <span class="neo-shape s1"></span>
+    <span class="neo-shape s2"></span>
+    <span class="neo-shape s3"></span>
+  </div>
+
   <div class="loading-overlay" id="loadingOverlay" aria-live="polite" aria-busy="true">
     <div class="loading-card">
       <div class="pie-spinner"></div>
@@ -131,11 +423,11 @@
     </div>
   </div>
 
-  <div class="shell">
-    <div class="card">
+  <main class="qr-wrap">
+    <section class="qr-card">
       <div>
         <span class="badge">WINTER STUDYROOM QR · 306 · 307 · 308호</span>
-        <h1 id="roomTitle">강의실 QR 인증</h1>
+        <h1 id="roomTitle">강의실 QR 입·퇴실 인증</h1>
         <div class="sub">우정연수관 반경 100m 이내 GPS 위치(2회 검증)로 입실하며, 퇴실·취소는 예약자 비밀번호만 가능합니다.</div>
       </div>
 
@@ -151,14 +443,14 @@
             <option value="307">307호</option>
             <option value="308">308호</option>
           </select>
-          <button type="button" class="btn yellow" onclick="loadRoomStatus()">상태 새로고침</button>
+          <button type="button" class="lg-btn lg-yellow" onclick="loadRoomStatus()"><span>🔄 상태 새로고침</span></button>
         </div>
       </div>
 
       <div id="statusBox" class="status-box">예약 상태를 확인하는 중입니다...</div>
-      <div id="candidateBox" class="hidden" style="display:flex; flex-direction:column; gap:8px;"></div>
+      <div id="candidateBox" class="hidden" style="display:flex;flex-direction:column;gap:8px;"></div>
 
-      <div id="authFormWrap" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
+      <div id="authFormWrap" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
         <div class="field" id="authTypeField">
           <label for="authType">인증 수단</label>
           <select id="authType" onchange="updateAuthPlaceholder()">
@@ -171,59 +463,81 @@
           <input type="password" id="authValue" placeholder="예약자 비밀번호 입력" required>
         </div>
 
-        <div id="checkinCleanupBox" class="hidden" style="display:flex; flex-direction:column; gap:6px;">
-          <label class="check-row">
+        <div id="checkinCleanupBox" class="hidden" style="display:flex;flex-direction:column;gap:7px;">
+          <label class="check-row" for="hasLeftItemsCheck">
             <input type="checkbox" id="hasLeftItemsCheck">
             <span>입실 전 직전 이용자의 짐 방치·뒷정리 미흡이 확인됨</span>
           </label>
           <input type="text" id="checkinCleanupMemo" placeholder="짐 방치·뒷정리 메모 (선택)">
         </div>
 
-        <div id="checkoutCleanupBox" class="hidden" style="display:flex; flex-direction:column; gap:6px;">
-          <label class="check-row">
+        <div id="checkoutCleanupBox" class="hidden" style="display:flex;flex-direction:column;gap:7px;">
+          <label class="check-row" for="checkoutConfirmedCheck">
             <input type="checkbox" id="checkoutConfirmedCheck" checked>
             <span>퇴실 시 짐을 모두 빼고 뒷정리를 완료했습니다. (다음 이용자 확인)</span>
           </label>
-          <label class="check-row">
+          <label class="check-row" for="checkoutHasLeftItemsCheck">
             <input type="checkbox" id="checkoutHasLeftItemsCheck">
             <span>현장에 남은 짐/오염 신고가 있습니다.</span>
           </label>
           <input type="text" id="checkoutCleanupMemo" placeholder="퇴실 정리 메모 (선택)">
         </div>
 
-        <button type="button" class="btn green" id="submitBtn" onclick="submitQrAction()">인증하기</button>
+        <button type="button" class="lg-btn lg-green full" id="submitBtn" onclick="submitQrAction()">
+          <span>인증하기</span>
+        </button>
       </div>
 
-      <div id="emptyActions" class="hidden" style="display:flex; flex-direction:column; gap:8px;">
-        <button type="button" class="btn cyan" id="quickReserveBtn" onclick="goQuickReserve()">빈 시간 바로 예약하기 (로그인 필요)</button>
-        <div style="font-size:0.78rem; font-weight:800; color:#444;">
+      <div id="emptyActions" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
+        <button type="button" class="lg-btn lg-cyan full" id="quickReserveBtn" onclick="goQuickReserve()">
+          <span>빈 시간 바로 예약하기 (로그인 필요)</span>
+        </button>
+        <div style="font-size:0.78rem;font-weight:800;color:#444;line-height:1.45;">
           * 예약이 없는 빈 시간은 임시 사용할 수 있으나, 예약이 잡히면 즉시 퇴실해야 합니다.
         </div>
       </div>
 
-      <div class="row2">
-        <a class="btn" href="room.html">예약 현황 보드로 이동</a>
-        <a class="btn" href="index.html">로그인 화면</a>
-      </div>
-    </div>
-  </div>
+      <nav class="nav-grid" aria-label="페이지 이동">
+        <a class="lg-btn sm lg-cyan" href="mobile.html"><span>📱 모바일</span></a>
+        <a class="lg-btn sm lg-yellow" href="room.html"><span>💻 PC 보드</span></a>
+        <a class="lg-btn sm" href="rules.html"><span>📋 규칙</span></a>
+        <a class="lg-btn sm lg-red" href="index.html"><span>🔑 로그인</span></a>
+      </nav>
+    </section>
+  </main>
 
+  <script src="common.js"></script>
   <script>
-    const GAS_URL = 'https://script.google.com/macros/s/AKfycbwOW3e1P7ytnEFfPmGA4GMC_EaeOsGD_c0nT_wmQa31kMdFEOtHMJZgf3tHpWlXX-Bh/exec';
-    const DEVICE_KEY = 'imyong_device_token_v1';
+    const FALLBACK_GAS_URL = 'https://script.google.com/macros/s/AKfycbwOW3e1P7ytnEFfPmGA4GMC_EaeOsGD_c0nT_wmQa31kMdFEOtHMJZgf3tHpWlXX-Bh/exec';
+    const GAS_URL = (window.App && App.GAS_URL) || FALLBACK_GAS_URL;
+    const DEVICE_KEY = (window.App && App.DEVICE_KEY) || 'imyong_device_token_v1';
 
     let currentStatus = null;
+    let candidateList = [];
     let selectedCandidate = null;
     let loadingCounter = 0;
+
+    function escapeHtml(str) {
+      if (window.App && typeof App.escapeHtml === 'function') return App.escapeHtml(str);
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
 
     function showLoading(msg = '위치 및 예약 정보를 확인 중입니다...') {
       loadingCounter += 1;
       document.getElementById('loadingText').textContent = msg;
       document.getElementById('loadingOverlay').classList.add('is-active');
     }
+
     function hideLoading() {
       loadingCounter = Math.max(0, loadingCounter - 1);
-      if (loadingCounter === 0) document.getElementById('loadingOverlay').classList.remove('is-active');
+      if (loadingCounter === 0) {
+        document.getElementById('loadingOverlay').classList.remove('is-active');
+      }
     }
 
     function getOrCreateDeviceToken() {
@@ -237,6 +551,9 @@
     }
 
     async function collectDeviceFingerprint() {
+      if (window.App && typeof App.collectDeviceFingerprint === 'function') {
+        return App.collectDeviceFingerprint();
+      }
       const info = {
         token: getOrCreateDeviceToken(),
         ua: navigator.userAgent || '',
@@ -285,6 +602,9 @@
     async function callApi(payload, loadingMessage = '서버와 통신 중입니다...') {
       showLoading(loadingMessage);
       try {
+        if (window.App && typeof App.callApi === 'function') {
+          return await App.callApi(payload);
+        }
         const res = await fetch(GAS_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -306,26 +626,35 @@
       loadRoomStatus();
     }
 
-    function selectCandidate(cand) {
+    function selectCandidateByIdx(idx) {
+      const cand = candidateList[idx];
+      if (!cand) return;
       selectedCandidate = cand;
-      renderCandidates(currentStatus.candidates || []);
+      renderCandidates(candidateList);
       applyModeUI(cand.mode, cand);
     }
 
     function renderCandidates(list) {
+      candidateList = Array.isArray(list) ? list : [];
       const box = document.getElementById('candidateBox');
-      if (!list || list.length <= 1) { box.classList.add('hidden'); return; }
+      if (candidateList.length <= 1) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
       box.classList.remove('hidden');
-      box.innerHTML = list.map((c, idx) => {
+      box.innerHTML = candidateList.map((c, idx) => {
         const active = selectedCandidate && selectedCandidate.resId === c.resId && selectedCandidate.mode === c.mode;
         const label = c.mode === 'checkout' ? '퇴실' : '입실';
         return `
           <div class="candidate-card ${active ? 'is-selected' : ''}">
-            <div>
-              <strong>[${label}] ${c.startTime}~${c.endTime}</strong>
-              <div style="font-size:0.78rem; font-weight:800;">예약자: ${c.userName} (${c.memberCount}명)</div>
+            <div style="min-width:0;">
+              <strong>[${label}] ${escapeHtml(c.startTime)}~${escapeHtml(c.endTime)}</strong>
+              <div style="font-size:0.78rem;font-weight:800;margin-top:2px;">예약자: ${escapeHtml(c.userName)} (${Number(c.memberCount || 1)}명)</div>
             </div>
-            <button type="button" class="btn yellow" onclick='selectCandidate(${JSON.stringify(c).replace(/'/g, "&#39;")})'>선택 (#${idx + 1})</button>
+            <button type="button" class="lg-btn sm lg-yellow" onclick="selectCandidateByIdx(${idx})">
+              <span>${active ? '선택됨' : `선택 (#${idx + 1})`}</span>
+            </button>
           </div>`;
       }).join('');
     }
@@ -339,17 +668,20 @@
       const authTypeField = document.getElementById('authTypeField');
       const authTypeSelect = document.getElementById('authType');
 
-      if (mode === 'checkin') {
+      if (mode === 'checkin' && reservation) {
         authWrap.classList.remove('hidden');
         emptyWrap.classList.add('hidden');
         authTypeField.classList.remove('hidden');
         inBox.classList.remove('hidden');
         outBox.classList.add('hidden');
         updateAuthPlaceholder();
-        btn.textContent = '입실 인증 완료하기';
-        btn.className = 'btn green';
-        setStatus(`입실 대상 예약\n예약자: ${reservation.userName} (${reservation.memberCount}명)\n시간: ${reservation.date} ${reservation.startTime} ~ ${reservation.endTime}`, 'ok');
-      } else if (mode === 'checkout') {
+        btn.innerHTML = '<span>입실 인증 완료하기</span>';
+        btn.className = 'lg-btn lg-green full';
+        setStatus(
+          `입실 대상 예약\n예약자: ${reservation.userName} (${Number(reservation.memberCount || 1)}명)\n시간: ${reservation.date} ${reservation.startTime} ~ ${reservation.endTime}`,
+          'ok'
+        );
+      } else if (mode === 'checkout' && reservation) {
         authWrap.classList.remove('hidden');
         emptyWrap.classList.add('hidden');
         authTypeField.classList.add('hidden');
@@ -358,9 +690,12 @@
         outBox.classList.remove('hidden');
         updateAuthPlaceholder();
         document.getElementById('authValueLabel').textContent = '예약자 비밀번호 (퇴실·취소 전용)';
-        btn.textContent = '퇴실 처리 및 뒷정리 확인';
-        btn.className = 'btn yellow';
-        setStatus(`퇴실 대상 예약 (현재 이용 중)\n예약자: ${reservation.userName} (${reservation.memberCount}명)\n시간: ${reservation.date} ${reservation.startTime} ~ ${reservation.endTime}`, 'ok');
+        btn.innerHTML = '<span>퇴실 처리 및 뒷정리 확인</span>';
+        btn.className = 'lg-btn lg-yellow full';
+        setStatus(
+          `퇴실 대상 예약 (현재 이용 중)\n예약자: ${reservation.userName} (${Number(reservation.memberCount || 1)}명)\n시간: ${reservation.date} ${reservation.startTime} ~ ${reservation.endTime}`,
+          'ok'
+        );
       } else if (mode === 'select') {
         authWrap.classList.remove('hidden');
         emptyWrap.classList.add('hidden');
@@ -368,7 +703,8 @@
         inBox.classList.add('hidden');
         outBox.classList.add('hidden');
         updateAuthPlaceholder();
-        btn.textContent = '선택한 예약 인증하기';
+        btn.innerHTML = '<span>선택한 예약 인증하기</span>';
+        btn.className = 'lg-btn lg-green full';
         setStatus('동일 시간대에 입실/퇴실 대상 예약이 여러 건 있습니다. 아래에서 먼저 선택해 주세요.', '');
       } else {
         authWrap.classList.add('hidden');
@@ -400,12 +736,12 @@
         return setStatus((res && res.error) || '상태 조회 실패', 'err');
       }
       currentStatus = res;
-      renderCandidates(res.candidates || []);
       if (res.mode === 'select' && res.candidates && res.candidates.length) {
         selectedCandidate = res.candidates[0];
         renderCandidates(res.candidates);
         applyModeUI(selectedCandidate.mode, selectedCandidate);
       } else {
+        renderCandidates(res.candidates || []);
         applyModeUI(res.mode, res.reservation);
       }
     }
@@ -435,65 +771,76 @@
       const isCheckout = target.mode === 'checkout';
       const authType = isCheckout ? 'password' : document.getElementById('authType').value;
       const authValue = document.getElementById('authValue').value.trim();
-      if (!authValue) return setStatus(isCheckout ? '예약자 비밀번호를 입력해 주세요.' : '비밀번호 또는 학번을 입력해 주세요.', 'err');
+      if (!authValue) {
+        return setStatus(isCheckout ? '예약자 비밀번호를 입력해 주세요.' : '비밀번호 또는 학번을 입력해 주세요.', 'err');
+      }
 
+      const submitBtn = document.getElementById('submitBtn');
       const roomId = document.getElementById('roomSelect').value;
-      const dev = await collectDeviceFingerprint();
+      submitBtn.disabled = true;
 
-      if (isCheckout) {
-        const cleanupConfirmed = document.getElementById('checkoutConfirmedCheck').checked;
-        if (!cleanupConfirmed) return setStatus('퇴실 시 짐 빼기 및 뒷정리 확인을 체크해 주세요.', 'err');
+      try {
+        const dev = await collectDeviceFingerprint();
+
+        if (isCheckout) {
+          const cleanupConfirmed = document.getElementById('checkoutConfirmedCheck').checked;
+          if (!cleanupConfirmed) {
+            return setStatus('퇴실 시 짐 빼기 및 뒷정리 확인을 체크해 주세요.', 'err');
+          }
+          const res = await callApi({
+            action: 'qrCheckOut',
+            roomId,
+            resId: target.resId,
+            authType: 'password',
+            authValue,
+            cleanupConfirmed: true,
+            hasLeftItems: document.getElementById('checkoutHasLeftItemsCheck').checked,
+            cleanupMemo: document.getElementById('checkoutCleanupMemo').value.trim(),
+            deviceHash: dev.deviceHash,
+            deviceInfo: dev.deviceInfo
+          }, '퇴실 및 뒷정리 기록 중...');
+          if (!res || !res.ok) return setStatus((res && res.error) || '퇴실 처리 실패', 'err');
+          document.getElementById('authFormWrap').classList.add('hidden');
+          setStatus(res.message || '퇴실 처리가 완료되었습니다.', 'ok');
+          return;
+        }
+
+        let sample1, sample2;
+        try {
+          showLoading('1차 GPS 위치 확인 중...');
+          sample1 = await getGeoSample(10000);
+          hideLoading();
+          await sleep(1200);
+          showLoading('2차 GPS 위치 검증 중...');
+          sample2 = await getGeoSample(10000);
+          hideLoading();
+        } catch (err) {
+          hideLoading();
+          return setStatus(err.message || 'GPS 확인 실패', 'err');
+        }
+
         const res = await callApi({
-          action: 'qrCheckOut',
+          action: 'qrCheckIn',
           roomId,
           resId: target.resId,
-          authType: 'password',
+          authType,
           authValue,
-          cleanupConfirmed: true,
-          hasLeftItems: document.getElementById('checkoutHasLeftItemsCheck').checked,
-          cleanupMemo: document.getElementById('checkoutCleanupMemo').value.trim(),
+          sample1,
+          sample2,
+          cleanupReport: {
+            hasLeftItems: document.getElementById('hasLeftItemsCheck').checked,
+            memo: document.getElementById('checkinCleanupMemo').value.trim()
+          },
           deviceHash: dev.deviceHash,
           deviceInfo: dev.deviceInfo
-        }, '퇴실 및 뒷정리 기록 중...');
-        if (!res || !res.ok) return setStatus((res && res.error) || '퇴실 처리 실패', 'err');
+        }, '입실 인증 확인 중...');
+
+        if (!res || !res.ok) return setStatus((res && res.error) || '입실 인증 실패', 'err');
         document.getElementById('authFormWrap').classList.add('hidden');
-        setStatus(res.message || '퇴실 처리가 완료되었습니다.', 'ok');
-        return;
+        setStatus(res.message || '입실 인증이 완료되었습니다!', 'ok');
+      } finally {
+        submitBtn.disabled = false;
       }
-
-      let sample1, sample2;
-      try {
-        showLoading('1차 GPS 위치 확인 중...');
-        sample1 = await getGeoSample(10000);
-        hideLoading();
-        await sleep(1200);
-        showLoading('2차 GPS 위치 검증 중...');
-        sample2 = await getGeoSample(10000);
-        hideLoading();
-      } catch (err) {
-        hideLoading();
-        return setStatus(err.message || 'GPS 확인 실패', 'err');
-      }
-
-      const res = await callApi({
-        action: 'qrCheckIn',
-        roomId,
-        resId: target.resId,
-        authType,
-        authValue,
-        sample1,
-        sample2,
-        cleanupReport: {
-          hasLeftItems: document.getElementById('hasLeftItemsCheck').checked,
-          memo: document.getElementById('checkinCleanupMemo').value.trim()
-        },
-        deviceHash: dev.deviceHash,
-        deviceInfo: dev.deviceInfo
-      }, '입실 인증 확인 중...');
-
-      if (!res || !res.ok) return setStatus((res && res.error) || '입실 인증 실패', 'err');
-      document.getElementById('authFormWrap').classList.add('hidden');
-      setStatus(res.message || '입실 인증이 완료되었습니다!', 'ok');
     }
 
     function goQuickReserve() {
@@ -514,4 +861,3 @@
   </script>
 </body>
 </html>
-```[cite: 12]
