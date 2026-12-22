@@ -154,12 +154,12 @@
       md.style.zIndex = '25000';
       md.innerHTML = `
         <div class="modal-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2.5px solid #111;padding-bottom:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:var(--border-md);padding-bottom:8px;">
             <strong id="systemAlertTitle">안내</strong>
             <button type="button" class="btn red sm" onclick="App.closeModal('systemAlertModal')">닫기</button>
           </div>
-          <div id="systemAlertMessage" style="background:var(--paper-soft);border:2px solid #111;border-radius:12px;padding:12px;font-size:0.88rem;font-weight:800;line-height:1.55;white-space:pre-line;"></div>
-          <div id="systemAlertContact" style="background:#fee2e2;border:2px solid #111;border-radius:12px;padding:9px 11px;font-size:0.78rem;font-weight:800;color:#7f1d1d;">
+          <div id="systemAlertMessage" style="background:var(--paper-soft);border:2px solid var(--black);border-radius:0;padding:12px;font-size:0.88rem;font-weight:800;line-height:1.55;white-space:pre-line;"></div>
+          <div id="systemAlertContact" style="background:var(--neo-red-soft);border:2px solid var(--neo-red-line);border-radius:0;padding:9px 11px;font-size:0.78rem;font-weight:800;color:var(--neo-red-text);">
             오류 또는 이용 제한 관련 문의: <strong>관리자 문태양</strong>
           </div>
           <button type="button" class="btn yellow full" onclick="App.closeModal('systemAlertModal')">확인</button>
