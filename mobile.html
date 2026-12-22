@@ -194,6 +194,29 @@
     }
     .m-slot-row .slot-btn { min-height: 34px; padding: 4px; font-size: 0.72rem; border-radius: 0; }
 
+    .past-toggle-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--paper-soft);
+      border: 2px solid var(--black);
+      padding: 8px 10px;
+      margin-top: 10px;
+      font-size: 0.8rem;
+      font-weight: 800;
+    }
+    .past-res-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .res-card.is-past {
+      opacity: 0.82;
+      background: var(--paper-soft);
+    }
+
     .m-dock {
       position: fixed;
       left: 50%;
@@ -433,6 +456,11 @@
       </div>
       <div class="panel-head"><h2>내 예약 · 참여 목록</h2></div>
       <div class="res-list" id="myReservationsList"></div>
+      <div class="past-toggle-bar">
+        <span id="pastResSummary">지난 예약 (0건)</span>
+        <button type="button" class="btn sm white" id="togglePastBtn" onclick="togglePastReservations()">지난 예약 열기</button>
+      </div>
+      <div class="past-res-wrap hidden" id="pastReservationsList"></div>
     </section>
 
     <!-- 분할 사용 -->
@@ -601,10 +629,24 @@
     let calYear = new Date().getFullYear(), calMonth = new Date().getMonth();
     let lastCreatedReservation = null;
     let pendingVerifyDraft = null;
+    let showPastReservations = false;
     const isAdmin = () => App.isAdminUser(session && session.user);
     const isOwnerRes = (r) => typeof App.isReservationOwner === 'function'
       ? App.isReservationOwner(r, session && session.user)
       : (r && (r.isOwner === true || (!r.isMasked && String(r.userId) === String(session.user.userId))));
+
+    function isReservationEnded(r) {
+      if (!r || !r.date) return false;
+      const today = App.todayIso();
+      if (r.date < today) return true;
+      if (r.date > today) return false;
+      return App.toMin(r.endTime) <= App.nowMinutes();
+    }
+
+    function togglePastReservations() {
+      showPastReservations = !showPastReservations;
+      renderMine();
+    }
 
     function switchView(v) {
       ['launcher', 'home', 'board', 'calendar', 'mine', 'split', 'report'].forEach(k => {
@@ -735,33 +777,60 @@
       switchView('board');
     }
 
+    function buildReservationCardHtml(r, isPast) {
+      const isOwner = isOwnerRes(r);
+      const pIds = App.parseParticipantIds(r);
+      const curBlock = App.currentBlockHhmm(), today = App.todayIso();
+      const canMutate = !isPast && (isOwner || isAdmin());
+      return `<div class="res-card ${isPast ? 'is-past' : ''}">
+        <div>
+          <strong>${App.escapeHtml(r.roomId)}호 · ${App.escapeHtml(r.date)} ${App.escapeHtml(r.startTime)}~${App.escapeHtml(r.endTime)}</strong>
+          ${isPast ? '<span class="split-badge" style="background:var(--paper-soft);color:var(--muted-text);border:1px solid var(--black);">종료됨</span>' : ''}
+          ${!isOwner ? '<span class="split-badge" style="background:var(--black);color:var(--neo-yellow);">참여</span>' : ''}
+          <div style="font-size:0.78rem;font-weight:800;margin-top:3px;">
+            예약자: ${App.escapeHtml(r.userName)} · ${Number(r.memberCount || 1)}명 · 인증: ${r.checkInStatus === 'checked_in' ? '완료' : '대기'}
+            ${pIds.length ? `<br>참여 학번: ${App.escapeHtml(pIds.join(', '))}` : ''}
+          </div>
+        </div>
+        <div class="row-actions">
+          ${canMutate && App.canExtendReservation(r, blocks, reservations) ? `<button type="button" class="btn yellow sm" onclick="extendRes30('${App.escapeHtml(r.resId)}')">+30분</button>` : ''}
+          ${canMutate && r.date === today ? `<button type="button" class="btn sm" onclick="cancelResFrom('${App.escapeHtml(r.resId)}','${curBlock}')">${curBlock}부터 비우기</button>` : ''}
+          <button type="button" class="btn yellow sm" onclick="icsById('${App.escapeHtml(r.resId)}')">일정</button>
+          <button type="button" class="btn sm" onclick="shareById('${App.escapeHtml(r.resId)}')">공유</button>
+          ${!isPast && r.checkInStatus !== 'checked_in' ? `<button type="button" class="btn black sm" onclick="openVerifyModal('${App.escapeHtml(r.resId)}')">입실인증</button>` : ''}
+          ${canMutate ? `<button type="button" class="btn red sm" onclick="cancelRes('${App.escapeHtml(r.resId)}')">취소</button>` : ''}
+        </div>
+      </div>`;
+    }
+
     function renderMine() {
       const mine = reservations.filter(r => App.isMyOrParticipantRes(r, session.user));
-      const curBlock = App.currentBlockHhmm(), today = App.todayIso();
+      const activeList = mine
+        .filter(r => !isReservationEnded(r))
+        .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
+      const pastList = mine
+        .filter(r => isReservationEnded(r))
+        .sort((a, b) => `${b.date} ${b.startTime}`.localeCompare(`${a.date} ${a.startTime}`));
+
       const wrap = document.getElementById('myReservationsList');
-      if (!mine.length) { wrap.innerHTML = `<div class="res-card">예약된 내역이 없습니다.</div>`; return; }
-      wrap.innerHTML = mine.map(r => {
-        const isOwner = isOwnerRes(r);
-        const pIds = App.parseParticipantIds(r);
-        return `<div class="res-card">
-          <div>
-            <strong>${App.escapeHtml(r.roomId)}호 · ${App.escapeHtml(r.date)} ${App.escapeHtml(r.startTime)}~${App.escapeHtml(r.endTime)}</strong>
-            ${!isOwner ? '<span class="split-badge" style="background:var(--black);color:var(--neo-yellow);">참여</span>' : ''}
-            <div style="font-size:0.78rem;font-weight:800;margin-top:3px;">
-              예약자: ${App.escapeHtml(r.userName)} · ${Number(r.memberCount || 1)}명 · 인증: ${r.checkInStatus === 'checked_in' ? '완료' : '대기'}
-              ${pIds.length ? `<br>참여 학번: ${App.escapeHtml(pIds.join(', '))}` : ''}
-            </div>
-          </div>
-          <div class="row-actions">
-            ${(isOwner || isAdmin()) && App.canExtendReservation(r, blocks, reservations) ? `<button type="button" class="btn yellow sm" onclick="extendRes30('${App.escapeHtml(r.resId)}')">+30분</button>` : ''}
-            ${(isOwner || isAdmin()) && r.date === today ? `<button type="button" class="btn sm" onclick="cancelResFrom('${App.escapeHtml(r.resId)}','${curBlock}')">${curBlock}부터 비우기</button>` : ''}
-            <button type="button" class="btn yellow sm" onclick="icsById('${App.escapeHtml(r.resId)}')">일정</button>
-            <button type="button" class="btn sm" onclick="shareById('${App.escapeHtml(r.resId)}')">공유</button>
-            ${r.checkInStatus !== 'checked_in' ? `<button type="button" class="btn black sm" onclick="openVerifyModal('${App.escapeHtml(r.resId)}')">입실인증</button>` : ''}
-            ${(isOwner || isAdmin()) ? `<button type="button" class="btn red sm" onclick="cancelRes('${App.escapeHtml(r.resId)}')">취소</button>` : ''}
-          </div>
-        </div>`;
-      }).join('');
+      wrap.innerHTML = activeList.length
+        ? activeList.map(r => buildReservationCardHtml(r, false)).join('')
+        : `<div class="res-card">진행 중이거나 예정된 예약이 없습니다.</div>`;
+
+      const summaryEl = document.getElementById('pastResSummary');
+      const toggleBtn = document.getElementById('togglePastBtn');
+      const pastWrap = document.getElementById('pastReservationsList');
+      summaryEl.textContent = `지난 예약 (${pastList.length}건 · 취소/연장 불가)`;
+      toggleBtn.textContent = showPastReservations ? '지난 예약 닫기' : '지난 예약 열기';
+      toggleBtn.disabled = pastList.length === 0;
+      pastWrap.classList.toggle('hidden', !showPastReservations);
+      if (showPastReservations) {
+        pastWrap.innerHTML = pastList.length
+          ? pastList.map(r => buildReservationCardHtml(r, true)).join('')
+          : `<div class="res-card is-past">지난 예약 내역이 없습니다.</div>`;
+      } else {
+        pastWrap.innerHTML = '';
+      }
     }
 
     function renderSplits() {
@@ -986,18 +1055,24 @@
     }
 
     async function extendRes30(resId) {
+      const r = reservations.find(x => x.resId === resId);
+      if (!r || isReservationEnded(r)) return App.showSystemAlert('종료 시간이 지난 예약은 연장할 수 없습니다.', '연장 불가', false);
       const res = await App.callApi({ action: 'extendReservation', resId }, '30분 연장 중...');
       if (!res || !res.ok) return App.showSystemAlert((res && res.error) || '연장할 수 없습니다.');
       await refreshAll();
       App.showSystemAlert(res.message || '30분 연장되었습니다.', '연장 완료', false);
     }
     async function cancelResFrom(resId, cancelAtTime) {
+      const r = reservations.find(x => x.resId === resId);
+      if (!r || isReservationEnded(r)) return App.showSystemAlert('종료 시간이 지난 예약은 비울 수 없습니다.', '처리 불가', false);
       if (!confirm(`${cancelAtTime} 블록부터 비울까요?`)) return;
       const res = await App.callApi({ action: 'cancelReservation', resId, partial: true, cancelAtTime }, '비우기 처리 중...');
       if (!res || !res.ok) return App.showSystemAlert((res && res.error) || '취소 실패');
       await refreshAll();
     }
     async function cancelRes(resId) {
+      const r = reservations.find(x => x.resId === resId);
+      if (!r || isReservationEnded(r)) return App.showSystemAlert('종료 시간이 지난 예약은 취소할 수 없습니다.', '취소 불가', false);
       if (!confirm('이 예약을 취소할까요?')) return;
       const res = await App.callApi({ action: 'cancelReservation', resId }, '예약 취소 중...');
       if (!res || !res.ok) return App.showSystemAlert((res && res.error) || '취소 실패');
@@ -1051,7 +1126,7 @@
     }
 
     function openVerifyModal(resId) {
-      const list = reservations.filter(r => r.checkInStatus !== 'checked_in' && (isAdmin() || App.isMyOrParticipantRes(r, session.user)));
+      const list = reservations.filter(r => !isReservationEnded(r) && r.checkInStatus !== 'checked_in' && (isAdmin() || App.isMyOrParticipantRes(r, session.user)));
       if (!list.length) return App.showSystemAlert('인증 대기 중인 예약이 없습니다.', '안내', false);
       const sel = document.getElementById('verifyResId');
       sel.innerHTML = list.map(r => `<option value="${App.escapeHtml(r.resId)}">${App.escapeHtml(r.roomId)}호 ${App.escapeHtml(r.date)} ${App.escapeHtml(r.startTime)}~${App.escapeHtml(r.endTime)}</option>`).join('');
