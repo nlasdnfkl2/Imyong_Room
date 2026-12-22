@@ -1,0 +1,26 @@
+{
+  "name": "동계 스터디룸 예약 (306·307·308호)",
+  "short_name": "스터디룸",
+  "description": "공주대학교 우정연수관 동계 스터디룸 예약 및 QR 입·퇴실 인증",
+  "lang": "ko",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFE600",
+  "theme_color": "#1D4ED8",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
