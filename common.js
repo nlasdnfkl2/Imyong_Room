@@ -519,9 +519,20 @@
   function parseParticipantIds(res) {
     return String(res.participantStudentIds || '').split(',').map(s => s.trim()).filter(Boolean);
   }
-  function isMyOrParticipantRes(res, user) {
+  function isReservationOwner(res, user) {
+    if (!res) return false;
+    if (res.isOwner === true) return true;
+    if (res.isMasked) return false;
     if (!user) return false;
-    if (String(res.userId) === String(user.userId)) return true;
+    const uid = String(res.userId || '').trim();
+    return !!(uid && uid === String(user.userId || '').trim());
+  }
+  function isMyOrParticipantRes(res, user) {
+    if (!res) return false;
+    if (res.isOwner === true || res.isParticipant === true) return true;
+    if (res.isMasked) return false;
+    if (!user) return false;
+    if (isReservationOwner(res, user)) return true;
     const mySid = String(user.studentId || '').trim();
     return !!(mySid && parseParticipantIds(res).includes(mySid));
   }
@@ -730,7 +741,7 @@
     isKoreanHoliday, getAllowedDateRange, isDateWithinAllowedRange,
     getEffectiveBlocks, doesBlockMatchDate, getMatchingBlocks, findBlockReason,
     formatBlockLabel, isFullDayBlocked, getDayBlockSummary,
-    parseParticipantIds, isMyOrParticipantRes, canExtendReservation,
+    parseParticipantIds, isReservationOwner, isMyOrParticipantRes, canExtendReservation,
     downloadReservationIcs, openGoogleCalendar, shareReservation,
     getGeoSample,
     isNoticeWithinPeriod, getNoticeStatusInfo, formatNoticePeriodText,
