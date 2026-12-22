@@ -1,0 +1,696 @@
+(function (global) {
+  'use strict';
+
+  const CONFIG = {
+    GAS_URL: 'https://script.google.com/macros/s/AKfycbwOW3e1P7ytnEFfPmGA4GMC_EaeOsGD_c0nT_wmQa31kMdFEOtHMJZgf3tHpWlXX-Bh/exec',
+    REPO_API: 'https://api.github.com/repos/nlasdnfkl2/Imyong_Room/commits/main',
+    SHA_KEY: 'imyong_gh_commit_sha',
+    RELOAD_GUARD_KEY: 'imyong_gh_reload_guard',
+    SESSION_KEY: 'imyong_room_session',
+    MAINT_BYPASS_KEY: 'imyong_maint_bypass',
+    DEVICE_KEY: 'imyong_device_token_v1',
+    NOTICE_HIDE_KEY: 'imyong_notice_hide_date',
+    RULES_VERSION: 'winter_2026_v1',
+    SAME_DAY_BOOKING_CUTOFF_DATE: '2026-12-23',
+    DEFAULT_MAX_ADVANCE_DAYS: 2,
+    FIXED_SOLAR_HOLIDAYS_MMDD: new Set(['01-01', '03-01', '05-05', '06-06', '08-15', '10-03', '10-09', '12-25']),
+    HOLIDAY_DATES: new Set(['2026-12-25', '2027-01-01', '2027-02-08', '2027-02-09', '2027-02-10']),
+    GRAD_SCHOOL_308_BLOCK: {
+      roomId: '308', startDate: '2027-01-11', endDate: '2027-01-22',
+      daysOfWeek: '1,2,3,4,5,6', startTime: '09:00', endTime: '17:30',
+      reason: '대학원 수업', ruleType: 'time_range'
+    },
+    SEASONAL_DEFAULT_RULE: {
+      roomId: '307', startDate: '2026-12-22', endDate: '2027-02-28',
+      daysOfWeek: '1,2,3,4,5,6', startTime: '09:00', endTime: '12:00',
+      reason: '계절학기 운영 시간', ruleType: 'seasonal'
+    }
+  };
+
+  const TIME_SLOTS = [];
+  for (let m = 0; m < 24 * 60; m += 30) {
+    TIME_SLOTS.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
+  }
+  const END_SLOTS = [...TIME_SLOTS.slice(1), '24:00'];
+
+  let loadingCounter = 0;
+  let deferredInstallPrompt = null;
+  let installedListenerBound = false;
+
+  /* ───── GitHub 캐시 자동 갱신 ───── */
+  async function getRemoteVersion() {
+    try {
+      const res = await fetch(CONFIG.REPO_API, { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.sha) return String(data.sha).slice(0, 12);
+      }
+    } catch (_) {}
+    try {
+      const head = await fetch('index.html?_=' + Date.now(), { method: 'HEAD', cache: 'no-store' });
+      const ver = head.headers.get('etag') || head.headers.get('last-modified');
+      if (ver) return ver.trim();
+    } catch (_) {}
+    return '';
+  }
+
+  async function clearBrowserCaches() {
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k => caches.delete(k)));
+    }
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map(r => r.update().catch(() => {})));
+    }
+  }
+
+  async function checkAndRefresh() {
+    const remoteVer = await getRemoteVersion();
+    if (!remoteVer) return;
+    const prevVer = localStorage.getItem(CONFIG.SHA_KEY);
+    if (!prevVer) {
+      localStorage.setItem(CONFIG.SHA_KEY, remoteVer);
+      return;
+    }
+    if (prevVer !== remoteVer && sessionStorage.getItem(CONFIG.RELOAD_GUARD_KEY) !== remoteVer) {
+      localStorage.setItem(CONFIG.SHA_KEY, remoteVer);
+      sessionStorage.setItem(CONFIG.RELOAD_GUARD_KEY, remoteVer);
+      await clearBrowserCaches();
+      const url = new URL(window.location.href);
+      url.searchParams.set('v', remoteVer);
+      window.location.replace(url.toString());
+    }
+  }
+
+  function initAutoUpdate() {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', checkAndRefresh, { once: true });
+    } else {
+      checkAndRefresh();
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') checkAndRefresh();
+    });
+  }
+
+  /* ───── 기본 유틸 ───── */
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function toMin(hhmm) { const [h, m] = String(hhmm || '').split(':').map(Number); return (h || 0) * 60 + (m || 0); }
+  function minsToHhmm(mins) {
+    const c = Math.max(0, Math.min(24 * 60, Number(mins) || 0));
+    return `${String(Math.floor(c / 60)).padStart(2, '0')}:${String(c % 60).padStart(2, '0')}`;
+  }
+  function todayIso() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+  function addDaysIso(iso, days) {
+    const [y, m, d] = iso.split('-').map(Number);
+    const dt = new Date(y, m - 1, d + days);
+    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+  }
+  function getDayOfWeek(iso) {
+    const [y, m, d] = String(iso || '').split('-').map(Number);
+    return new Date(y, (m || 1) - 1, d || 1).getDay();
+  }
+  function nowMinutes() { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
+  function currentBlockHhmm() {
+    const d = new Date();
+    return `${String(d.getHours()).padStart(2, '0')}:${d.getMinutes() < 30 ? '00' : '30'}`;
+  }
+  function getCurrentAndNextTimeSlots() {
+    const now = nowMinutes();
+    let startSlot = TIME_SLOTS[0];
+    if (now >= 24 * 60) startSlot = TIME_SLOTS[TIME_SLOTS.length - 1];
+    else {
+      for (let i = TIME_SLOTS.length - 1; i >= 0; i--) {
+        if (now >= toMin(TIME_SLOTS[i])) { startSlot = TIME_SLOTS[i]; break; }
+      }
+    }
+    return { startSlot, endSlot: minsToHhmm(Math.min(toMin(startSlot) + 60, 24 * 60)) };
+  }
+  function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+  /* ───── UI 공용 오버레이 & 모달 ───── */
+  function ensureSharedUI() {
+    if (!document.getElementById('loadingOverlay')) {
+      const ov = document.createElement('div');
+      ov.id = 'loadingOverlay';
+      ov.className = 'loading-overlay';
+      ov.setAttribute('aria-live', 'polite');
+      ov.setAttribute('aria-busy', 'true');
+      ov.innerHTML = `<div class="loading-card"><div class="pie-spinner"></div><div class="loading-text" id="loadingText">서버와 통신 중입니다...</div></div>`;
+      document.body.appendChild(ov);
+    }
+    if (!document.getElementById('systemAlertModal')) {
+      const md = document.createElement('div');
+      md.id = 'systemAlertModal';
+      md.className = 'modal-backdrop';
+      md.style.zIndex = '25000';
+      md.innerHTML = `
+        <div class="modal-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2.5px solid #111;padding-bottom:8px;">
+            <strong id="systemAlertTitle">안내</strong>
+            <button type="button" class="btn red sm" onclick="App.closeModal('systemAlertModal')">닫기</button>
+          </div>
+          <div id="systemAlertMessage" style="background:var(--paper-soft);border:2px solid #111;border-radius:12px;padding:12px;font-size:0.88rem;font-weight:800;line-height:1.55;white-space:pre-line;"></div>
+          <div id="systemAlertContact" style="background:#fee2e2;border:2px solid #111;border-radius:12px;padding:9px 11px;font-size:0.78rem;font-weight:800;color:#7f1d1d;">
+            오류 또는 이용 제한 관련 문의: <strong>관리자 문태양</strong>
+          </div>
+          <button type="button" class="btn yellow full" onclick="App.closeModal('systemAlertModal')">확인</button>
+        </div>`;
+      document.body.appendChild(md);
+    }
+  }
+
+  function openModal(id) { const el = document.getElementById(id); if (el) el.classList.add('is-open'); }
+  function closeModal(id) { const el = document.getElementById(id); if (el) el.classList.remove('is-open'); }
+
+  function showLoading(msg = '서버와 통신 중입니다...') {
+    ensureSharedUI();
+    loadingCounter += 1;
+    const t = document.getElementById('loadingText');
+    if (t && msg) t.textContent = msg;
+    document.getElementById('loadingOverlay').classList.add('is-active');
+  }
+  function hideLoading() {
+    loadingCounter = Math.max(0, loadingCounter - 1);
+    const el = document.getElementById('loadingOverlay');
+    if (loadingCounter === 0 && el) el.classList.remove('is-active');
+  }
+  function showSystemAlert(message, title = '오류 및 제한 안내', showContact = true) {
+    ensureSharedUI();
+    document.getElementById('systemAlertTitle').textContent = title;
+    document.getElementById('systemAlertMessage').textContent = String(message || '요청을 처리하지 못했습니다.');
+    document.getElementById('systemAlertContact').style.display = showContact ? 'block' : 'none';
+    openModal('systemAlertModal');
+  }
+
+  /* ───── 세션 / 권한 / 기기 지문 / 규칙 동의 ───── */
+  function getSession() {
+    try { return JSON.parse(localStorage.getItem(CONFIG.SESSION_KEY) || 'null'); } catch (_) { return null; }
+  }
+  function saveSession(data) { localStorage.setItem(CONFIG.SESSION_KEY, JSON.stringify(data)); }
+  function clearSession() { localStorage.removeItem(CONFIG.SESSION_KEY); }
+  function isAdminUser(user) { return !!(user && String(user.role || '').toLowerCase() === 'admin'); }
+  function getRulesConsentKey(userId) {
+    return `imyong_rules_agreed_${CONFIG.RULES_VERSION}_${String(userId || '').trim()}`;
+  }
+  function hasAgreedRulesCache(userId) {
+    if (!userId) return false;
+    try { return localStorage.getItem(getRulesConsentKey(userId)) === '1'; } catch (_) { return false; }
+  }
+  function setAgreedRulesCache(userId) {
+    if (!userId) return;
+    try { localStorage.setItem(getRulesConsentKey(userId), '1'); } catch (_) {}
+  }
+
+  function getOrCreateDeviceToken() {
+    let t = '';
+    try { t = localStorage.getItem(CONFIG.DEVICE_KEY) || ''; } catch (_) {}
+    if (!t) {
+      t = 'dev_' + Math.random().toString(36).slice(2) + '_' + Date.now().toString(36);
+      try { localStorage.setItem(CONFIG.DEVICE_KEY, t); } catch (_) {}
+    }
+    return t;
+  }
+
+  async function collectDeviceFingerprint() {
+    const info = {
+      token: getOrCreateDeviceToken(),
+      ua: navigator.userAgent || '',
+      platform: navigator.platform || '',
+      lang: navigator.language || '',
+      tz: Intl.DateTimeFormat().resolvedOptions().timeZone || '',
+      screen: `${screen.width}x${screen.height}x${screen.colorDepth}`,
+      cores: navigator.hardwareConcurrency || 0,
+      mem: navigator.deviceMemory || 0
+    };
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(info)));
+    const hash = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    return { deviceHash: hash, deviceInfo: info };
+  }
+
+  /* ───── API 통신 ───── */
+  async function callApi(payload, opts = {}) {
+    const { loadingMessage = '', includeToken = true, handleAuthError = true } =
+      typeof opts === 'string' ? { loadingMessage: opts } : opts;
+    if (loadingMessage) showLoading(loadingMessage);
+    try {
+      const s = getSession();
+      const body = includeToken && s && s.token && !payload.token
+        ? Object.assign({ token: s.token }, payload)
+        : Object.assign({}, payload);
+      const res = await fetch(CONFIG.GAS_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(body)
+      });
+      const text = await res.text();
+      let json;
+      try { json = JSON.parse(text); } catch (_) { return { ok: false, error: '서버 응답 형식 오류' }; }
+      if (handleAuthError && json && json.authError) {
+        clearSession();
+        window.location.replace('index.html?expired=1');
+      }
+      return json;
+    } catch (_) {
+      return { ok: false, error: '네트워크 오류가 발생했습니다.' };
+    } finally {
+      if (loadingMessage) hideLoading();
+    }
+  }
+
+  async function verifyTokenOnServer(token) {
+    if (!token) return { ok: false, valid: false };
+    return callApi({ action: 'verifySession', token }, { includeToken: false, handleAuthError: false });
+  }
+
+  /* ───── 환경 감지 & 권한 가드 라우팅 ───── */
+  function isMobileEnv() {
+    const ua = navigator.userAgent || '';
+    const mobileUa = /Android|iPhone|iPod|BlackBerry|IEMobile|Opera Mini|Mobile/i.test(ua);
+    return mobileUa || window.innerWidth <= 820;
+  }
+
+  function getTargetUrl(target) {
+    if (target === 'mobile') return 'mobile.html';
+    if (target === 'pc') return 'room.html';
+    if (target === 'admin') return 'admin.html';
+    if (target === 'qr') return 'qr.html';
+    if (target === 'rules') return 'rules.html';
+    return isMobileEnv() ? 'mobile.html' : 'room.html';
+  }
+
+  function getDefaultTargetForEnv() {
+    return isMobileEnv() ? 'mobile' : 'pc';
+  }
+
+  async function navigateWithGuard(target, options = {}) {
+    const { query = '', sessionOverride = null, skipServerVerify = false } = options;
+    const suffix = query ? (query.startsWith('?') ? query : `?${query}`) : '';
+
+    if (target === 'rules' || target === 'qr') {
+      window.location.href = getTargetUrl(target) + suffix;
+      return true;
+    }
+
+    const s = sessionOverride || getSession();
+    if (!s || !s.token) {
+      showSystemAlert('로그인이 필요합니다.', '인증 필요', false);
+      return false;
+    }
+
+    if (target === 'admin') {
+      if (!isAdminUser(s.user)) {
+        showSystemAlert('관리자 권한이 없는 계정입니다.\n관리자 페이지는 권한이 부여된 계정만 진입할 수 있습니다.', '접근 차단', false);
+        return false;
+      }
+      if (!skipServerVerify) {
+        showLoading('관리자 권한을 확인하는 중...');
+        const v = await verifyTokenOnServer(s.token);
+        hideLoading();
+        if (!v || !v.ok || !v.valid || !isAdminUser(v.user)) {
+          showSystemAlert('서버 권한 검증 결과 관리자 권한이 없습니다.', '접근 차단', false);
+          return false;
+        }
+        saveSession({ token: s.token, user: v.user });
+      }
+    }
+
+    window.location.href = getTargetUrl(target) + suffix;
+    return true;
+  }
+
+  async function enforceMaintenanceFromIndex() {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('bypass') === '1' || sessionStorage.getItem(CONFIG.MAINT_BYPASS_KEY) === '1') return false;
+    try {
+      const res = await fetch(`index.html?t=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) return false;
+      const html = await res.text();
+      if (/const\s+MAINTENANCE_MODE\s*=\s*true\s*;/.test(html)) {
+        clearSession();
+        window.location.replace('index.html?maintenance=1');
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  async function guardPage(opts = {}) {
+    const { requireAdmin = false } = opts;
+    if (await enforceMaintenanceFromIndex()) return null;
+    const s = getSession();
+    if (!s || !s.token || !s.user) {
+      window.location.replace('index.html?expired=1');
+      return null;
+    }
+    if (requireAdmin) {
+      if (!isAdminUser(s.user)) {
+        showSystemAlert('관리자 권한이 없습니다. 이전 화면으로 이동합니다.', '접근 차단', false);
+        setTimeout(() => window.location.replace(getTargetUrl(getDefaultTargetForEnv())), 1200);
+        return null;
+      }
+      const v = await verifyTokenOnServer(s.token);
+      if (!v || !v.ok || !v.valid || !isAdminUser(v.user)) {
+        showSystemAlert('서버 검증 결과 관리자 권한이 없어 접근이 차단되었습니다.', '접근 차단', false);
+        setTimeout(() => {
+          if (!v || !v.valid) { clearSession(); window.location.replace('index.html?expired=1'); }
+          else window.location.replace(getTargetUrl(getDefaultTargetForEnv()));
+        }, 1400);
+        return null;
+      }
+      const updated = { token: s.token, user: v.user };
+      saveSession(updated);
+      return updated;
+    }
+    return s;
+  }
+
+  async function logout() {
+    try { await callApi({ action: 'logout' }, { loadingMessage: '로그아웃 중...', handleAuthError: false }); } catch (_) {}
+    clearSession();
+    window.location.replace('index.html?logout=1');
+  }
+
+  /* ───── 공휴일 / 차단 규칙 / 예약 유틸 ───── */
+  function isKoreanHoliday(dateStr) {
+    const s = String(dateStr || '').trim();
+    if (!s) return false;
+    return CONFIG.HOLIDAY_DATES.has(s) || CONFIG.FIXED_SOLAR_HOLIDAYS_MMDD.has(s.slice(5));
+  }
+
+  function getAllowedDateRange(meta, isAdminFlag) {
+    const minDate = todayIso();
+    if (isAdminFlag) return { minDate: '', maxDate: '', maxAdvanceDays: 999 };
+    if (meta && meta.minDate === minDate && meta.maxDate) {
+      return { minDate, maxDate: meta.maxDate, maxAdvanceDays: Number(meta.maxAdvanceDays || 0) };
+    }
+    const maxAdvanceDays = minDate <= CONFIG.SAME_DAY_BOOKING_CUTOFF_DATE ? 0 : CONFIG.DEFAULT_MAX_ADVANCE_DAYS;
+    return { minDate, maxDate: addDaysIso(minDate, maxAdvanceDays), maxAdvanceDays };
+  }
+
+  function isDateWithinAllowedRange(iso, meta, isAdminFlag) {
+    if (!iso) return false;
+    if (isAdminFlag) return true;
+    const { minDate, maxDate } = getAllowedDateRange(meta, false);
+    return iso >= minDate && iso <= maxDate;
+  }
+
+  function getEffectiveBlocks(rawBlocks) {
+    const list = Array.isArray(rawBlocks) ? rawBlocks.slice() : [];
+    const hasSeasonal = list.some(b => String(b.ruleType || '') === 'seasonal' && String(b.roomId || '') === '307');
+    const hasGrad = list.some(b => String(b.roomId || '') === '308' && String(b.startDate || '') === CONFIG.GRAD_SCHOOL_308_BLOCK.startDate);
+    if (!hasSeasonal) list.push(CONFIG.SEASONAL_DEFAULT_RULE);
+    if (!hasGrad) list.push(CONFIG.GRAD_SCHOOL_308_BLOCK);
+    return list;
+  }
+
+  function doesBlockMatchDate(b, dateStr) {
+    if (isKoreanHoliday(dateStr)) return false;
+    const rid = String(b.roomId || '').trim();
+    const ruleType = String(b.ruleType || '').trim();
+    const reason = String(b.reason || '').trim();
+    const dow = getDayOfWeek(dateStr);
+    const sDate = String(b.startDate || '').trim();
+    const eDate = String(b.endDate || '').trim();
+    if (sDate && dateStr < sDate) return false;
+    if (eDate && dateStr > eDate) return false;
+    if (((rid === '308' && /대학원/.test(reason)) || ruleType === 'grad_school') && dow === 0) return false;
+    const rawDays = String(b.daysOfWeek || '').trim();
+    if (rawDays) {
+      const days = rawDays.split(',').map(x => Number(x.trim())).filter(Number.isFinite);
+      if (!days.includes(dow)) return false;
+    } else if (ruleType === 'seasonal' && rid === '307' && dow === 0) {
+      return false;
+    }
+    return true;
+  }
+
+  function getMatchingBlocks(rawBlocks, roomId, dateStr) {
+    if (isKoreanHoliday(dateStr)) return [];
+    const rid = String(roomId);
+    return getEffectiveBlocks(rawBlocks).filter(b => {
+      const br = String(b.roomId || '').trim();
+      if (br && br !== 'ALL' && br !== rid) return false;
+      return doesBlockMatchDate(b, dateStr);
+    });
+  }
+
+  function findBlockReason(rawBlocks, roomId, date, slotStart = '', slotEnd = '') {
+    const hits = getMatchingBlocks(rawBlocks, roomId, date);
+    for (const b of hits) {
+      const bs = String(b.startTime || '').trim();
+      const be = String(b.endTime || '').trim();
+      if (!bs || !be || !slotStart || !slotEnd) return String(b.reason || '사용 불가');
+      if (toMin(slotStart) < toMin(be) && toMin(slotEnd) > toMin(bs)) return String(b.reason || '사용 불가');
+    }
+    return '';
+  }
+
+  function formatBlockLabel(reason) {
+    const s = String(reason || '').trim();
+    if (/계절학기/.test(s)) return '계절학기 운영 시간';
+    if (/대학원/.test(s)) return '대학원 수업';
+    return s || '사용 불가';
+  }
+
+  function isFullDayBlocked(rawBlocks, roomId, date) {
+    if (isKoreanHoliday(date)) return false;
+    const hits = getMatchingBlocks(rawBlocks, roomId, date);
+    if (hits.some(b => !String(b.startTime || '').trim() || !String(b.endTime || '').trim())) return true;
+    return TIME_SLOTS.every(s => !!findBlockReason(rawBlocks, roomId, date, s, minsToHhmm(toMin(s) + 30)));
+  }
+
+  function getDayBlockSummary(rawBlocks, roomId, date) {
+    if (isKoreanHoliday(date)) return '';
+    const hits = getMatchingBlocks(rawBlocks, roomId, date);
+    return Array.from(new Set(hits.map(b => formatBlockLabel(b.reason)))).join(' · ');
+  }
+
+  function parseParticipantIds(res) {
+    return String(res.participantStudentIds || '').split(',').map(s => s.trim()).filter(Boolean);
+  }
+  function isMyOrParticipantRes(res, user) {
+    if (!user) return false;
+    if (String(res.userId) === String(user.userId)) return true;
+    const mySid = String(user.studentId || '').trim();
+    return !!(mySid && parseParticipantIds(res).includes(mySid));
+  }
+  function canExtendReservation(r, rawBlocks, reservations) {
+    const nextEndMin = toMin(r.endTime) + 30;
+    if (nextEndMin > 24 * 60 || nextEndMin - toMin(r.startTime) > 180) return false;
+    const nextEndStr = minsToHhmm(nextEndMin);
+    if (findBlockReason(rawBlocks, r.roomId, r.date, r.endTime, nextEndStr)) return false;
+    return !reservations.some(x =>
+      x.resId !== r.resId && String(x.roomId) === String(r.roomId) &&
+      x.date === r.date && x.startTime < nextEndStr && x.endTime > r.endTime
+    );
+  }
+
+  /* ───── 캘린더(.ics) & 공유 ───── */
+  function formatIcsDateTime(dateIso, hhmm) {
+    return `${String(dateIso || '').replace(/-/g, '')}T${String(hhmm || '').replace(/:/g, '').padEnd(4, '0')}00`;
+  }
+  function escapeIcsText(str) {
+    return String(str || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
+  }
+  function buildReservationShareText(res) {
+    return [
+      '[동계 스터디룸 예약]',
+      `강의실: ${res.roomId}호 (우정연수관)`,
+      `일시: ${res.date} ${res.startTime} ~ ${res.endTime}`,
+      `예약자: ${res.userName} (${res.memberCount}명)`,
+      '입실 인증: 시작 30분 전 ~ 30분 후 (위치 인증 필수)'
+    ].join('\n');
+  }
+  function downloadReservationIcs(r) {
+    if (!r) return;
+    const lines = [
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//WinterStudyRoom//Reservation//KO',
+      'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
+      `UID:${r.resId || Date.now()}@winter-studyroom`,
+      `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').split('.')[0]}Z`,
+      `DTSTART;TZID=Asia/Seoul:${formatIcsDateTime(r.date, r.startTime)}`,
+      `DTEND;TZID=Asia/Seoul:${formatIcsDateTime(r.date, r.endTime)}`,
+      `SUMMARY:${escapeIcsText(`[스터디룸] ${r.roomId}호 예약 (${r.memberCount}명)`)}`,
+      `LOCATION:${escapeIcsText(`공주대학교 우정연수관 ${r.roomId}호`)}`,
+      'END:VEVENT', 'END:VCALENDAR'
+    ];
+    const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `studyroom_${r.roomId}_${r.date}_${String(r.startTime).replace(':', '')}.ics`;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  function openGoogleCalendar(r) {
+    if (!r) return;
+    const start = formatIcsDateTime(r.date, r.startTime);
+    const end = formatIcsDateTime(r.date, r.endTime);
+    const text = encodeURIComponent(`[스터디룸] ${r.roomId}호 예약 (${r.memberCount}명)`);
+    const loc = encodeURIComponent(`공주대학교 우정연수관 ${r.roomId}호`);
+    window.open(`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${text}&dates=${start}/${end}&ctz=Asia/Seoul&location=${loc}`, '_blank', 'noopener,noreferrer');
+  }
+  async function shareReservation(r) {
+    if (!r) return;
+    const text = buildReservationShareText(r);
+    if (navigator.share) {
+      try { await navigator.share({ title: `[스터디룸] ${r.roomId}호 예약`, text }); return 'shared'; }
+      catch (err) { if (err && err.name === 'AbortError') return 'aborted'; }
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      return 'copied';
+    } catch (_) {
+      window.prompt('아래 내용을 복사해 메신저에 붙여넣기 해주세요.', text);
+      return 'prompt';
+    }
+  }
+
+  /* ───── GPS 위치 수집 ───── */
+  function getGeoSample(timeoutMs = 10000) {
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation) return reject(new Error('이 브라우저는 GPS 위치를 지원하지 않습니다.'));
+      navigator.geolocation.getCurrentPosition(
+        pos => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy }),
+        () => reject(new Error('위치 권한이 거부되었거나 GPS 신호를 확인할 수 없습니다.')),
+        { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 0 }
+      );
+    });
+  }
+
+  /* ───── 공지 유틸 ───── */
+  function isNoticeWithinPeriod(notice, refDate = todayIso()) {
+    if (!notice) return false;
+    const s = String(notice.startDate || '').trim();
+    const e = String(notice.endDate || '').trim();
+    if (s && refDate < s) return false;
+    if (e && refDate > e) return false;
+    return true;
+  }
+  function getNoticeStatusInfo(notice) {
+    const today = todayIso();
+    if (!notice || (!notice.title && !notice.body)) return { visible: false, label: '저장된 공지 없음', badgeClass: 'blocked' };
+    if (!notice.active) return { visible: false, label: '비활성화됨', badgeClass: 'blocked' };
+    const s = String(notice.startDate || '').trim();
+    const e = String(notice.endDate || '').trim();
+    if (s && today < s) return { visible: false, label: `노출 예정 (${s} 시작)`, badgeClass: 'busy' };
+    if (e && today > e) return { visible: false, label: '기간 만료 (자동 비활성)', badgeClass: 'blocked' };
+    return { visible: true, label: '노출 중', badgeClass: 'ok' };
+  }
+  function formatNoticePeriodText(notice) {
+    const s = String(notice.startDate || '').trim();
+    const e = String(notice.endDate || '').trim();
+    if (s && e) return `노출 기간: ${s} ~ ${e}`;
+    if (s) return `노출 기간: ${s}부터 상시`;
+    if (e) return `노출 기간: ~ ${e}까지`;
+    return '노출 기간: 상시 노출';
+  }
+
+  /* ───── PWA 홈 화면에 추가 ───── */
+  function isStandaloneMode() {
+    return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  }
+  function isIosDevice() {
+    return /iPhone|iPad|iPod/i.test(navigator.userAgent || '') ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+  function initPwaInstall(onStateChange) {
+    if (!installedListenerBound) {
+      installedListenerBound = true;
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        if (typeof onStateChange === 'function') onStateChange('ready');
+      });
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        if (typeof onStateChange === 'function') onStateChange('installed');
+      });
+    }
+    if (typeof onStateChange === 'function') {
+      if (isStandaloneMode()) onStateChange('installed');
+      else if (deferredInstallPrompt) onStateChange('ready');
+      else onStateChange('manual');
+    }
+  }
+  async function triggerPwaInstall() {
+    if (isStandaloneMode()) {
+      showSystemAlert('이미 홈 화면 앱 모드로 실행 중입니다.', '설치 완료', false);
+      return;
+    }
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      if (outcome === 'accepted') {
+        showSystemAlert('홈 화면에 추가되었습니다.', '설치 완료', false);
+      }
+      return;
+    }
+    if (isIosDevice()) {
+      showSystemAlert(
+        'iOS Safari에서 홈 화면에 추가하는 방법:\n\n1. 화면 아래 공유 버튼(□↑)을 누릅니다.\n2. 목록을 내려 "홈 화면에 추가"를 선택합니다.\n3. 오른쪽 상단 "추가"를 누르면 아이콘이 생성됩니다.',
+        '홈 화면에 추가 (iOS)',
+        false
+      );
+      return;
+    }
+    showSystemAlert(
+      '브라우저 메뉴(⋮)에서 "홈 화면에 추가" 또는 "앱 설치"를 선택하면 바로가기 아이콘이 추가됩니다.',
+      '홈 화면에 추가 안내',
+      false
+    );
+  }
+
+  /* ───── 예약 데이터 일괄 조회 ───── */
+  async function fetchBoardData() {
+    const [rRes, bRes, resRes, sRes] = await Promise.all([
+      callApi({ action: 'listRooms' }),
+      callApi({ action: 'listRoomBlocks' }),
+      callApi({ action: 'listReservations' }),
+      callApi({ action: 'listSplitRequests' })
+    ]);
+    return {
+      rooms: (rRes && rRes.ok) ? (rRes.rooms || []) : [],
+      blocks: (bRes && bRes.ok) ? (bRes.blocks || []) : [],
+      reservations: (resRes && resRes.ok) ? (resRes.reservations || []) : [],
+      splitRequests: (sRes && sRes.ok) ? (sRes.requests || []) : [],
+      allowedRangeMeta: (rRes && rRes.ok && rRes.minDate && rRes.maxDate)
+        ? { minDate: String(rRes.minDate), maxDate: String(rRes.maxDate), maxAdvanceDays: Number(rRes.maxAdvanceDays || 0) }
+        : { minDate: '', maxDate: '', maxAdvanceDays: 0 }
+    };
+  }
+
+  initAutoUpdate();
+
+  global.App = {
+    CONFIG, TIME_SLOTS, END_SLOTS,
+    escapeHtml, toMin, minsToHhmm, todayIso, addDaysIso, getDayOfWeek, nowMinutes, currentBlockHhmm,
+    getCurrentAndNextTimeSlots, sleep,
+    ensureSharedUI, openModal, closeModal, showLoading, hideLoading, showSystemAlert,
+    getSession, saveSession, clearSession, isAdminUser,
+    getRulesConsentKey, hasAgreedRulesCache, setAgreedRulesCache,
+    getOrCreateDeviceToken, collectDeviceFingerprint,
+    callApi, verifyTokenOnServer,
+    isMobileEnv, getTargetUrl, getDefaultTargetForEnv, navigateWithGuard,
+    enforceMaintenanceFromIndex, guardPage, logout,
+    isKoreanHoliday, getAllowedDateRange, isDateWithinAllowedRange,
+    getEffectiveBlocks, doesBlockMatchDate, getMatchingBlocks, findBlockReason,
+    formatBlockLabel, isFullDayBlocked, getDayBlockSummary,
+    parseParticipantIds, isMyOrParticipantRes, canExtendReservation,
+    downloadReservationIcs, openGoogleCalendar, shareReservation,
+    getGeoSample,
+    isNoticeWithinPeriod, getNoticeStatusInfo, formatNoticePeriodText,
+    isStandaloneMode, isIosDevice, initPwaInstall, triggerPwaInstall,
+    fetchBoardData
+  };
+})(window);
