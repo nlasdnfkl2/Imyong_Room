@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>이용 규칙 안내 // 동계 스터디룸 예약 (306·307·308호)</title>
-  <meta name="theme-color" content="#FFA41B">
+  <meta name="theme-color" content="#FFC857">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="manifest" href="manifest.json">
@@ -12,82 +12,12 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="style.css">
   <style>
-    :root {
-      --black: #111111;
-      --paper: #ffffff;
-      --paper-soft: #f4f4f0;
-      --neo-amber: #ffa41b;
-      --neo-yellow: #ffde00;
-      --neo-cyan: #00c2ff;
-      --neo-green: #22e58b;
-      --neo-pink: #ff5fa2;
-      --red-bg: #fee2e2;
-      --red-text: #7f1d1d;
-      --border: 2px solid #111111;
-      --border-thick: 3.5px solid #111111;
-      --shadow-sm: 3px 3px 0 #111111;
-      --shadow-lg: 8px 8px 0 #111111;
-    }
-
-    *, *::before, *::after { box-sizing: border-box; }
-    html { font-size: 16px; -webkit-text-size-adjust: 100%; }
-
     body.theme-rules {
-      margin: 0;
-      min-height: 100vh;
-      min-height: 100dvh;
-      font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, sans-serif;
-      color: var(--black);
+      background: #f4f4f0;
       line-height: 1.55;
-      background-color: var(--neo-amber);
-      background-image:
-        radial-gradient(rgba(17, 17, 17, 0.14) 1.5px, transparent 1.5px),
-        linear-gradient(135deg, #ffa41b 0%, #ffb703 52%, #ffd166 100%);
-      background-size: 22px 22px, 100% 100%;
-      overflow-x: hidden;
-    }
-
-    .neo-bg-shapes {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      overflow: hidden;
-      z-index: 0;
-    }
-    .neo-shape {
-      position: absolute;
-      border: 3.5px solid #111;
-      box-shadow: 7px 7px 0 #111;
-    }
-    .neo-shape.s1 {
-      width: 150px; height: 150px;
-      border-radius: 30px;
-      background: var(--neo-cyan);
-      top: -36px; left: -34px;
-      transform: rotate(14deg);
-    }
-    .neo-shape.s2 {
-      width: 132px; height: 132px;
-      border-radius: 50%;
-      background: var(--neo-pink);
-      bottom: 8%; right: -34px;
-    }
-    .neo-shape.s3 {
-      width: 140px; height: 84px;
-      border-radius: 22px;
-      background: var(--neo-green);
-      top: 40%; left: -46px;
-      transform: rotate(-16deg);
-    }
-    @media (max-width: 560px) {
-      .neo-shape.s1 { width: 108px; height: 108px; }
-      .neo-shape.s2 { width: 96px; height: 96px; }
-      .neo-shape.s3 { width: 100px; height: 60px; }
     }
 
     .wrap {
-      position: relative;
-      z-index: 1;
       max-width: 920px;
       margin: 0 auto;
       padding:
@@ -101,11 +31,11 @@
     }
 
     .header {
-      background: var(--neo-yellow);
-      border: var(--border-thick);
-      border-radius: 22px;
-      box-shadow: var(--shadow-lg);
-      padding: 18px 20px;
+      background: #ffc857;
+      border: 3px solid #111;
+      border-radius: 14px;
+      box-shadow: 6px 6px 0 #111;
+      padding: 16px 18px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -114,8 +44,8 @@
     }
     .badge {
       display: inline-block;
-      background: var(--neo-green);
-      border: var(--border);
+      background: #4ade80;
+      border: 2px solid #111;
       border-radius: 999px;
       box-shadow: 2px 2px 0 #111;
       padding: 2px 10px;
@@ -131,70 +61,26 @@
     }
     .nav-actions { display: flex; gap: 7px; flex-wrap: wrap; }
 
-    /* 리퀴드 글래스 버튼 */
-    .lg-btn {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      overflow: hidden;
-      font-family: inherit;
-      font-weight: 900;
-      color: #111;
-      text-decoration: none;
-      cursor: pointer;
-      touch-action: manipulation;
-      border: 2.5px solid #111;
-      border-radius: 12px;
-      padding: 8px 13px;
-      font-size: 0.82rem;
-      line-height: 1.25;
-      background: linear-gradient(155deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.4) 55%, rgba(255, 255, 255, 0.62) 100%);
-      backdrop-filter: blur(14px) saturate(185%);
-      -webkit-backdrop-filter: blur(14px) saturate(185%);
-      box-shadow:
-        3px 3px 0 #111,
-        inset 0 2px 1px rgba(255, 255, 255, 0.92),
-        inset 0 -2px 4px rgba(17, 17, 17, 0.08);
-      transition: transform 0.1s ease, box-shadow 0.1s ease;
-    }
-    .lg-btn::before {
-      content: '';
-      position: absolute;
-      inset: 1px 2px auto 2px;
-      height: 46%;
-      border-radius: 9px 9px 50% 50%;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.75) 0%, rgba(255, 255, 255, 0) 100%);
-      pointer-events: none;
-    }
-    .lg-btn > * { position: relative; z-index: 1; }
-    .lg-btn:hover { transform: translate(-1.5px, -1.5px); box-shadow: 4.5px 4.5px 0 #111; }
-    .lg-btn:active { transform: translate(2px, 2px); box-shadow: 1.5px 1.5px 0 #111; }
-    .lg-cyan { background: linear-gradient(155deg, rgba(165, 243, 252, 0.9) 0%, rgba(0, 194, 255, 0.58) 58%, rgba(103, 232, 249, 0.8) 100%); }
-    .lg-green { background: linear-gradient(155deg, rgba(187, 247, 208, 0.92) 0%, rgba(34, 229, 139, 0.6) 58%, rgba(134, 239, 172, 0.84) 100%); }
-    .lg-yellow { background: linear-gradient(155deg, rgba(255, 240, 118, 0.9) 0%, rgba(255, 214, 10, 0.62) 56%, rgba(254, 240, 138, 0.8) 100%); }
-
     .alert-banner {
-      background: var(--red-bg);
-      border: var(--border-thick);
-      border-radius: 16px;
-      box-shadow: var(--shadow-sm);
-      padding: 14px 16px;
+      background: #fee2e2;
+      border: 3px solid #111;
+      border-radius: 12px;
+      box-shadow: 4px 4px 0 #111;
+      padding: 13px 16px;
       font-size: 0.92rem;
       font-weight: 900;
-      color: var(--red-text);
+      color: #7f1d1d;
     }
 
     .card {
-      background: rgba(255, 255, 255, 0.97);
-      border: var(--border-thick);
-      border-radius: 22px;
-      box-shadow: var(--shadow-lg);
+      background: #ffffff;
+      border: 3px solid #111;
+      border-radius: 14px;
+      box-shadow: 6px 6px 0 #111;
       padding: 20px;
     }
     @media (max-width: 480px) {
-      .card { padding: 16px; border-radius: 18px; }
+      .card { padding: 15px; }
     }
     .card h2 {
       margin: 0 0 12px;
@@ -211,7 +97,7 @@
       align-items: center;
       justify-content: center;
       width: 26px; height: 26px;
-      background: var(--neo-yellow);
+      background: #ffde00;
       border: 2px solid #111;
       border-radius: 8px;
       box-shadow: 2px 2px 0 #111;
@@ -224,9 +110,9 @@
     @media (max-width: 720px) { .grid-2 { grid-template-columns: 1fr; } }
 
     .sub-box {
-      background: var(--paper-soft);
-      border: var(--border);
-      border-radius: 14px;
+      background: #f4f4f0;
+      border: 2px solid #111;
+      border-radius: 10px;
       padding: 13px 14px;
     }
     .sub-box strong.label {
@@ -246,7 +132,7 @@
     .table-scroll {
       overflow-x: auto;
       -webkit-overflow-scrolling: touch;
-      border-radius: 12px;
+      border-radius: 10px;
     }
     table {
       width: 100%;
@@ -257,17 +143,17 @@
       background: #fff;
     }
     th, td {
-      border: var(--border);
+      border: 2px solid #111;
       padding: 9px 11px;
       text-align: left;
       vertical-align: top;
     }
-    th { background: var(--paper-soft); font-weight: 900; }
+    th { background: #f4f4f0; font-weight: 900; }
 
     .footer-card {
-      background: rgba(255, 255, 255, 0.92);
+      background: #ffffff;
       border: 2.5px solid #111;
-      border-radius: 16px;
+      border-radius: 12px;
       box-shadow: 4px 4px 0 #111;
       padding: 12px 16px;
       display: flex;
@@ -347,12 +233,6 @@
   </script>
 </head>
 <body class="theme-rules">
-  <div class="neo-bg-shapes" aria-hidden="true">
-    <span class="neo-shape s1"></span>
-    <span class="neo-shape s2"></span>
-    <span class="neo-shape s3"></span>
-  </div>
-
   <div class="wrap">
     <header class="header">
       <div>
@@ -360,9 +240,9 @@
         <h1>동계 스터디룸 이용 규칙 안내</h1>
       </div>
       <div class="nav-actions">
-        <button type="button" class="lg-btn lg-cyan" onclick="goBack()"><span>← 이전 화면으로</span></button>
-        <a class="lg-btn lg-green" href="qr.html"><span>QR 인증</span></a>
-        <a class="lg-btn" href="index.html"><span>로그인</span></a>
+        <button type="button" class="lg-btn sm lg-cyan" onclick="goBack()"><span>← 이전 화면으로</span></button>
+        <a class="lg-btn sm lg-green" href="qr.html"><span>QR 인증</span></a>
+        <a class="lg-btn sm" href="index.html"><span>로그인</span></a>
       </div>
     </header>
 
@@ -467,8 +347,8 @@
     <footer class="footer-card">
       <span>동계 스터디룸 예약 시스템 (306 · 307 · 308호) · 로그인 화면의 이름·비밀번호 또는 우측 하단 관리자 버튼으로 접속</span>
       <div class="nav-actions">
-        <a class="lg-btn lg-cyan" href="mobile.html"><span>📱 모바일용</span></a>
-        <a class="lg-btn lg-yellow" href="room.html"><span>💻 PC용</span></a>
+        <a class="lg-btn sm lg-cyan" href="mobile.html"><span>📱 모바일용</span></a>
+        <a class="lg-btn sm lg-yellow" href="room.html"><span>💻 PC용</span></a>
       </div>
     </footer>
   </div>
