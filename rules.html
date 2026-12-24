@@ -103,8 +103,7 @@
         <p class="rules-topbar-sub">306호 · 307호 · 308호 공통 안내 · 규정 버전: winter_2026_v2_privacy</p>
       </div>
       <div class="row-actions">
-        <a href="./index.html" class="btn sm white">예약 현황</a>
-        <a href="./room.html?room=306" class="btn sm yellow">306호 상세</a>
+        <button type="button" class="btn sm white" onclick="if (history.length > 1) { history.back(); } else { location.href = './room.html'; }">이전 화면</button>
       </div>
     </header>
 
