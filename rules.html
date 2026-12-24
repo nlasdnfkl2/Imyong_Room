@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>이용규정 // 동계 스터디룸 예약</title>
+  <title>이용규정 및 개인정보 처리방침 // 동계 스터디룸 예약</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable.css" />
   <link rel="stylesheet" href="./style.css" />
   <style>
@@ -28,6 +28,7 @@
       border: var(--border-thick);
       box-shadow: var(--shadow-md);
       padding: 18px;
+      scroll-margin-top: 16px;
     }
     .rule-section h2 {
       margin: 0 0 10px;
@@ -36,6 +37,33 @@
       border-bottom: var(--border-md);
       padding-bottom: 8px;
     }
+    .rule-section h3 {
+      margin: 16px 0 8px;
+      font-size: 0.96rem;
+      font-weight: 900;
+      border-left: 4px solid var(--black);
+      padding-left: 8px;
+    }
+    .rule-toc {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .rule-toc a {
+      display: inline-block;
+      padding: 5px 10px;
+      border: 2px solid var(--black);
+      background: var(--neo-yellow);
+      color: var(--black);
+      font-size: 0.82rem;
+      font-weight: 900;
+      text-decoration: none;
+    }
+    .rule-toc a:hover {
+      background: var(--black);
+      color: var(--paper);
+    }
     .rule-list {
       margin: 0;
       padding-left: 18px;
@@ -43,6 +71,12 @@
       flex-direction: column;
       gap: 6px;
       font-size: 0.9rem;
+      font-weight: 700;
+      line-height: 1.55;
+    }
+    .rule-desc {
+      margin: 0 0 8px;
+      font-size: 0.88rem;
       font-weight: 700;
       line-height: 1.55;
     }
@@ -55,7 +89,7 @@
       width: 100%;
       border-collapse: collapse;
       background: var(--paper);
-      font-size: 0.86rem;
+      font-size: 0.85rem;
     }
     .rule-table th,
     .rule-table td {
@@ -67,6 +101,7 @@
     .rule-table thead th {
       background: var(--neo-yellow);
       font-weight: 900;
+      white-space: nowrap;
     }
     .rule-table tbody td {
       font-weight: 700;
@@ -74,8 +109,8 @@
     }
     .rule-meta-badge {
       display: inline-block;
-      margin-top: 10px;
-      padding: 4px 8px;
+      margin-top: 12px;
+      padding: 5px 9px;
       border: 2px solid var(--black);
       background: var(--neo-yellow);
       font-size: 0.78rem;
@@ -99,8 +134,8 @@
   <div class="page-wrap">
     <header class="neo-topbar">
       <div>
-        <h1 class="rules-topbar-title">동계 스터디룸 이용규정</h1>
-        <p class="rules-topbar-sub">306호 · 307호 · 308호 공통 안내 · 규정 버전: winter_2026_v2_privacy</p>
+        <h1 class="rules-topbar-title">동계 스터디룸 이용규정 및 개인정보 처리방침</h1>
+        <p class="rules-topbar-sub">306호 · 307호 · 308호 공통 안내 · 버전: winter_2026_v3_privacy · 시행일: 2026. 12. 24.</p>
       </div>
       <div class="row-actions">
         <button type="button" class="btn sm white" onclick="if (history.length > 1) { history.back(); } else { location.href = './room.html'; }">이전 화면</button>
@@ -109,6 +144,18 @@
 
     <main class="rules-stack">
       <section class="rule-section">
+        <h2>목차</h2>
+        <p class="rule-desc">아래 항목을 클릭하면 해당 규정 및 개인정보 처리방침 영역으로 바로 이동합니다.</p>
+        <nav class="rule-toc" aria-label="문서 목차">
+          <a href="#sec-1">1. 운영 대상 및 기본 원칙</a>
+          <a href="#sec-2">2. 입실 인증 · 퇴실 · 취소</a>
+          <a href="#sec-3">3. 기기 연동 및 제재 기준</a>
+          <a href="#sec-4">4. 개인정보 처리방침</a>
+          <a href="#sec-5">5. 변경 이력</a>
+        </nav>
+      </section>
+
+      <section id="sec-1" class="rule-section">
         <h2>1. 운영 대상 및 기본 원칙</h2>
         <ul class="rule-list">
           <li>대상 강의실은 우정연수관 306호, 307호, 308호이며 30분 단위(최대 3시간, 1일 최대 2회)로 예약 및 조회가 가능합니다.</li>
@@ -118,7 +165,7 @@
         </ul>
       </section>
 
-      <section class="rule-section">
+      <section id="sec-2" class="rule-section">
         <h2>2. 입실 인증 · 퇴실 · 취소</h2>
         <ul class="rule-list">
           <li>입실 인증은 예약 시작 <strong>30분 전 ~ 30분 후</strong> 사이에 학번 및 현재 GPS 위치(반경 100m 검증)로 완료해야 합니다.</li>
@@ -127,7 +174,7 @@
         </ul>
       </section>
 
-      <section class="rule-section">
+      <section id="sec-3" class="rule-section">
         <h2>3. 기기 연동 및 제재 기준</h2>
         <div class="rule-table-wrap">
           <table class="rule-table">
@@ -158,41 +205,151 @@
         </div>
       </section>
 
-      <section class="rule-section">
-        <h2>4. 개인정보 관리주체 고지 및 처리 기준</h2>
+      <section id="sec-4" class="rule-section">
+        <h2>4. 개인정보 처리방침</h2>
+        <p class="rule-desc">
+          동계 스터디룸 예약 시스템(관리주체: <strong>문태양</strong>)은 「개인정보 보호법」 제30조에 따라 정보주체의 개인정보를 보호하고 이와 관련한 고충을 신속하게 처리하기 위하여 다음과 같이 개인정보 처리방침을 수립·공개합니다.
+        </p>
+
+        <h3>4-1. 개인정보의 처리 목적, 수집 항목 및 보유·이용 기간</h3>
         <div class="rule-table-wrap">
           <table class="rule-table">
             <thead>
               <tr>
-                <th style="width:180px;">항목</th>
-                <th>고지 내용</th>
+                <th style="width:150px;">처리 업무</th>
+                <th>처리 항목</th>
+                <th style="width:180px;">보유·이용 기간</th>
+                <th style="width:150px;">처리 근거</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td>관리주체</td>
-                <td><strong>문태양</strong> (단독 관리) · 열람, 정정, 삭제, 처리정지 및 동의 철회 요청은 관리자에게 직접 접수합니다.</td>
+                <td>회원 가입 및 본인 확인</td>
+                <td>아이디, 이름, 학번, 생년월일, 비밀번호(해시 처리), 본인확인 질문·답안(해시 처리)</td>
+                <td>서비스 이용 기간 종료 또는 계정 삭제·동의 철회 시까지</td>
+                <td>정보주체 동의</td>
               </tr>
               <tr>
-                <td>수집·이용 항목</td>
-                <td>계정·예약 정보(아이디, 이름, 학번, 생년월일, 해시 처리된 비밀번호·본인확인 답안, 예약·참여·분할 내역), GPS 좌표(반경 100m 검증 후 즉시 폐기, 미저장), 기기 식별 해시 및 인증 로그.</td>
+                <td>스터디룸 예약·참여 관리</td>
+                <td>예약자 및 참여 스터디원 학번, 예약 일시·호실·분할 내역, 규정 동의 이력</td>
+                <td>동계 스터디룸 운영 종료 또는 계정 삭제·동의 철회 시까지</td>
+                <td>정보주체 동의</td>
               </tr>
               <tr>
-                <td>보유·이용 기간</td>
-                <td><strong>서비스 이용 기간 동안만</strong> 보유하며, 동계 스터디룸 운영 종료 또는 계정 삭제·동의 철회 시 지체 없이 파기합니다.</td>
+                <td>입실 위치 인증</td>
+                <td>현재 GPS 위도·경도 좌표(우정연수관 반경 100m 이내 여부 검증용)</td>
+                <td><strong>검증 완료 즉시 폐기(서버 미저장)</strong></td>
+                <td>정보주체 동의</td>
               </tr>
               <tr>
-                <td>처리 인프라</td>
-                <td>Google Apps Script, Google Sheets, GitHub Pages 기반으로 운영되며 예약 및 동의 기록은 Google 스프레드시트에 저장됩니다.</td>
-              </tr>
-              <tr>
-                <td>권리 구제 기관</td>
-                <td>개인정보침해신고센터 (국번없이 118) / 개인정보 분쟁조정위원회 (1833-6972)</td>
+                <td>부정 이용 방지·보안</td>
+                <td>접속 기기 식별 해시값, 인증·예약 처리 로그</td>
+                <td>동계 스터디룸 운영 종료 시까지</td>
+                <td>정당한 이익 및 운영 규정</td>
               </tr>
             </tbody>
           </table>
         </div>
+
+        <h3>4-2. 개인정보의 제3자 제공 및 처리 인프라(위탁·국외이전 안내)</h3>
+        <div class="rule-table-wrap">
+          <table class="rule-table">
+            <thead>
+              <tr>
+                <th style="width:180px;">구분</th>
+                <th>내용</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>제3자 제공</td>
+                <td>수집된 개인정보는 원칙적으로 외부 제3자에게 제공하지 않습니다. (법령에 특별한 규정이 있는 경우 제외)</td>
+              </tr>
+              <tr>
+                <td>처리 인프라(클라우드)</td>
+                <td>본 시스템은 <strong>Google Apps Script, Google Sheets(Google LLC)</strong> 및 <strong>GitHub Pages(GitHub, Inc.)</strong>를 기반으로 운영되며, 예약·계정·동의 기록은 Google 스프레드시트에 저장됩니다.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>4-3. 개인정보의 파기 절차 및 방법</h3>
+        <ul class="rule-list">
+          <li><strong>파기 절차:</strong> 동계 스터디룸 운영 종료, 계정 삭제 요청 또는 동의 철회 등 보유 기간이 경과하거나 처리 목적이 달성된 경우 지체 없이 파기합니다.</li>
+          <li><strong>파기 방법:</strong> Google 스프레드시트에 저장된 전자적 기록은 행 삭제 및 복구 불가능한 방식으로 영구 삭제하며, GPS 좌표는 서버에 저장하지 않고 검증 직후 메모리에서 즉시 폐기합니다.</li>
+        </ul>
+
+        <h3>4-4. 개인정보의 안전성 확보 조치</h3>
+        <ul class="rule-list">
+          <li>비밀번호 및 본인확인 답안은 원문으로 저장하지 않고 일방향 해시 처리하여 저장합니다.</li>
+          <li>비로그인 상태의 공개 조회 화면에서는 예약자 성명을 마스킹 처리하여 노출을 최소화합니다.</li>
+          <li>관리자 전용 기능 및 저장 데이터 접근은 단독 관리자 계정으로 제한합니다.</li>
+        </ul>
+
+        <h3>4-5. 정보주체의 권리·의무 및 행사 방법</h3>
+        <ul class="rule-list">
+          <li>이용자는 언제든지 관리자에게 본인 개인정보의 <strong>열람, 정정, 삭제, 처리정지 및 동의 철회</strong>를 요청할 수 있습니다.</li>
+          <li>권리 행사 요청은 아래 관리주체에게 직접 접수하며, 관리자는 본인 확인 후 지체 없이 조치합니다.</li>
+        </ul>
+
+        <h3>4-6. 개인정보 보호책임자(관리주체) 및 권익침해 구제 방법</h3>
+        <div class="rule-table-wrap">
+          <table class="rule-table">
+            <thead>
+              <tr>
+                <th style="width:180px;">구분</th>
+                <th>담당 및 연락처</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>개인정보 관리주체</td>
+                <td><strong>문태양</strong> (단독 관리) · 열람, 정정, 삭제, 처리정지, 동의 철회 및 고충 처리 접수</td>
+              </tr>
+              <tr>
+                <td>개인정보침해신고센터</td>
+                <td>국번없이 118 (privacy.kisa.or.kr)</td>
+              </tr>
+              <tr>
+                <td>개인정보 분쟁조정위원회</td>
+                <td>1833-6972 (www.kopico.go.kr)</td>
+              </tr>
+              <tr>
+                <td>대검찰청 / 경찰청</td>
+                <td>1301 (www.spo.go.kr) / 182 (ecrm.police.go.kr)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
         <div class="rule-meta-badge">규정 업데이트 동의는 예약 화면의 [개인정보 고지] 또는 로그인 후 동의 모달에서 기록됩니다.</div>
+      </section>
+
+      <section id="sec-5" class="rule-section">
+        <h2>5. 변경 이력</h2>
+        <div class="rule-table-wrap">
+          <table class="rule-table">
+            <thead>
+              <tr>
+                <th style="width:200px;">버전</th>
+                <th style="width:120px;">시행일</th>
+                <th>주요 변경 내용</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>winter_2026_v3_privacy</td>
+                <td>2026. 12. 24.</td>
+                <td>목차 추가, 개인정보 처리방침 세부 항목(처리 목적·근거·파기 절차·안전성 확보 조치·권익침해 구제 기관) 세분화 및 변경 이력 신설</td>
+              </tr>
+              <tr>
+                <td>winter_2026_v2_privacy</td>
+                <td>이전 버전</td>
+                <td>개인정보 관리주체 고지 및 처리 기준 통합 안내</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </section>
     </main>
   </div>
