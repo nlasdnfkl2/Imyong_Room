@@ -160,6 +160,26 @@
       border: 2px solid var(--black);
       padding: 12px;
     }
+    .privacy-scroll-box {
+      background: var(--paper-soft);
+      border: 2px solid var(--black);
+      padding: 12px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      line-height: 1.6;
+      max-height: 52vh;
+      overflow-y: auto;
+    }
+    .privacy-agree-box {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      background: var(--neo-yellow);
+      border: 2px solid var(--black);
+      padding: 10px;
+      font-size: 0.82rem;
+      font-weight: 900;
+    }
     /* 연속 예약 강조는 빨간 경고 대신 노랑 원형 점박이로 분리 */
     .today-res-item.is-continuous,
     .slot-btn.is-continuous,
@@ -209,6 +229,7 @@
         <h2>강의실 현황 &amp; 오늘 예약 (<span id="homeTodayLabel"></span>)</h2>
         <div class="row-actions">
           <a class="btn sm white" href="rules.html">이용 규칙</a>
+          <button type="button" class="btn sm white" onclick="openPrivacyPolicyModal(false)">개인정보 고지</button>
           <button type="button" class="btn sm yellow" onclick="switchView('board')">예약하러 가기</button>
         </div>
       </div>
@@ -276,6 +297,45 @@
         <button type="submit" class="btn red">신고 접수</button>
       </form>
     </section>
+  </div>
+
+  <!-- 이용 규정 및 개인정보 처리 고지·동의 모달 -->
+  <div class="modal-backdrop" id="privacyRulesModal">
+    <div class="modal-card" style="max-width:520px;">
+      <div class="modal-head">
+        <strong id="privacyModalTitle">이용 규정 및 개인정보 처리 고지·동의</strong>
+        <button type="button" class="btn sm white hidden" id="privacyModalCloseBtn" onclick="closeModal('privacyRulesModal')">닫기</button>
+      </div>
+      <div class="privacy-scroll-box">
+        <strong>1. 개인정보 관리주체</strong><br>
+        · 관리주체 및 운영 책임자: <strong>문태양</strong> (단독 관리)<br>
+        · 열람·정정·삭제·처리정지·동의철회 문의: 관리자 문태양에게 직접 요청<br><br>
+
+        <strong>2. 수집·이용 목적 및 항목</strong><br>
+        · <strong>계정·예약 운영:</strong> 아이디, 이름, 학번, 생년월일, 비밀번호(해시 저장), 본인확인 질문/답변(해시 저장), 예약·참여 학번·분할 사용 내역<br>
+        · <strong>입실·부정 이용 방지:</strong> 현재 GPS 위치 좌표(우정연수관 반경 100m 검증 후 즉시 폐기, 미저장), 기기 식별 해시 및 인증 로그<br><br>
+
+        <strong>3. 보유·이용 기간 및 파기</strong><br>
+        · 보유 기간: <strong>서비스 이용 기간 동안만</strong> 보유 (운영 종료 또는 계정 삭제·동의 철회 시 지체 없이 파기)<br><br>
+
+        <strong>4. 처리 인프라 안내</strong><br>
+        · Google Apps Script, Google Sheets, GitHub Pages를 통해 운영되며, 데이터는 Google 스프레드시트에 저장됩니다.<br><br>
+
+        <strong>5. 정보주체 권리 및 침해 구제</strong><br>
+        · 개인정보침해신고센터 (국번없이 118) / 개인정보 분쟁조정위원회 (1833-6972)<br><br>
+
+        <strong>6. 스터디룸 이용 규정 업데이트</strong><br>
+        · 입실 인증은 시작 30분 전~30분 후 사이에 완료해야 하며, 미인증 시 자동 취소 및 경고가 부여됩니다.<br>
+        · 타인 기기 대리 인증, 무단 독점, 뒷정리 미이행 시 이용이 제한될 수 있습니다.
+      </div>
+      <div id="privacyConsentControls" class="modal-form">
+        <label class="privacy-agree-box">
+          <input type="checkbox" id="privacyAgreeChk" style="width:auto;margin-top:2px;">
+          <span>위 이용 규정 업데이트 및 개인정보 관리주체 고지(문태양 단독 관리 · 서비스 이용 기간 보관) 내용을 확인하고 동의합니다.</span>
+        </label>
+        <button type="button" class="btn yellow full" onclick="submitPrivacyRulesConsent()">동의하고 계속 이용하기</button>
+      </div>
+    </div>
   </div>
 
   <!-- 예약 등록 모달 -->
@@ -431,6 +491,7 @@
 
     const SAME_DAY_BOOKING_CUTOFF_DATE = '2026-12-23';
     const DEFAULT_MAX_ADVANCE_DAYS = 2;
+    const PRIVACY_RULES_VERSION = 'winter_2026_v2_privacy';
 
     const FIXED_SOLAR_HOLIDAYS_MMDD = new Set([
       '01-01', '03-01', '05-05', '06-06', '08-15', '10-03', '10-09', '12-25'
@@ -471,6 +532,7 @@
 
     let session = null;
     let verifiedRole = '';
+    let verifiedRulesVersion = '';
     let rooms = [];
     let blocks = [];
     let reservations = [];
@@ -533,6 +595,53 @@
       document.getElementById('systemAlertMessage').textContent = String(message || '요청을 처리하지 못했습니다.');
       document.getElementById('systemAlertContact').style.display = showContact ? 'block' : 'none';
       openModal('systemAlertModal');
+    }
+
+    function openPrivacyPolicyModal(requireConsent = false) {
+      const closeBtn = document.getElementById('privacyModalCloseBtn');
+      const controls = document.getElementById('privacyConsentControls');
+      const titleEl = document.getElementById('privacyModalTitle');
+      const chk = document.getElementById('privacyAgreeChk');
+      chk.checked = false;
+
+      if (requireConsent) {
+        titleEl.textContent = '[필수] 규정 업데이트 및 개인정보 고지·동의';
+        closeBtn.classList.add('hidden');
+        controls.classList.remove('hidden');
+      } else {
+        titleEl.textContent = '개인정보 처리 고지 및 이용 규정';
+        closeBtn.classList.remove('hidden');
+        controls.classList.add('hidden');
+      }
+      openModal('privacyRulesModal');
+    }
+
+    async function submitPrivacyRulesConsent() {
+      if (!document.getElementById('privacyAgreeChk').checked) {
+        return showSystemAlert('고지 및 규정 내용에 체크해 주세요.', '동의 확인', false);
+      }
+      const dev = await collectDeviceFingerprint();
+      const res = await callApi({
+        action: 'acceptRulesConsent',
+        rulesVersion: PRIVACY_RULES_VERSION,
+        deviceHash: dev.deviceHash
+      }, '동의 내역 저장 중...');
+      if (!res || !res.ok) return showSystemAlert((res && res.error) || '동의 저장에 실패했습니다.');
+
+      verifiedRulesVersion = PRIVACY_RULES_VERSION;
+      if (session) {
+        session.rulesVersion = PRIVACY_RULES_VERSION;
+        session.rulesAgreed = true;
+        try { localStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch (_) {}
+      }
+      closeModal('privacyRulesModal');
+      showSystemAlert('규정 업데이트 및 개인정보 고지 동의가 완료되었습니다.', '완료', false);
+    }
+
+    function checkPrivacyRulesConsent() {
+      if (isAdmin()) return;
+      if (verifiedRulesVersion === PRIVACY_RULES_VERSION) return;
+      openPrivacyPolicyModal(true);
     }
 
     function showLoading(msg = '서버와 통신 중입니다...') {
@@ -1688,9 +1797,12 @@
         localStorage.removeItem(SESSION_KEY);
         return window.location.replace('index.html?expired=1');
       }
+      verifiedRulesVersion = String(v.rulesVersion || '').trim();
       if (v.user) {
         session.user = v.user;
         verifiedRole = String(v.user.role || 'member');
+        session.rulesVersion = verifiedRulesVersion;
+        session.rulesAgreed = verifiedRulesVersion === PRIVACY_RULES_VERSION;
         try { localStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch (_) {}
       } else {
         verifiedRole = 'member';
@@ -1711,6 +1823,7 @@
       } else {
         await checkAndShowNotice();
       }
+      checkPrivacyRulesConsent();
     })();
   </script>
 </body>
