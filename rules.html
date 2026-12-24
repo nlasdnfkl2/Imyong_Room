@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>이용규정</title>
+  <title>이용규정 // 동계 스터디룸 예약</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable.css" />
   <link rel="stylesheet" href="./style.css" />
   <style>
@@ -44,6 +44,7 @@
       gap: 6px;
       font-size: 0.9rem;
       font-weight: 700;
+      line-height: 1.55;
     }
     .rule-table-wrap {
       overflow-x: auto;
@@ -69,15 +70,28 @@
     }
     .rule-table tbody td {
       font-weight: 700;
+      line-height: 1.5;
+    }
+    .rule-meta-badge {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 4px 8px;
+      border: 2px solid var(--black);
+      background: var(--neo-yellow);
+      font-size: 0.78rem;
+      font-weight: 900;
     }
     .callout-warn {
       margin-top: 10px;
-      background: var(--neo-red-soft);
+      background-color: var(--neo-red-soft);
+      background-image: radial-gradient(rgba(220, 38, 38, 0.14) 1.1px, transparent 1.1px);
+      background-size: 10px 10px;
       border: 2px solid var(--neo-red-line);
       color: var(--neo-red-text);
       padding: 10px 12px;
       font-size: 0.84rem;
       font-weight: 800;
+      line-height: 1.55;
     }
   </style>
 </head>
@@ -86,7 +100,7 @@
     <header class="neo-topbar">
       <div>
         <h1 class="rules-topbar-title">동계 스터디룸 이용규정</h1>
-        <p class="rules-topbar-sub">306호 · 307호 · 308호 공통 안내</p>
+        <p class="rules-topbar-sub">306호 · 307호 · 308호 공통 안내 · 규정 버전: winter_2026_v2_privacy</p>
       </div>
       <div class="row-actions">
         <a href="./index.html" class="btn sm white">예약 현황</a>
@@ -98,18 +112,19 @@
       <section class="rule-section">
         <h2>1. 운영 대상 및 기본 원칙</h2>
         <ul class="rule-list">
-          <li>대상 강의실은 306호, 307호, 308호이며 30분 단위로 예약 및 조회가 가능합니다.</li>
-          <li>계절학기 및 교육대학원 정규 수업 시간과 겹치는 시간대에는 예약이 제한됩니다.</li>
-          <li>예약자는 본인 이름으로 신청해야 하며, 타인 명의 양도나 무단 점유를 금지합니다.</li>
+          <li>대상 강의실은 우정연수관 306호, 307호, 308호이며 30분 단위(최대 3시간, 1일 최대 2회)로 예약 및 조회가 가능합니다.</li>
+          <li>계절학기 운영 시간(307호) 및 교육대학원 정규 수업(308호)과 겹치는 시간대에는 예약이 제한됩니다.</li>
+          <li>예약자는 본인 계정으로 신청해야 하며, 참여 스터디원 학번 등록 시 해당 인원도 본인 학번과 위치로 입실 인증할 수 있습니다.</li>
+          <li>연속 예약 강조 표시(빨간 박스·배지)는 현재 화면에서 임시 비활성화되어 있으며, 중복·분할 조정이 필요한 경우 관리자 판단에 따릅니다.</li>
         </ul>
       </section>
 
       <section class="rule-section">
-        <h2>2. 예약 · 퇴실 · 취소</h2>
+        <h2>2. 입실 인증 · 퇴실 · 취소</h2>
         <ul class="rule-list">
-          <li>예약 시 입력한 비밀번호로 취소 및 퇴실 처리를 진행합니다.</li>
-          <li>사용을 마친 후에는 반드시 퇴실 처리를 하고 조명, 냉난방, 멀티탭, 책상 정리를 완료합니다.</li>
-          <li>연속 사용 또는 중복 예약이 의심되는 경우 관리자 판단에 따라 조정될 수 있습니다.</li>
+          <li>입실 인증은 예약 시작 <strong>30분 전 ~ 30분 후</strong> 사이에 학번 및 현재 GPS 위치(반경 100m 검증)로 완료해야 합니다.</li>
+          <li>중간 취소 또는 조기 퇴실 시 해당 시각이 포함된 <strong>30분 블록부터</strong> 즉시 비워지며, 종료 시간이 지난 예약은 취소·연장이 불가합니다.</li>
+          <li>사용을 마친 후에는 조명, 냉난방, 멀티탭, 책상 정리를 완료하고 짐 방치·뒷정리 미흡 시 신고가 접수될 수 있습니다.</li>
         </ul>
       </section>
 
@@ -126,22 +141,59 @@
             <tbody>
               <tr>
                 <td>기기 연동 안내</td>
-                <td>부정 예약 및 계정 도용 방지를 위해 접속 기기 정보가 기록될 수 있습니다.</td>
+                <td>부정 예약, 대리 인증 및 계정 도용 방지를 위해 접속 기기 해시·인증 로그가 기록될 수 있습니다.</td>
               </tr>
               <tr>
-                <td>노쇼 / 미퇴실</td>
-                <td>반복적인 미사용 예약이나 퇴실 미처리 시 패널티가 누적됩니다.</td>
+                <td>미인증 · 노쇼</td>
+                <td>제한 시간 내 미인증 시 자동 취소 및 경고가 부여되며, 반복 누적 시 이용이 제한됩니다.</td>
               </tr>
               <tr>
                 <td>시설 훼손 · 규정 위반</td>
-                <td>주의 또는 이용 제한 조치가 적용되며, 관리자 점검 시간에는 강제 제한될 수 있습니다.</td>
+                <td>주의 또는 이용 제한 조치가 적용되며, 점검·수업 시간에는 강제 제한될 수 있습니다.</td>
               </tr>
             </tbody>
           </table>
         </div>
         <div class="callout-warn">
-          분실물 발생 또는 긴급 점검이 필요한 경우 즉시 관리자에게 문의해 주시기 바랍니다.
+          분실물 발생, 짐 방치 신고 또는 긴급 점검이 필요한 경우 즉시 <strong>관리자 문태양</strong>에게 문의해 주시기 바랍니다.
         </div>
+      </section>
+
+      <section class="rule-section">
+        <h2>4. 개인정보 관리주체 고지 및 처리 기준</h2>
+        <div class="rule-table-wrap">
+          <table class="rule-table">
+            <thead>
+              <tr>
+                <th style="width:180px;">항목</th>
+                <th>고지 내용</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>관리주체</td>
+                <td><strong>문태양</strong> (단독 관리) · 열람, 정정, 삭제, 처리정지 및 동의 철회 요청은 관리자에게 직접 접수합니다.</td>
+              </tr>
+              <tr>
+                <td>수집·이용 항목</td>
+                <td>계정·예약 정보(아이디, 이름, 학번, 생년월일, 해시 처리된 비밀번호·본인확인 답안, 예약·참여·분할 내역), GPS 좌표(반경 100m 검증 후 즉시 폐기, 미저장), 기기 식별 해시 및 인증 로그.</td>
+              </tr>
+              <tr>
+                <td>보유·이용 기간</td>
+                <td><strong>서비스 이용 기간 동안만</strong> 보유하며, 동계 스터디룸 운영 종료 또는 계정 삭제·동의 철회 시 지체 없이 파기합니다.</td>
+              </tr>
+              <tr>
+                <td>처리 인프라</td>
+                <td>Google Apps Script, Google Sheets, GitHub Pages 기반으로 운영되며 예약 및 동의 기록은 Google 스프레드시트에 저장됩니다.</td>
+              </tr>
+              <tr>
+                <td>권리 구제 기관</td>
+                <td>개인정보침해신고센터 (국번없이 118) / 개인정보 분쟁조정위원회 (1833-6972)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="rule-meta-badge">규정 업데이트 동의는 예약 화면의 [개인정보 고지] 또는 로그인 후 동의 모달에서 기록됩니다.</div>
       </section>
     </main>
   </div>
