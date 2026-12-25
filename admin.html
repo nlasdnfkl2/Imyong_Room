@@ -582,14 +582,14 @@
 
   <script src="common.js"></script>
   <script>
+    const APP_CFG = (window.App && App.CONFIG) || {};
     const FALLBACK_GAS_URL = 'https://script.google.com/macros/s/AKfycbwOW3e1P7ytnEFfPmGA4GMC_EaeOsGD_c0nT_wmQa31kMdFEOtHMJZgf3tHpWlXX-Bh/exec';
-    const SESSION_KEY = (window.App && App.SESSION_KEY) || 'imyong_room_session';
-    const NOTICE_HIDE_KEY = (window.App && App.NOTICE_HIDE_KEY) || 'imyong_notice_hide_date';
-    const MAINT_BYPASS_KEY = (window.App && App.MAINT_BYPASS_KEY) || 'imyong_maint_bypass';
-    const GAS_URL = (window.App && App.GAS_URL) || FALLBACK_GAS_URL;
-    const RULES_VERSION = 'winter_2026_v1';
+    const SESSION_KEY = APP_CFG.SESSION_KEY || 'imyong_room_session';
+    const NOTICE_HIDE_KEY = APP_CFG.NOTICE_HIDE_KEY || 'imyong_notice_hide_date';
+    const MAINT_BYPASS_KEY = APP_CFG.MAINT_BYPASS_KEY || 'imyong_maint_bypass';
+    const GAS_URL = APP_CFG.GAS_URL || FALLBACK_GAS_URL;
 
-    const GRAD_SCHOOL_308_BLOCK = {
+    const GRAD_SCHOOL_308_BLOCK = APP_CFG.GRAD_SCHOOL_308_BLOCK || {
       roomId: '308',
       startDate: '2027-01-11',
       endDate: '2027-01-22',
@@ -600,7 +600,7 @@
       ruleType: 'time_range'
     };
 
-    const SEASONAL_DEFAULT_RULE = {
+    const SEASONAL_DEFAULT_RULE = APP_CFG.SEASONAL_DEFAULT_RULE || {
       roomId: '307',
       startDate: '2026-12-22',
       endDate: '2027-02-28',
@@ -611,11 +611,14 @@
       ruleType: 'seasonal'
     };
 
-    const TIME_SLOTS = [];
-    for (let m = 0; m < 24 * 60; m += 30) {
-      TIME_SLOTS.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
+    const TIME_SLOTS = (window.App && App.TIME_SLOTS) || [];
+    const END_SLOTS = (window.App && App.END_SLOTS) || [];
+    if (!TIME_SLOTS.length) {
+      for (let m = 0; m < 24 * 60; m += 30) {
+        TIME_SLOTS.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
+      }
+      END_SLOTS.push(...TIME_SLOTS.slice(1), '24:00');
     }
-    const END_SLOTS = [...TIME_SLOTS.slice(1), '24:00'];
 
     let session = null;
     let verifiedAdmin = false;
@@ -626,7 +629,6 @@
     let adminCleanupLogs = [];
     let adminRuleConsents = [];
     let currentNotice = { title: '', body: '', active: false, startDate: '', endDate: '' };
-    let loadingCounter = 0;
 
     function escapeHtml(str) {
       if (window.App && typeof App.escapeHtml === 'function') return App.escapeHtml(str);
@@ -643,11 +645,13 @@
     }
 
     function toMin(hhmm) {
+      if (window.App && typeof App.toMin === 'function') return App.toMin(hhmm);
       const [h, m] = String(hhmm || '').split(':').map(Number);
       return (h || 0) * 60 + (m || 0);
     }
 
     function todayIso() {
+      if (window.App && typeof App.todayIso === 'function') return App.todayIso();
       const d = new Date();
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
@@ -658,22 +662,21 @@
     }
 
     function openModal(id) {
-      if (window.App && typeof App.openModal === 'function') {
-        App.openModal(id);
-      }
+      if (window.App && typeof App.openModal === 'function') return App.openModal(id);
       const el = document.getElementById(id);
       if (el) el.classList.add('is-open');
     }
 
     function closeModal(id) {
-      if (window.App && typeof App.closeModal === 'function') {
-        App.closeModal(id);
-      }
+      if (window.App && typeof App.closeModal === 'function') return App.closeModal(id);
       const el = document.getElementById(id);
       if (el) el.classList.remove('is-open');
     }
 
     function showSystemAlert(message, title = '오류 및 제한 안내', showContact = true) {
+      if (window.App && typeof App.showSystemAlert === 'function') {
+        return App.showSystemAlert(message, title, showContact);
+      }
       document.getElementById('systemAlertTitle').textContent = title;
       document.getElementById('systemAlertMessage').textContent = String(message || '요청을 처리하지 못했습니다.');
       document.getElementById('systemAlertContact').style.display = showContact ? 'block' : 'none';
@@ -681,16 +684,14 @@
     }
 
     function showLoading(msg = '서버와 통신 중입니다...') {
-      loadingCounter += 1;
+      if (window.App && typeof App.showLoading === 'function') return App.showLoading(msg);
       document.getElementById('loadingText').textContent = msg;
       document.getElementById('loadingOverlay').classList.add('is-active');
     }
 
     function hideLoading() {
-      loadingCounter = Math.max(0, loadingCounter - 1);
-      if (loadingCounter === 0) {
-        document.getElementById('loadingOverlay').classList.remove('is-active');
-      }
+      if (window.App && typeof App.hideLoading === 'function') return App.hideLoading();
+      document.getElementById('loadingOverlay').classList.remove('is-active');
     }
 
     function goPage(url) {
@@ -699,7 +700,7 @@
 
     function navigateTo(target) {
       if (window.App && typeof App.navigateWithGuard === 'function') {
-        App.navigateWithGuard(target);
+        App.navigateWithGuard(target, { sessionOverride: session, skipServerVerify: true });
         return;
       }
       if (target === 'mobile') goPage('mobile.html');
@@ -726,12 +727,13 @@
       el.textContent = msg;
     }
 
-    async function rawApiCall(payload) {
+    async function rawApiCall(payload, opts = {}) {
       if (window.App && typeof App.callApi === 'function') {
-        return App.callApi(payload);
+        return App.callApi(payload, Object.assign({ handleAuthError: false, cacheBust: true }, opts));
       }
       const res = await fetch(GAS_URL, {
         method: 'POST',
+        cache: 'no-store',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(payload)
       });
@@ -748,11 +750,9 @@
         showDenied('관리자 권한이 검증되지 않아 요청이 차단되었습니다.');
         return { ok: false, error: '관리자 권한이 필요합니다.' };
       }
-      const useLoader = loadingMessage !== '';
-      if (useLoader) showLoading(loadingMessage);
       try {
         const body = Object.assign({ token: session ? session.token : '' }, payload);
-        const json = await rawApiCall(body);
+        const json = await rawApiCall(body, { loadingMessage, includeToken: false });
         if (json && json.authError) {
           localStorage.removeItem(SESSION_KEY);
           window.location.replace('index.html?expired=1');
@@ -764,8 +764,6 @@
         return json;
       } catch (_) {
         return { ok: false, error: '네트워크 오류가 발생했습니다.' };
-      } finally {
-        if (useLoader) hideLoading();
       }
     }
 
@@ -777,15 +775,18 @@
       btn.disabled = true;
       setAdminKeyMsg('관리자 암호 확인 중...');
       try {
-        const res = await rawApiCall({ action: 'adminKeyLogin', adminKey: key });
+        const res = await rawApiCall({ action: 'adminKeyLogin', adminKey: key }, { includeToken: false });
         if (!res || !res.ok || !res.token || !res.user || res.user.role !== 'admin') {
           setAdminKeyMsg((res && res.error) || '관리자 암호가 올바르지 않습니다.', true);
           return;
         }
         sessionStorage.setItem(MAINT_BYPASS_KEY, '1');
-        try { localStorage.setItem(`imyong_rules_agreed_${RULES_VERSION}_${String(res.user.userId || '').trim()}`, '1'); } catch (_) {}
+        if (window.App && typeof App.setAgreedRulesCache === 'function') {
+          App.setAgreedRulesCache(res.user.userId);
+        }
         session = { token: res.token, user: res.user };
-        localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+        if (window.App && typeof App.saveSession === 'function') App.saveSession(session);
+        else localStorage.setItem(SESSION_KEY, JSON.stringify(session));
         verifiedAdmin = true;
         setAdminKeyMsg('인증 완료! 관리자 콘솔을 여는 중...');
         document.getElementById('adminKeyInput').value = '';
@@ -860,6 +861,9 @@
     }
 
     function getEffectiveBlocks() {
+      if (window.App && typeof App.getEffectiveBlocks === 'function') {
+        return App.getEffectiveBlocks(blocks);
+      }
       const list = Array.isArray(blocks) ? blocks.slice() : [];
       const hasSeasonal307 = list.some(b => String(b.ruleType || '') === 'seasonal' && String(b.roomId || '') === '307');
       const hasGrad308 = list.some(b => String(b.roomId || '') === '308' && String(b.startDate || '') === GRAD_SCHOOL_308_BLOCK.startDate);
@@ -1010,6 +1014,11 @@
       renderAdminRes();
     }
 
+    function isEnded(r) {
+      if (window.App && typeof App.isReservationEnded === 'function') return App.isReservationEnded(r);
+      return false;
+    }
+
     function renderAdminRes() {
       const df = document.getElementById('admResDateFilter').value || '';
       const q = (document.getElementById('admResFilter').value || '').trim().toLowerCase();
@@ -1031,10 +1040,12 @@
       document.querySelector('#adminResTable thead').innerHTML =
         `<tr><th>호실</th><th>날짜</th><th>시간</th><th>예약자 / ID</th><th>인증</th><th>관리</th></tr>`;
       document.querySelector('#adminResTable tbody').innerHTML = filtered.length
-        ? filtered.map(r => `
+        ? filtered.map(r => {
+            const endedBadge = isEnded(r) ? ' <span class="tag-chip muted">종료</span>' : '';
+            return `
           <tr>
             <td><strong>${escapeHtml(r.roomId)}호</strong></td>
-            <td>${escapeHtml(r.date)}</td>
+            <td>${escapeHtml(r.date)}${endedBadge}</td>
             <td>${escapeHtml(r.startTime)}~${escapeHtml(r.endTime)}</td>
             <td>
               <div>${escapeHtml(r.userName)} (${Number(r.memberCount || 1)}명)${r.memo ? ` <small style="color:var(--muted-text);">· ${escapeHtml(r.memo)}</small>` : ''}</div>
@@ -1049,7 +1060,8 @@
                 <button type="button" class="btn red-soft sm" onclick="adminCancelRes('${escJs(r.resId)}')">삭제</button>
               </div>
             </td>
-          </tr>`).join('')
+          </tr>`;
+          }).join('')
         : `<tr><td colspan="6" style="text-align:center;color:var(--muted-text);">조건에 맞는 예약이 없습니다.</td></tr>`;
     }
 
@@ -1186,13 +1198,14 @@
     }
 
     function getNoticeStatusInfo(notice) {
+      if (window.App && typeof App.getNoticeStatusInfo === 'function') {
+        const info = App.getNoticeStatusInfo(notice);
+        const cls = info.badgeClass === 'ok' ? 'ok' : info.badgeClass === 'busy' ? 'warn' : 'muted';
+        return { label: info.label, chipClass: cls };
+      }
       const today = todayIso();
-      if (!notice || (!notice.title && !notice.body)) {
-        return { label: '저장된 공지 없음', chipClass: 'muted' };
-      }
-      if (!notice.active) {
-        return { label: '비활성화됨', chipClass: 'muted' };
-      }
+      if (!notice || (!notice.title && !notice.body)) return { label: '저장된 공지 없음', chipClass: 'muted' };
+      if (!notice.active) return { label: '비활성화됨', chipClass: 'muted' };
       const start = String(notice.startDate || '').trim();
       const end = String(notice.endDate || '').trim();
       if (start && today < start) return { label: `노출 예정 (${start} 시작)`, chipClass: 'warn' };
@@ -1201,6 +1214,7 @@
     }
 
     function formatNoticePeriodText(notice) {
+      if (window.App && typeof App.formatNoticePeriodText === 'function') return App.formatNoticePeriodText(notice);
       const s = String(notice.startDate || '').trim();
       const e = String(notice.endDate || '').trim();
       if (s && e) return `노출 기간: ${s} ~ ${e}`;
@@ -1292,13 +1306,13 @@
       showLoading(msg);
       try {
         const [rRes, bRes, resRes, uRes, nRes, cRes, cnRes] = await Promise.all([
-          callApi({ action: 'listRooms' }, ''),
-          callApi({ action: 'listRoomBlocks' }, ''),
-          callApi({ action: 'listReservations' }, ''),
-          callApi({ action: 'adminListUsers' }, ''),
-          callApi({ action: 'getActiveNotice' }, ''),
-          callApi({ action: 'adminListCleanupLogs' }, ''),
-          callApi({ action: 'adminListRuleConsents' }, '')
+          callApi({ action: 'listRooms' }, '', false),
+          callApi({ action: 'listRoomBlocks' }, '', false),
+          callApi({ action: 'listReservations' }, '', false),
+          callApi({ action: 'adminListUsers' }, '', false),
+          callApi({ action: 'getActiveNotice' }, '', false),
+          callApi({ action: 'adminListCleanupLogs' }, '', false),
+          callApi({ action: 'adminListRuleConsents' }, '', false)
         ]);
 
         if (rRes && rRes.ok) rooms = rRes.rooms || [];
@@ -1345,7 +1359,10 @@
       }
 
       try {
-        const v = await rawApiCall({ action: 'verifySession', token: session.token });
+        const v = (window.App && typeof App.verifyTokenOnServer === 'function')
+          ? await App.verifyTokenOnServer(session.token)
+          : await rawApiCall({ action: 'verifySession', token: session.token }, { includeToken: false });
+
         if (!v || !v.ok || !v.valid) {
           localStorage.removeItem(SESSION_KEY);
           showDenied('세션이 만료되었습니다. 다시 로그인하거나 관리자 암호로 인증해 주세요.');
@@ -1353,9 +1370,10 @@
         }
         if (v.user) {
           session.user = v.user;
-          try { localStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch (_) {}
+          if (window.App && typeof App.saveSession === 'function') App.saveSession(session);
+          else try { localStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch (_) {}
         }
-        if (!v.user || String(v.user.role || '') !== 'admin') {
+        if (!v.user || String(v.user.role || '').toLowerCase() !== 'admin') {
           showDenied(`${(v.user && v.user.name) || '현재'} 계정은 관리자 권한이 없습니다. 일반 페이지를 이용해 주세요.`);
           return;
         }
