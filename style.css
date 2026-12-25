@@ -53,6 +53,12 @@ body {
   background-size: 18px 18px;
   line-height: 1.5;
   overflow-x: hidden;
+  font-variant-numeric: tabular-nums;
+}
+
+:where(a, button, input, select, textarea):focus-visible {
+  outline: 3px solid var(--black);
+  outline-offset: 2px;
 }
 
 /* 원형 점박이 패턴 유틸 */
@@ -130,7 +136,7 @@ body {
   border-radius: 0;
   box-shadow: var(--shadow-lg);
   padding: 16px 18px;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
   animation: panelEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -170,7 +176,7 @@ body.theme-admin .neo-topbar {
   padding-bottom: 10px;
   margin-bottom: 14px;
 }
-.panel-head h2 { margin: 0; font-size: 1.08rem; font-weight: 900; }
+.panel-head h2 { margin: 0; font-size: 1.08rem; font-weight: 900; letter-spacing: -0.01em; }
 
 /* 버튼 */
 .btn, .lg-btn, .tab-btn, .rules-link-btn {
@@ -178,7 +184,7 @@ body.theme-admin .neo-topbar {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 6px;
   font-family: inherit;
   font-weight: 900;
   color: var(--black);
@@ -193,7 +199,7 @@ body.theme-admin .neo-topbar {
   line-height: 1.25;
   background-color: var(--paper);
   box-shadow: 3px 3px 0 var(--black);
-  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.12s ease;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.12s ease, color 0.12s ease;
 }
 
 .btn::before, .btn::after, .lg-btn::before, .lg-btn::after,
@@ -234,8 +240,16 @@ body.theme-admin .neo-topbar {
 .btn.black, .lg-btn.black { background-color: var(--black-soft); color: var(--paper); }
 
 /* 빨간색은 경고/신고/제재/취소 전용 */
-.btn.red, .lg-btn.red { background-color: var(--neo-red); color: var(--black); }
-.btn.red-soft { background-color: var(--neo-red-soft); color: var(--neo-red-text); }
+.btn.red, .lg-btn.red {
+  background-color: var(--neo-red);
+  color: var(--black);
+  border-color: var(--black);
+}
+.btn.red-soft {
+  background-color: var(--neo-red-soft);
+  color: var(--neo-red-text);
+  border-color: var(--neo-red-line);
+}
 
 .btn:disabled, .btn.is-locked, .lg-btn:disabled, .lg-btn.is-locked, .tab-btn:disabled {
   background-color: var(--muted-bg) !important;
@@ -278,7 +292,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--black); cursor
 }
 
 /* 배지 · 상태 */
-.badge, .brand-pill, .env-chip, .tag-chip, .neo-pill, .status-badge {
+.badge, .tag-chip, .neo-pill, .status-badge {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -287,9 +301,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--black); cursor
   font-weight: 900;
   line-height: 1.25;
   white-space: nowrap;
-  color: var(--black);
 }
-.neo-pill { background: var(--paper); box-shadow: 2px 2px 0 var(--black); padding: 2px 8px; font-size: 0.72rem; }
+.neo-pill { background: var(--paper); color: var(--black); box-shadow: 2px 2px 0 var(--black); padding: 2px 8px; font-size: 0.72rem; }
 .neo-pill.yellow { background: var(--neo-yellow); color: var(--black); }
 .neo-pill.white { background: var(--paper); color: var(--black); }
 .neo-pill.black { background: var(--black); color: var(--neo-yellow); }
@@ -354,7 +367,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--black); cursor
 
 /* 타임테이블 */
 .timetable-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: var(--border-md); background: var(--paper); }
-.timetable { width: 100%; min-width: 560px; border-collapse: collapse; background: var(--paper); }
+.timetable { width: 100%; min-width: 520px; border-collapse: collapse; background: var(--paper); }
 .timetable th, .timetable td { border: 2px solid var(--black); padding: 6px; text-align: center; vertical-align: middle; }
 .timetable thead th {
   background-color: var(--neo-yellow);
@@ -399,7 +412,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--black); cursor
   background-size: 8px 8px;
 }
 .slot-btn.is-mine { background-color: var(--neo-yellow); color: var(--black); }
-.slot-btn.is-other { background-color: var(--black-soft); color: var(--paper); }
+.slot-btn.is-other { background-color: var(--black-soft); color: var(--neo-yellow); }
 .slot-btn.is-blocked {
   background-color: var(--neo-red-soft);
   background-image: radial-gradient(rgba(220, 38, 38, 0.16) 1px, transparent 1px);
@@ -451,7 +464,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--black); cursor
   display: inline-block; border: 1.5px solid var(--black); padding: 0 5px; margin-left: 4px; font-size: 0.66rem; font-weight: 900; vertical-align: middle;
 }
 .cont-badge { background: var(--neo-yellow); color: var(--black); }
-.split-badge { background: var(--black); color: var(--paper); }
+.split-badge { background: var(--black); color: var(--neo-yellow); }
 
 .admin-grid-form {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 8px; margin-bottom: 12px;
@@ -467,7 +480,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--black); cursor
 
 .modal-card {
   background: var(--paper); border: var(--border-thick); box-shadow: 8px 8px 0 var(--black);
-  width: 100%; max-width: 480px; max-height: 92vh; max-height: 92dvh; overflow-y: auto; padding: 20px;
+  width: 100%; max-width: 480px; max-height: 92vh; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; padding: 20px;
   display: flex; flex-direction: column; gap: 12px;
   animation: modalPop 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
