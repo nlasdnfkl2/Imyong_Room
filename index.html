@@ -12,10 +12,22 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="style.css">
   <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
     body.theme-login {
+      margin: 0;
       background-color: var(--bg);
-      background-image: radial-gradient(rgba(17, 17, 17, 0.08) 1px, transparent 1px);
-      background-size: 18px 18px;
+      background-image: radial-gradient(rgba(17, 17, 17, 0.12) 1.1px, transparent 1.1px);
+      background-size: 16px 16px;
+      color: var(--black);
+      font-variant-numeric: tabular-nums;
+    }
+
+    :where(a, button, input, select):focus-visible {
+      outline: 3px solid var(--black);
+      outline-offset: 2px;
     }
 
     .login-page-wrap {
@@ -24,7 +36,7 @@
       padding:
         max(18px, env(safe-area-inset-top))
         max(14px, env(safe-area-inset-right))
-        max(28px, env(safe-area-inset-bottom))
+        max(32px, env(safe-area-inset-bottom))
         max(14px, env(safe-area-inset-left));
       display: flex;
       align-items: center;
@@ -36,17 +48,19 @@
       max-width: 520px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
     }
 
     .brand-header {
-      background: var(--neo-yellow);
+      background-color: var(--neo-yellow);
+      background-image: radial-gradient(rgba(17, 17, 17, 0.12) 1px, transparent 1px);
+      background-size: 12px 12px;
       border: var(--border-lg);
       border-radius: 0;
       box-shadow: var(--shadow-md);
       padding: 16px 18px;
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
       gap: 10px;
       flex-wrap: wrap;
@@ -58,34 +72,45 @@
       color: var(--neo-yellow);
       border: 2px solid var(--black);
       border-radius: 0;
-      box-shadow: var(--shadow-sm);
-      padding: 3px 10px;
-      font-size: 0.74rem;
+      box-shadow: 2px 2px 0 var(--paper);
+      padding: 3px 9px;
+      font-size: 0.72rem;
       font-weight: 900;
+      letter-spacing: 0.02em;
       user-select: none;
+      cursor: pointer;
     }
 
     .brand-title {
-      font-size: clamp(1.22rem, 3.6vw, 1.5rem);
+      font-size: clamp(1.25rem, 3.8vw, 1.56rem);
       font-weight: 900;
-      letter-spacing: -0.02em;
-      margin: 7px 0 0;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      margin: 8px 0 0;
       color: var(--black);
     }
 
     .env-chip {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
       background: var(--paper);
       color: var(--black);
       border: 2px solid var(--black);
       border-radius: 0;
       box-shadow: var(--shadow-sm);
-      padding: 4px 10px;
-      font-size: 0.74rem;
+      padding: 5px 10px;
+      font-size: 0.72rem;
       font-weight: 900;
+      letter-spacing: 0.02em;
       white-space: nowrap;
+    }
+    .env-chip::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      background: var(--black);
+      display: inline-block;
     }
 
     .login-card {
@@ -96,17 +121,18 @@
       padding: 18px 20px;
     }
     @media (max-width: 480px) {
-      .login-card { padding: 15px; }
+      .login-card { padding: 14px; }
     }
 
     .policy-banner {
-      background: var(--neo-yellow-soft);
+      background: var(--paper-soft);
       border: 2px solid var(--black);
+      border-left: 6px solid var(--black);
       border-radius: 0;
       padding: 10px 12px;
-      font-size: 0.79rem;
+      font-size: 0.78rem;
       font-weight: 800;
-      line-height: 1.5;
+      line-height: 1.55;
       margin-bottom: 10px;
       color: var(--black);
     }
@@ -117,13 +143,31 @@
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
-      background: var(--paper-soft);
+      background: var(--neo-yellow-soft);
       border: 2px solid var(--black);
       border-radius: 0;
       padding: 8px 12px;
       margin-bottom: 12px;
-      font-size: 0.8rem;
+      font-size: 0.79rem;
       font-weight: 800;
+    }
+    .rules-link-btn {
+      display: inline-flex;
+      align-items: center;
+      background: var(--paper);
+      color: var(--black);
+      border: 2px solid var(--black);
+      border-radius: 0;
+      box-shadow: 2px 2px 0 var(--black);
+      padding: 4px 9px;
+      font-size: 0.75rem;
+      font-weight: 900;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .rules-link-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: none;
     }
 
     /* 저장된 세션(유효 토큰) 안내 바 */
@@ -131,7 +175,9 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
-      background: var(--neo-yellow-soft);
+      background-color: var(--neo-yellow-soft);
+      background-image: radial-gradient(rgba(17, 17, 17, 0.08) 1px, transparent 1px);
+      background-size: 10px 10px;
       border: var(--border-md);
       border-radius: 0;
       box-shadow: var(--shadow-sm);
@@ -149,10 +195,10 @@
     }
     .saved-role-chip {
       display: inline-block;
-      border: 1.5px solid var(--black);
+      border: 2px solid var(--black);
       border-radius: 0;
-      padding: 1px 8px;
-      font-size: 0.72rem;
+      padding: 2px 8px;
+      font-size: 0.7rem;
       font-weight: 900;
       background: var(--paper);
       color: var(--black);
@@ -177,13 +223,23 @@
     .auth-tabs {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 7px;
+      gap: 6px;
       margin-bottom: 14px;
     }
     .tab-btn {
-      padding: 9px 4px;
-      font-size: 0.84rem;
+      padding: 9px 6px;
+      font-size: 0.82rem;
+      font-weight: 900;
+      border: 2px solid var(--black);
       border-radius: 0;
+      background: var(--paper-soft);
+      color: var(--black);
+      cursor: pointer;
+    }
+    .tab-btn.is-active {
+      background: var(--neo-yellow);
+      box-shadow: var(--shadow-sm);
+      transform: translate(-1px, -1px);
     }
 
     /* 모바일/PC 구분 없이 유효 토큰 보유 시 로그인 버튼 축소 + 오른쪽 "자동 로그인" 버튼 */
@@ -200,20 +256,22 @@
     .login-action-row .btn {
       min-height: 46px;
       min-width: 0;
-      padding: 10px 10px;
+      padding: 10px 11px;
       font-size: clamp(0.82rem, 2.7vw, 0.94rem);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      border-radius: 0;
     }
 
     .inline-note {
       font-size: 0.78rem;
       font-weight: 800;
+      line-height: 1.5;
       background: var(--paper-soft);
       border: 2px solid var(--black);
       border-radius: 0;
-      padding: 8px 10px;
+      padding: 9px 11px;
     }
 
     .consent-summary {
@@ -226,10 +284,11 @@
       line-height: 1.55;
       max-height: 46vh;
       overflow-y: auto;
+      overscroll-behavior: contain;
     }
     .consent-summary ul { margin: 6px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; }
     .consent-meta {
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       font-weight: 800;
       color: var(--muted-text);
       margin-bottom: 6px;
@@ -238,22 +297,30 @@
       display: flex;
       align-items: flex-start;
       gap: 8px;
-      background: var(--neo-yellow-soft);
+      background: var(--neo-yellow);
       border: 2px solid var(--black);
       border-radius: 0;
+      box-shadow: var(--shadow-sm);
       padding: 10px 11px;
-      font-size: 0.84rem;
+      font-size: 0.83rem;
       font-weight: 900;
       cursor: pointer;
     }
     .consent-check input { width: auto; margin-top: 2px; flex-shrink: 0; }
+
+    .modal-card {
+      max-height: 90dvh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      border-radius: 0;
+    }
 
     .modal-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
       border-bottom: var(--border-md);
-      padding-bottom: 8px;
+      padding-bottom: 9px;
       gap: 8px;
       flex-wrap: wrap;
     }
@@ -270,6 +337,7 @@
       padding: 12px 14px;
       justify-content: space-between;
       text-align: left;
+      border-radius: 0;
     }
     .dest-btn-main {
       display: flex;
@@ -281,19 +349,21 @@
       align-items: center;
       justify-content: center;
       min-width: 44px;
-      padding: 4px 7px;
+      height: 32px;
+      padding: 0 7px;
       border: 2px solid var(--black);
       background: var(--paper);
       color: var(--black);
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       font-weight: 900;
+      letter-spacing: 0.04em;
     }
     .dest-btn.black .dest-code {
       background: var(--neo-yellow);
       color: var(--black);
     }
-    .dest-title { display: block; font-size: 0.98rem; font-weight: 900; }
-    .dest-desc { display: block; font-size: 0.76rem; font-weight: 800; color: var(--muted-text); margin-top: 2px; }
+    .dest-title { display: block; font-size: 0.96rem; font-weight: 900; }
+    .dest-desc { display: block; font-size: 0.75rem; font-weight: 800; color: var(--muted-text); margin-top: 2px; }
     .dest-btn.yellow .dest-desc { color: var(--black); }
     .dest-btn.black .dest-title { color: var(--neo-yellow); }
     .dest-btn.black .dest-desc { color: #e5e5e0; }
@@ -306,10 +376,10 @@
       padding: 2px 8px;
       font-size: 0.7rem;
       font-weight: 900;
+      letter-spacing: 0.03em;
       white-space: nowrap;
     }
     .dest-tag.is-rec { background: var(--neo-yellow); color: var(--black); }
-    .dest-tag.is-lock { background: var(--muted-bg); color: var(--muted-text); }
 
     /* 점검 중 전체 화면 오버레이 */
     .maintenance-overlay {
@@ -317,8 +387,8 @@
       inset: 0;
       z-index: 99999;
       background-color: var(--bg);
-      background-image: radial-gradient(rgba(17, 17, 17, 0.08) 1px, transparent 1px);
-      background-size: 18px 18px;
+      background-image: radial-gradient(rgba(17, 17, 17, 0.1) 1px, transparent 1px);
+      background-size: 16px 16px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -354,6 +424,7 @@
       font-weight: 900;
       letter-spacing: 0.04em;
       user-select: none;
+      cursor: pointer;
     }
     .maint-title { margin: 0; font-size: 1.5rem; font-weight: 900; letter-spacing: -0.02em; }
     .maint-desc { margin: 0; font-size: 0.9rem; font-weight: 700; line-height: 1.65; color: var(--muted-text); }
@@ -409,18 +480,48 @@
     }
     @keyframes frogSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
+    /* 어드민 진입 벡터 아이콘 */
+    .admin-vec-icon {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+      display: block;
+    }
+
     /* 우측 하단 관리자 버튼 (일반 화면에서는 기본 hidden 처리) */
     .admin-corner-btn {
       position: fixed;
       right: max(16px, env(safe-area-inset-right));
       bottom: max(16px, env(safe-area-inset-bottom));
       z-index: 100003;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
       width: auto;
       height: 44px;
+      border: var(--border-md);
       border-radius: 0;
-      padding: 0 12px;
+      box-shadow: var(--shadow-sm);
+      padding: 0 13px;
+      background: var(--black);
+      color: var(--neo-yellow);
       font-size: 0.78rem;
       font-weight: 900;
+      letter-spacing: 0.06em;
+      line-height: 1;
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.1s ease, color 0.1s ease;
+    }
+    .admin-corner-btn:hover,
+    .admin-corner-btn:focus-visible {
+      background: var(--neo-yellow);
+      color: var(--black);
+      box-shadow: var(--shadow-md);
+      transform: translate(-1px, -1px);
+    }
+    .admin-corner-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: none;
     }
   </style>
   <script>
@@ -513,7 +614,7 @@
     <div class="login-shell">
       <header class="brand-header">
         <div>
-          <span class="brand-pill" id="brandPill">Winter_StudyRoom // 306 · 307 · 308호</span>
+          <span class="brand-pill" id="brandPill">WINTER STUDYROOM // 306 · 307 · 308</span>
           <h1 class="brand-title">스터디룸 예약 (동계)</h1>
         </div>
         <span class="env-chip" id="detectedEnvChip">환경 감지 중</span>
@@ -542,7 +643,14 @@
           <div class="saved-env-links" id="savedEnvLinks">
             <button type="button" class="btn sm white" onclick="navigateToTarget('mobile')"><span>모바일용</span></button>
             <button type="button" class="btn sm yellow" onclick="navigateToTarget('pc')"><span>PC용</span></button>
-            <button type="button" class="btn sm black hidden" id="quickAdminBtn" disabled aria-disabled="true" onclick="navigateToTarget('admin')"><span>관리자용</span></button>
+            <button type="button" class="btn sm black hidden" id="quickAdminBtn" disabled aria-disabled="true" onclick="navigateToTarget('admin')">
+              <svg class="admin-vec-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <rect x="2" y="2" width="12" height="12" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M5 6.5V5.2a3 3 0 0 1 6 0v1.3" stroke="currentColor" stroke-width="1.6"/>
+                <rect x="4.5" y="6.5" width="7" height="5" fill="currentColor"/>
+              </svg>
+              <span>ADM</span>
+            </button>
           </div>
         </div>
 
@@ -661,13 +769,19 @@
 
         <button type="button" class="btn black dest-btn hidden" id="destAdminBtn" disabled aria-disabled="true" onclick="goSelectedPage('admin')">
           <span class="dest-btn-main">
-            <span class="dest-code" id="destAdminIcon">ADM</span>
+            <span class="dest-code" id="destAdminIcon">
+              <svg class="admin-vec-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <rect x="2" y="2" width="12" height="12" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M5 6.5V5.2a3 3 0 0 1 6 0v1.3" stroke="currentColor" stroke-width="1.6"/>
+                <rect x="4.5" y="6.5" width="7" height="5" fill="currentColor"/>
+              </svg>
+            </span>
             <span>
               <span class="dest-title">관리자용 페이지</span>
               <span class="dest-desc">계정 · 제재 · 공지 · 일정 통합 콘솔</span>
             </span>
           </span>
-          <span class="dest-tag is-rec" id="destTagAdmin">admin.html</span>
+          <span class="dest-tag is-rec" id="destTagAdmin">ADM</span>
         </button>
       </div>
     </div>
@@ -738,8 +852,13 @@
     </div>
   </div>
 
-  <button type="button" class="btn black admin-corner-btn hidden" title="관리자 모드" aria-label="관리자 모드" onclick="openAdminBypassModal()">
-    <span>ADMIN</span>
+  <button type="button" class="admin-corner-btn hidden" title="관리자 모드" aria-label="관리자 모드" onclick="openAdminBypassModal()">
+    <svg class="admin-vec-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <rect x="2" y="2" width="12" height="12" stroke="currentColor" stroke-width="1.8"/>
+      <path d="M5 6.5V5.2a3 3 0 0 1 6 0v1.3" stroke="currentColor" stroke-width="1.6"/>
+      <rect x="4.5" y="6.5" width="7" height="5" fill="currentColor"/>
+    </svg>
+    <span>ADM</span>
   </button>
 
   <script src="common.js"></script>
@@ -755,6 +874,14 @@
     const RULES_URL = './rules.html';
     const LOCAL_RULES_VERSION_KEY = 'imyong_room_rules_version_v1';
     const FALLBACK_RULES_VERSION = 'winter_2026_v3_privacy';
+
+    const ADMIN_VEC_MARK = `
+      <svg class="admin-vec-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <rect x="2" y="2" width="12" height="12" stroke="currentColor" stroke-width="1.8"/>
+        <path d="M5 6.5V5.2a3 3 0 0 1 6 0v1.3" stroke="currentColor" stroke-width="1.6"/>
+        <rect x="4.5" y="6.5" width="7" height="5" fill="currentColor"/>
+      </svg>
+    `;
 
     let activeRulesData = null;
     let verifiedSession = null;
@@ -814,7 +941,7 @@
         quickBtn.classList.toggle('hidden', !adminOk);
         quickBtn.disabled = !adminOk;
         quickBtn.setAttribute('aria-disabled', adminOk ? 'false' : 'true');
-        quickBtn.innerHTML = '<span>관리자용</span>';
+        quickBtn.innerHTML = `${ADMIN_VEC_MARK}<span>ADM</span>`;
       }
 
       const destBtn = document.getElementById('destAdminBtn');
@@ -825,9 +952,9 @@
         destBtn.disabled = !adminOk;
         destBtn.setAttribute('aria-disabled', adminOk ? 'false' : 'true');
       }
-      if (destIcon) destIcon.textContent = 'ADM';
+      if (destIcon) destIcon.innerHTML = ADMIN_VEC_MARK;
       if (destTag) {
-        destTag.textContent = 'admin.html';
+        destTag.textContent = 'ADM';
         destTag.className = 'dest-tag is-rec';
       }
     }
