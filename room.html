@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>동계 스터디룸 예약 // 306·307·308호</title>
   <script>
     (function () {
@@ -33,10 +33,20 @@
       font-size: 0.8rem;
       font-weight: 800;
     }
+    .admin-vec-icon {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+      display: block;
+    }
     .board-legend {
       font-size: 0.78rem;
       font-weight: 800;
       margin-bottom: 10px;
+      background: var(--paper-soft);
+      border: 2px solid var(--black);
+      border-radius: 0;
+      padding: 8px 11px;
     }
     .past-toggle-bar {
       display: flex;
@@ -45,13 +55,14 @@
       gap: 10px;
       background: var(--paper-soft);
       border: 2px solid var(--black);
+      border-radius: 0;
       padding: 10px 12px;
       margin-top: 12px;
       font-size: 0.84rem;
       font-weight: 800;
     }
     .res-card.is-past {
-      opacity: 0.82;
+      opacity: 0.84;
       background: var(--paper-soft);
     }
     .modal-head {
@@ -72,9 +83,13 @@
       grid-template-columns: 1fr 1fr;
       gap: 8px;
     }
+    @media (max-width: 480px) {
+      .form-row-2 { grid-template-columns: 1fr; }
+    }
     .participant-box {
       background: var(--paper-soft);
       border: 2px solid var(--black);
+      border-radius: 0;
       padding: 9px;
       display: flex;
       flex-direction: column;
@@ -84,6 +99,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
     }
     .participant-note {
       font-size: 0.72rem;
@@ -100,6 +116,7 @@
       background-position: 0 0, 0 0, 5.5px 5.5px;
       color: var(--black);
       border: 2px solid var(--black);
+      border-radius: 0;
       padding: 12px;
       font-size: 0.88rem;
       font-weight: 800;
@@ -111,6 +128,7 @@
       color: var(--black);
       background: var(--neo-yellow-soft);
       border: 2px solid var(--black);
+      border-radius: 0;
       padding: 6px 9px;
       display: none;
     }
@@ -119,6 +137,7 @@
       background-image: radial-gradient(rgba(220, 38, 38, 0.14) 1.1px, transparent 1.1px);
       background-size: 10px 10px;
       border: 2px solid var(--neo-red-line);
+      border-radius: 0;
       padding: 10px 12px;
       font-size: 0.78rem;
       font-weight: 800;
@@ -129,6 +148,7 @@
       display: inline-block;
       padding: 2px 8px;
       border: 2px solid var(--black);
+      border-radius: 0;
       font-size: 0.74rem;
       font-weight: 900;
       margin-bottom: 6px;
@@ -147,6 +167,7 @@
     .info-box {
       background: var(--paper-soft);
       border: 2px solid var(--black);
+      border-radius: 0;
       padding: 8px 10px;
       font-size: 0.82rem;
       font-weight: 800;
@@ -158,17 +179,20 @@
       white-space: pre-line;
       background: var(--paper-soft);
       border: 2px solid var(--black);
+      border-radius: 0;
       padding: 12px;
     }
     .privacy-scroll-box {
       background: var(--paper-soft);
       border: 2px solid var(--black);
+      border-radius: 0;
       padding: 12px;
       font-size: 0.82rem;
       font-weight: 700;
       line-height: 1.6;
       max-height: 52vh;
       overflow-y: auto;
+      overscroll-behavior: contain;
     }
     .privacy-scroll-box ul {
       margin: 0;
@@ -189,9 +213,12 @@
       gap: 8px;
       background: var(--neo-yellow);
       border: 2px solid var(--black);
+      border-radius: 0;
+      box-shadow: var(--shadow-sm);
       padding: 10px;
       font-size: 0.82rem;
       font-weight: 900;
+      cursor: pointer;
     }
     /* 연속 예약 강조는 빨간 경고 대신 노랑 원형 점박이로 분리 */
     .today-res-item.is-continuous,
@@ -229,7 +256,14 @@
         <button type="button" class="btn sm" id="navCalBtn" onclick="switchView('calendar')">캘린더</button>
         <button type="button" class="btn sm" id="navMineBtn" onclick="switchView('mine')">내 예약</button>
         <button type="button" class="btn sm white" onclick="navigateTarget('mobile')">모바일용</button>
-        <button type="button" class="btn sm black hidden" id="navAdminBtn" disabled aria-disabled="true" onclick="navigateTarget('admin')">관리자 모드</button>
+        <button type="button" class="btn sm black hidden" id="navAdminBtn" disabled aria-disabled="true" onclick="navigateTarget('admin')">
+          <svg class="admin-vec-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="12" height="12" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M5 6.5V5.2a3 3 0 0 1 6 0v1.3" stroke="currentColor" stroke-width="1.6"/>
+            <rect x="4.5" y="6.5" width="7" height="5" fill="currentColor"/>
+          </svg>
+          <span>ADM</span>
+        </button>
         <button type="button" class="btn sm black" onclick="openVerifyModal()">학번+위치 인증</button>
         <button type="button" class="btn sm white" onclick="refreshAll()">새로고침</button>
         <button type="button" class="btn sm red-soft" onclick="logoutSession()">로그아웃</button>
