@@ -131,13 +131,19 @@
       line-height: 1.55;
     }
   </style>
+  <script>
+    const RULES_VERSION = 'winter_2026_v3_privacy';
+    const RULES_EFFECTIVE_DATE = '2026-12-24';
+    window.RULES_VERSION = RULES_VERSION;
+    window.RULES_EFFECTIVE_DATE = RULES_EFFECTIVE_DATE;
+  </script>
 </head>
 <body>
   <div class="page-wrap">
     <header class="neo-topbar">
       <div>
         <h1 class="rules-topbar-title">동계 스터디룸 이용규정 및 개인정보 처리방침</h1>
-        <p class="rules-topbar-sub">306호 · 307호 · 308호 공통 안내 · 규정 버전: winter_2026_v3_privacy · 시행일: 2026. 12. 24.</p>
+        <p class="rules-topbar-sub" id="rulesTopbarSub">306호 · 307호 · 308호 공통 안내 · 규정 버전: winter_2026_v3_privacy · 시행일: 2026. 12. 24.</p>
       </div>
       <div class="row-actions">
         <button type="button" class="btn sm white" onclick="if (history.length > 1) { history.back(); } else { location.href = './room.html'; }">이전 화면</button>
@@ -357,7 +363,7 @@
 
       <section id="room-consent-summary" class="rule-section" data-rules-version="winter_2026_v3_privacy" data-rules-effective-date="2026-12-24">
         <h2>6. 예약 화면 동의용 요약본</h2>
-        <p class="rule-desc">본 요약본은 <strong>winter_2026_v3_privacy</strong>(시행일: 2026. 12. 24.) 기준이며, 버전 변경 시 재동의가 필요합니다.</p>
+        <p class="rule-desc" id="rulesSummaryMeta">본 요약본은 <strong>winter_2026_v3_privacy</strong>(시행일: 2026. 12. 24.) 기준이며, 버전 변경 시 재동의가 필요합니다.</p>
         <ul id="room-consent-summary-list" class="rule-list">
           <li><strong>운영·인증:</strong> 306·307·308호 30분 단위 예약(최대 3시간/일 2회), 입실은 시작 ±30분 내 학번 및 GPS(100m) 인증 필수</li>
           <li><strong>개인정보 항목:</strong> 계정·예약·분할 정보, 해시 처리된 비밀번호·본인확인 답안, 기기 식별 해시·인증 로그</li>
@@ -368,5 +374,21 @@
       </section>
     </main>
   </div>
+  <script>
+    (function syncRulesVersionAttributes() {
+      const ver = String(window.RULES_VERSION || '').trim();
+      const eff = String(window.RULES_EFFECTIVE_DATE || '').trim();
+      if (!ver) return;
+      const metaVer = document.querySelector('meta[name="rules-version"]');
+      if (metaVer) metaVer.setAttribute('content', ver);
+      const section = document.getElementById('room-consent-summary');
+      if (section) section.setAttribute('data-rules-version', ver);
+      if (eff) {
+        const metaEff = document.querySelector('meta[name="rules-effective-date"]');
+        if (metaEff) metaEff.setAttribute('content', eff);
+        if (section) section.setAttribute('data-rules-effective-date', eff);
+      }
+    })();
+  </script>
 </body>
 </html>
