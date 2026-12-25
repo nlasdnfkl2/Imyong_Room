@@ -4,14 +4,24 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>관리자 콘솔 // 동계 스터디룸 예약 (306·307·308호)</title>
-  <meta name="theme-color" content="#D8B4FE">
+  <meta name="theme-color" content="#FFDE00">
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="style.css">
   <style>
     body.theme-admin {
-      background: var(--paper-soft);
+      background-color: var(--bg);
+      background-image: radial-gradient(rgba(17, 17, 17, 0.09) 1.1px, transparent 1.1px);
+      background-size: 16px 16px;
+    }
+
+    .ui-icon {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+      display: inline-block;
+      vertical-align: middle;
     }
 
     /* 요약 KPI 카드 */
@@ -29,7 +39,7 @@
       font-family: inherit;
       color: var(--black);
       background: var(--paper);
-      border: var(--border-md);
+      border: var(--border-thick);
       border-radius: 0;
       box-shadow: var(--shadow-sm);
       padding: 14px 16px;
@@ -39,15 +49,36 @@
       gap: 4px;
       transition: transform 0.08s ease, box-shadow 0.08s ease;
     }
-    .kpi-card:hover { transform: translate(-1px, -1px); box-shadow: var(--shadow-md); }
+    .kpi-card:hover { transform: translate(-1.5px, -1.5px); box-shadow: var(--shadow-md); }
     .kpi-card:active { transform: translate(3px, 3px); box-shadow: none; }
-    .kpi-card.is-yellow { background: var(--neo-yellow); }
-    .kpi-card.is-cyan { background: #67e8f9; }
-    .kpi-card.is-green { background: #4ade80; }
-    .kpi-card.is-pink { background: #fbcfe8; }
+    .kpi-card.is-yellow {
+      background-color: var(--neo-yellow);
+      background-image: radial-gradient(rgba(17, 17, 17, 0.14) 1.1px, transparent 1.1px);
+      background-size: 11px 11px;
+    }
+    .kpi-card.is-paper {
+      background: var(--paper);
+    }
+    .kpi-card.is-black {
+      background: var(--black-soft);
+      color: var(--neo-yellow);
+    }
+    .kpi-card.is-black .kpi-sub {
+      color: #f3f4f6;
+    }
+    .kpi-card.is-warn {
+      background-color: var(--neo-red-soft);
+      background-image: radial-gradient(rgba(220, 38, 38, 0.14) 1.1px, transparent 1.1px);
+      background-size: 11px 11px;
+      border-color: var(--neo-red-line);
+      color: var(--neo-red-text);
+    }
+    .kpi-card.is-warn .kpi-sub {
+      color: var(--neo-red-text);
+    }
     .kpi-label { font-size: 0.78rem; font-weight: 900; }
     .kpi-value { font-size: 1.55rem; font-weight: 900; line-height: 1.15; letter-spacing: -0.02em; }
-    .kpi-sub { font-size: 0.74rem; font-weight: 800; color: var(--black); }
+    .kpi-sub { font-size: 0.74rem; font-weight: 800; color: var(--muted-text); }
 
     /* 관리자 탭 */
     .admin-tabs {
@@ -99,6 +130,7 @@
     .timetable-wrap {
       overflow-x: auto;
       border-radius: 0;
+      border: var(--border-md);
       -webkit-overflow-scrolling: touch;
     }
     .admin-table {
@@ -116,11 +148,13 @@
       vertical-align: middle;
     }
     .admin-table th {
-      background: var(--paper-soft);
+      background-color: var(--neo-yellow-soft);
+      background-image: radial-gradient(rgba(17, 17, 17, 0.09) 1px, transparent 1px);
+      background-size: 10px 10px;
       font-weight: 900;
       white-space: nowrap;
     }
-    .admin-table tr:nth-child(even) td { background: #fafafa; }
+    .admin-table tr:nth-child(even) td { background: var(--paper-soft); }
 
     .mini-id {
       display: inline-block;
@@ -128,7 +162,7 @@
       font-size: 0.68rem;
       font-weight: 800;
       color: var(--black);
-      background: #f1f5f9;
+      background: var(--paper-soft);
       border: 1.5px solid var(--black);
       border-radius: 0;
       padding: 1px 5px;
@@ -143,11 +177,11 @@
       font-weight: 900;
       white-space: nowrap;
     }
-    .tag-chip.ok { background: #4ade80; color: var(--black); }
-    .tag-chip.warn { background: var(--neo-yellow); color: var(--black); }
+    .tag-chip.ok { background: var(--neo-yellow); color: var(--black); }
+    .tag-chip.warn { background: var(--neo-yellow-soft); color: var(--black); }
     .tag-chip.err { background: var(--neo-red-soft); color: var(--neo-red-text); border-color: var(--neo-red-line); }
-    .tag-chip.admin { background: #d8b4fe; color: var(--black); }
-    .tag-chip.muted { background: #e5e7eb; color: #374151; }
+    .tag-chip.admin { background: var(--black); color: var(--neo-yellow); }
+    .tag-chip.muted { background: var(--paper-soft); color: var(--muted-text); }
 
     /* 공지 미리보기 */
     .saved-notice-card {
@@ -205,6 +239,7 @@
       align-items: center;
       border-bottom: var(--border-md);
       padding-bottom: 8px;
+      gap: 8px;
     }
     .modal-form {
       display: flex;
@@ -222,7 +257,9 @@
       white-space: pre-line;
     }
     .alert-contact {
-      background: var(--neo-red-soft);
+      background-color: var(--neo-red-soft);
+      background-image: radial-gradient(rgba(220, 38, 38, 0.14) 1px, transparent 1px);
+      background-size: 10px 10px;
       border: 2px solid var(--neo-red-line);
       border-radius: 0;
       padding: 9px 11px;
@@ -240,7 +277,9 @@
       align-items: center;
       justify-content: center;
       padding: 18px;
-      background: var(--paper-soft);
+      background-color: var(--paper-soft);
+      background-image: radial-gradient(rgba(17, 17, 17, 0.1) 1.1px, transparent 1.1px);
+      background-size: 16px 16px;
     }
     .guard-card {
       width: 100%;
@@ -264,6 +303,7 @@
       padding: 3px 12px;
       font-size: 0.76rem;
       font-weight: 900;
+      letter-spacing: 0.04em;
     }
   </style>
 </head>
@@ -290,7 +330,7 @@
       </p>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
         <button type="button" class="btn yellow" onclick="goPage('room.html')">PC 페이지</button>
-        <button type="button" class="btn cyan" onclick="goPage('mobile.html')">모바일 페이지</button>
+        <button type="button" class="btn white" onclick="goPage('mobile.html')">모바일 페이지</button>
       </div>
       <button type="button" class="btn red full" onclick="goPage('index.html')">로그인 화면으로</button>
 
@@ -299,7 +339,7 @@
         <div class="feedback-inline" id="adminKeyFeedback" style="margin-bottom:8px;"></div>
         <form id="adminKeyForm" onsubmit="handleAdminKeyLogin(event)" style="display:flex;gap:6px;">
           <input type="password" id="adminKeyInput" placeholder="관리자 암호 입력" required style="flex:1;">
-          <button type="submit" class="btn green sm" id="adminKeySubmitBtn" style="white-space:nowrap;">인증</button>
+          <button type="submit" class="btn black sm" id="adminKeySubmitBtn" style="white-space:nowrap;">인증</button>
         </form>
       </div>
     </div>
@@ -317,16 +357,23 @@
   <div class="page-wrap hidden" id="adminAppRoot">
     <header class="neo-topbar">
       <div>
-        <strong style="font-size:1.25rem;font-weight:900;">관리자 콘솔 // 동계 스터디룸 (306·307·308호)</strong>
+        <strong style="font-size:1.25rem;font-weight:900;">
+          <svg class="ui-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="12" height="12" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M5 6.5V5.2a3 3 0 0 1 6 0v1.3" stroke="currentColor" stroke-width="1.6"/>
+            <rect x="4.5" y="6.5" width="7" height="5" fill="currentColor"/>
+          </svg>
+          관리자 콘솔 // 동계 스터디룸 (306·307·308호)
+        </strong>
         <div style="font-size:0.8rem;font-weight:800;" id="sessionInfoText">확인 중...</div>
       </div>
       <div class="row-actions">
-        <button type="button" class="btn yellow" onclick="navigateTo('pc')">PC용</button>
-        <button type="button" class="btn cyan" onclick="navigateTo('mobile')">모바일용</button>
-        <a class="btn" href="qr.html">QR 인증</a>
-        <a class="btn" href="rules.html">이용 규칙</a>
-        <button type="button" class="btn green" onclick="loadAllAdminData('관리자 데이터를 새로고침 중...')">새로고침</button>
-        <button type="button" class="btn red" onclick="handleLogout()">로그아웃</button>
+        <button type="button" class="btn yellow sm" onclick="navigateTo('pc')">PC용</button>
+        <button type="button" class="btn white sm" onclick="navigateTo('mobile')">모바일용</button>
+        <a class="btn white sm" href="qr.html">QR 인증</a>
+        <a class="btn white sm" href="rules.html">이용 규칙</a>
+        <button type="button" class="btn black sm" onclick="loadAllAdminData('관리자 데이터를 새로고침 중...')">새로고침</button>
+        <button type="button" class="btn red-soft sm" onclick="handleLogout()">로그아웃</button>
       </div>
     </header>
 
@@ -337,17 +384,17 @@
         <span class="kpi-value" id="kpiUsersCount">-</span>
         <span class="kpi-sub" id="kpiUsersSub">불러오는 중...</span>
       </button>
-      <button type="button" class="kpi-card is-cyan" onclick="switchAdminTab('res')">
+      <button type="button" class="kpi-card is-paper" onclick="switchAdminTab('res')">
         <span class="kpi-label">전체 예약 / 오늘</span>
         <span class="kpi-value" id="kpiResCount">-</span>
         <span class="kpi-sub" id="kpiResSub">불러오는 중...</span>
       </button>
-      <button type="button" class="kpi-card is-green" onclick="switchAdminTab('res')">
+      <button type="button" class="kpi-card is-black" onclick="switchAdminTab('res')">
         <span class="kpi-label">입실 인증 대기</span>
         <span class="kpi-value" id="kpiPendingCount">-</span>
         <span class="kpi-sub" id="kpiPendingSub">불러오는 중...</span>
       </button>
-      <button type="button" class="kpi-card is-pink" onclick="switchAdminTab('reports')">
+      <button type="button" class="kpi-card is-warn" onclick="switchAdminTab('reports')">
         <span class="kpi-label">신고 · 규칙 동의</span>
         <span class="kpi-value" id="kpiReportsCount">-</span>
         <span class="kpi-sub" id="kpiReportsSub">불러오는 중...</span>
@@ -361,11 +408,11 @@
       </div>
 
       <div class="admin-tabs">
-        <button type="button" class="btn is-active" id="admTabUsers" onclick="switchAdminTab('users')">계정 · 경고 · 제한</button>
-        <button type="button" class="btn" id="admTabRes" onclick="switchAdminTab('res')">일정 수정 · 강제 인증</button>
-        <button type="button" class="btn" id="admTabBlocks" onclick="switchAdminTab('blocks')">특정 기간 사용 제한</button>
-        <button type="button" class="btn" id="admTabReports" onclick="switchAdminTab('reports')">신고 · 동의 내역</button>
-        <button type="button" class="btn" id="admTabNotice" onclick="switchAdminTab('notice')">전체 공지 팝업</button>
+        <button type="button" class="btn sm is-active" id="admTabUsers" onclick="switchAdminTab('users')">계정 · 경고 · 제한</button>
+        <button type="button" class="btn sm" id="admTabRes" onclick="switchAdminTab('res')">일정 수정 · 강제 인증</button>
+        <button type="button" class="btn sm" id="admTabBlocks" onclick="switchAdminTab('blocks')">특정 기간 사용 제한</button>
+        <button type="button" class="btn sm" id="admTabReports" onclick="switchAdminTab('reports')">신고 · 동의 내역</button>
+        <button type="button" class="btn sm" id="admTabNotice" onclick="switchAdminTab('notice')">전체 공지 팝업</button>
       </div>
 
       <!-- 1. 계정 · 경고 · 제한 -->
@@ -380,7 +427,7 @@
             <option value="member">일반 사용자</option>
             <option value="admin">관리자</option>
           </select>
-          <button type="submit" class="btn green">+ 계정 추가</button>
+          <button type="submit" class="btn yellow">+ 계정 추가</button>
         </form>
 
         <h3 class="admin-section-title">연루 전원 일괄 정지</h3>
@@ -416,7 +463,7 @@
             <option value="pending">인증 대기만</option>
             <option value="checked_in">인증 완료만</option>
           </select>
-          <button type="button" class="btn sm" onclick="clearResFilters()">필터 해제</button>
+          <button type="button" class="btn white sm" onclick="clearResFilters()">필터 해제</button>
         </div>
         <div class="timetable-wrap">
           <table class="admin-table" id="adminResTable"><thead></thead><tbody></tbody></table>
@@ -488,8 +535,8 @@
             활성화 (체크 시 로그인 후 사용자 팝업 노출)
           </label>
           <div class="row-actions">
-            <button type="submit" class="btn green">공지 저장 / 수정 반영</button>
-            <button type="button" class="btn" onclick="resetNoticeForm()">입력 초기화</button>
+            <button type="submit" class="btn yellow">공지 저장 / 수정 반영</button>
+            <button type="button" class="btn white" onclick="resetNoticeForm()">입력 초기화</button>
             <button type="button" class="btn red" onclick="adminDeleteNotice()">저장된 공지 삭제</button>
           </div>
         </form>
@@ -513,7 +560,7 @@
           <div class="field"><label for="admEditEnd">종료 시간</label><select id="admEditEnd" required></select></div>
         </div>
         <div class="field"><label for="admEditMemo">메모</label><input type="text" id="admEditMemo"></div>
-        <button type="submit" class="btn green full">일정 저장</button>
+        <button type="submit" class="btn yellow full">일정 저장</button>
       </form>
     </div>
   </div>
@@ -875,11 +922,11 @@
               <td>${u.deviceBound ? '등록됨' : '없음'}</td>
               <td>
                 <div class="row-actions">
-                  <button type="button" class="btn sm" onclick="adminUpdateUserWarn('${escJs(u.userId)}', ${w + 1})">경고+1</button>
-                  <button type="button" class="btn sm" onclick="adminUpdateUserWarn('${escJs(u.userId)}', 0)">초기화</button>
-                  <button type="button" class="btn sm ${u.restricted ? 'green' : 'yellow'}" onclick="adminToggleRestrict('${escJs(u.userId)}', ${!u.restricted})">${u.restricted ? '제한해제' : '이용제한'}</button>
-                  <button type="button" class="btn sm cyan" onclick="adminResetDevice('${escJs(u.userId)}')">기기초기화</button>
-                  <button type="button" class="btn sm red" onclick="adminDeleteUser('${escJs(u.userId)}')">삭제</button>
+                  <button type="button" class="btn white sm" onclick="adminUpdateUserWarn('${escJs(u.userId)}', ${w + 1})">경고+1</button>
+                  <button type="button" class="btn white sm" onclick="adminUpdateUserWarn('${escJs(u.userId)}', 0)">초기화</button>
+                  <button type="button" class="btn sm ${u.restricted ? 'black' : 'yellow'}" onclick="adminToggleRestrict('${escJs(u.userId)}', ${!u.restricted})">${u.restricted ? '제한해제' : '이용제한'}</button>
+                  <button type="button" class="btn white sm" onclick="adminResetDevice('${escJs(u.userId)}')">기기초기화</button>
+                  <button type="button" class="btn red-soft sm" onclick="adminDeleteUser('${escJs(u.userId)}')">삭제</button>
                 </div>
               </td>
             </tr>`;
@@ -996,10 +1043,10 @@
             <td>${r.checkInStatus === 'checked_in' ? '<span class="tag-chip ok">완료</span>' : '<span class="tag-chip warn">대기</span>'}</td>
             <td>
               <div class="row-actions">
-                <button type="button" class="btn sm green" onclick="adminForceCheckIn('${escJs(r.resId)}')">강제인증</button>
-                <button type="button" class="btn sm cyan" onclick="openAdminEditRes('${escJs(r.resId)}')">수정</button>
-                <button type="button" class="btn sm yellow" onclick="fillSuspendResId('${escJs(r.resId)}')">일괄정지ID</button>
-                <button type="button" class="btn sm red" onclick="adminCancelRes('${escJs(r.resId)}')">삭제</button>
+                <button type="button" class="btn black sm" onclick="adminForceCheckIn('${escJs(r.resId)}')">강제인증</button>
+                <button type="button" class="btn white sm" onclick="openAdminEditRes('${escJs(r.resId)}')">수정</button>
+                <button type="button" class="btn yellow sm" onclick="fillSuspendResId('${escJs(r.resId)}')">일괄정지ID</button>
+                <button type="button" class="btn red-soft sm" onclick="adminCancelRes('${escJs(r.resId)}')">삭제</button>
               </div>
             </td>
           </tr>`).join('')
@@ -1064,7 +1111,7 @@
           <td>${(b.startTime && b.endTime) ? `${escapeHtml(b.startTime)}~${escapeHtml(b.endTime)}` : '종일'}</td>
           <td>${escapeHtml(b.daysOfWeek || '매일')}</td>
           <td>${escapeHtml(b.reason)}</td>
-          <td>${isFixed ? '<span class="tag-chip muted">기본규칙</span>' : `<button type="button" class="btn sm red" onclick="adminRemoveBlock('${escJs(b.blockId)}')">해제</button>`}</td>
+          <td>${isFixed ? '<span class="tag-chip muted">기본규칙</span>' : `<button type="button" class="btn red-soft sm" onclick="adminRemoveBlock('${escJs(b.blockId)}')">해제</button>`}</td>
         </tr>`;
       }).join('');
     }
@@ -1179,8 +1226,8 @@
           <div style="font-size:0.78rem;font-weight:800;color:var(--muted-text);">${escapeHtml(formatNoticePeriodText(n))}</div>
           <div class="saved-notice-body">${escapeHtml(n.body || '')}</div>
           <div class="row-actions">
-            <button type="button" class="btn sm yellow" onclick="loadNoticeToForm()">이 공지 수정하기</button>
-            <button type="button" class="btn sm red" onclick="adminDeleteNotice()">저장된 공지 삭제</button>
+            <button type="button" class="btn yellow sm" onclick="loadNoticeToForm()">이 공지 수정하기</button>
+            <button type="button" class="btn red-soft sm" onclick="adminDeleteNotice()">저장된 공지 삭제</button>
           </div>
         </div>`;
     }
