@@ -14,8 +14,8 @@
   <style>
     body.theme-qr {
       background-color: var(--bg);
-      background-image: radial-gradient(rgba(17, 17, 17, 0.08) 1px, transparent 1px);
-      background-size: 18px 18px;
+      background-image: radial-gradient(rgba(17, 17, 17, 0.1) 1.1px, transparent 1.1px);
+      background-size: 16px 16px;
     }
 
     .qr-wrap {
@@ -34,23 +34,23 @@
     .qr-header {
       background-color: var(--neo-yellow);
       background-image:
-        radial-gradient(ellipse at center, rgba(255, 222, 0, 0) 15%, rgba(255, 222, 0, 0.92) 95%),
+        radial-gradient(ellipse at center, rgba(255, 222, 0, 0.12) 15%, rgba(255, 222, 0, 0.92) 95%),
         radial-gradient(rgba(17, 17, 17, 0.16) 1.25px, transparent 1.25px),
         radial-gradient(rgba(17, 17, 17, 0.16) 1.25px, transparent 1.25px);
       background-size: 100% 100%, 10px 10px, 10px 10px;
       background-position: 0 0, 0 0, 5px 5px;
-      border: 3px solid #111;
-      border-radius: 14px;
-      box-shadow: 6px 6px 0 #111;
+      border: var(--border-thick);
+      border-radius: 0;
+      box-shadow: var(--shadow-lg);
       padding: 16px 18px;
       color: var(--black);
     }
 
     .qr-card {
       background: var(--paper);
-      border: 3px solid #111;
-      border-radius: 14px;
-      box-shadow: 6px 6px 0 #111;
+      border: var(--border-thick);
+      border-radius: 0;
+      box-shadow: var(--shadow-lg);
       padding: 18px 20px;
       display: flex;
       flex-direction: column;
@@ -64,12 +64,13 @@
       display: inline-block;
       background: var(--black);
       color: var(--neo-yellow);
-      border: 2px solid #111;
-      border-radius: 999px;
-      box-shadow: 2px 2px 0 #111;
+      border: 2px solid var(--black);
+      border-radius: 0;
+      box-shadow: var(--shadow-sm);
       padding: 3px 10px;
       font-size: 0.74rem;
       font-weight: 900;
+      letter-spacing: 0.03em;
     }
     h1 {
       margin: 8px 0 4px;
@@ -84,20 +85,30 @@
       line-height: 1.5;
     }
 
+    .ui-icon {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+      display: inline-block;
+      vertical-align: middle;
+    }
+
     .policy-note {
-      background: var(--neo-yellow-soft);
-      border: 2px solid #111;
-      border-radius: 10px;
+      background-color: var(--neo-red-soft);
+      background-image: radial-gradient(rgba(220, 38, 38, 0.14) 1px, transparent 1px);
+      background-size: 10px 10px;
+      border: 2px solid var(--neo-red-line);
+      border-radius: 0;
       padding: 10px 12px;
       font-size: 0.79rem;
       font-weight: 800;
       line-height: 1.5;
-      color: var(--black);
+      color: var(--neo-red-text);
     }
 
     .status-box {
-      border: 2.5px solid #111;
-      border-radius: 10px;
+      border: 2.5px solid var(--black);
+      border-radius: 0;
       padding: 12px 13px;
       font-size: 0.86rem;
       font-weight: 800;
@@ -109,25 +120,25 @@
     .status-box.ok {
       background-color: var(--neo-yellow-soft);
       background-image:
-        radial-gradient(ellipse at center, rgba(254, 249, 195, 0) 20%, rgba(254, 249, 195, 0.94) 95%),
-        radial-gradient(rgba(17, 17, 17, 0.08) 1.1px, transparent 1.1px),
-        radial-gradient(rgba(17, 17, 17, 0.08) 1.1px, transparent 1.1px);
+        radial-gradient(ellipse at center, rgba(254, 249, 195, 0.12) 20%, rgba(254, 249, 195, 0.94) 95%),
+        radial-gradient(rgba(17, 17, 17, 0.09) 1.1px, transparent 1.1px),
+        radial-gradient(rgba(17, 17, 17, 0.09) 1.1px, transparent 1.1px);
       background-size: 100% 100%, 10px 10px, 10px 10px;
       background-position: 0 0, 0 0, 5px 5px;
       border-color: var(--black);
       color: var(--black);
     }
     .status-box.warn {
-      background: var(--neo-yellow-soft);
-      border-color: #111;
+      background: var(--neo-yellow);
+      border-color: var(--black);
       color: var(--black);
     }
     .status-box.err {
       background-color: var(--neo-red-soft);
       background-image:
-        radial-gradient(ellipse at center, rgba(254, 226, 226, 0) 20%, rgba(254, 226, 226, 0.94) 95%),
-        radial-gradient(rgba(220, 38, 38, 0.1) 1.1px, transparent 1.1px),
-        radial-gradient(rgba(220, 38, 38, 0.1) 1.1px, transparent 1.1px);
+        radial-gradient(ellipse at center, rgba(254, 226, 226, 0.12) 20%, rgba(254, 226, 226, 0.94) 95%),
+        radial-gradient(rgba(220, 38, 38, 0.12) 1.1px, transparent 1.1px),
+        radial-gradient(rgba(220, 38, 38, 0.12) 1.1px, transparent 1.1px);
       background-size: 100% 100%, 10px 10px, 10px 10px;
       background-position: 0 0, 0 0, 5px 5px;
       border-color: var(--neo-red-line);
@@ -137,19 +148,18 @@
     .result-tag {
       display: inline-block;
       padding: 2px 8px;
-      border: 2px solid #111;
-      border-radius: 6px;
+      border: 2px solid var(--neo-red-line);
+      border-radius: 0;
       font-size: 0.72rem;
       font-weight: 900;
       margin-bottom: 6px;
       background: var(--neo-red-soft);
       color: var(--neo-red-text);
-      border-color: var(--neo-red-line);
     }
     .result-tag.warn {
       background: var(--neo-yellow);
       color: var(--black);
-      border-color: #111;
+      border-color: var(--black);
     }
 
     .check-row {
@@ -159,8 +169,8 @@
       font-size: 0.83rem;
       font-weight: 800;
       background: var(--paper-soft);
-      border: 2px solid #111;
-      border-radius: 10px;
+      border: 2px solid var(--black);
+      border-radius: 0;
       padding: 10px 11px;
       cursor: pointer;
     }
@@ -172,17 +182,17 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 8px;
       padding-top: 10px;
-      border-top: 2px dashed #111;
+      border-top: 2px dashed var(--black);
     }
     @media (min-width: 480px) {
       .nav-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     }
 
     .candidate-card {
-      border: 2.5px solid #111;
-      border-radius: 10px;
+      border: 2.5px solid var(--black);
+      border-radius: 0;
       background: var(--paper-soft);
-      box-shadow: 3px 3px 0 #111;
+      box-shadow: var(--shadow-sm);
       padding: 11px 12px;
       display: flex;
       justify-content: space-between;
@@ -192,12 +202,12 @@
     .candidate-card.is-selected {
       background-color: var(--neo-yellow);
       background-image:
-        radial-gradient(ellipse at center, rgba(255, 222, 0, 0) 20%, rgba(255, 222, 0, 0.92) 95%),
+        radial-gradient(ellipse at center, rgba(255, 222, 0, 0.12) 20%, rgba(255, 222, 0, 0.92) 95%),
         radial-gradient(rgba(17, 17, 17, 0.16) 1.2px, transparent 1.2px),
         radial-gradient(rgba(17, 17, 17, 0.16) 1.2px, transparent 1.2px);
       background-size: 100% 100%, 10px 10px, 10px 10px;
       background-position: 0 0, 0 0, 5px 5px;
-      box-shadow: 4px 4px 0 #111;
+      box-shadow: var(--shadow-md);
     }
   </style>
   <script>
@@ -276,7 +286,7 @@
 
   <main class="qr-wrap">
     <header class="qr-header">
-      <span class="badge">WINTER STUDYROOM QR · 306 · 307 · 308호</span>
+      <span class="badge">WINTER STUDYROOM QR // 306 · 307 · 308호</span>
       <h1 id="roomTitle">강의실 QR 입·퇴실 인증</h1>
       <div class="sub">우정연수관 반경 100m 이내 GPS 위치(2회 검증)로 입실하며, 퇴실·취소는 예약자 비밀번호만 가능합니다.</div>
     </header>
@@ -294,7 +304,13 @@
             <option value="307">307호</option>
             <option value="308">308호</option>
           </select>
-          <button type="button" class="btn yellow" onclick="loadRoomStatus()"><span>🔄 상태 새로고침</span></button>
+          <button type="button" class="btn yellow" onclick="loadRoomStatus()">
+            <svg class="ui-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M13 5.5A5.5 5.5 0 1 0 13.5 10" stroke="currentColor" stroke-width="1.8"/>
+              <path d="M13 2.5v3.5H9.5" stroke="currentColor" stroke-width="1.8"/>
+            </svg>
+            <span>상태 새로고침</span>
+          </button>
         </div>
       </div>
 
@@ -305,7 +321,11 @@
 
       <div id="recheckWrap" class="hidden">
         <button type="button" class="btn white full" id="recheckBtn" onclick="recheckPendingQrAction()">
-          <span>🔄 서버 반영 상태 재확인</span>
+          <svg class="ui-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M13 5.5A5.5 5.5 0 1 0 13.5 10" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M13 2.5v3.5H9.5" stroke="currentColor" stroke-width="1.8"/>
+          </svg>
+          <span>서버 반영 상태 재확인</span>
         </button>
       </div>
 
@@ -359,10 +379,17 @@
       </div>
 
       <nav class="nav-grid" aria-label="페이지 이동">
-        <a class="btn sm white" href="mobile.html"><span>📱 모바일</span></a>
-        <a class="btn sm yellow" href="room.html"><span>💻 PC 보드</span></a>
-        <a class="btn sm white" href="rules.html"><span>📋 규칙</span></a>
-        <a class="btn sm black" href="index.html"><span>🔑 로그인</span></a>
+        <a class="btn sm white" href="mobile.html"><span>MOB</span></a>
+        <a class="btn sm yellow" href="room.html"><span>PC 보드</span></a>
+        <a class="btn sm white" href="rules.html"><span>규칙</span></a>
+        <a class="btn sm black" href="index.html">
+          <svg class="ui-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="2.5" y="2.5" width="11" height="11" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M5 6.5V5.2a3 3 0 0 1 6 0v1.3" stroke="currentColor" stroke-width="1.6"/>
+            <rect x="4.5" y="6.5" width="7" height="4.8" fill="currentColor"/>
+          </svg>
+          <span>로그인</span>
+        </a>
       </nav>
     </section>
   </main>
@@ -790,17 +817,17 @@
         }
 
         let sample1, sample2;
+        showLoading('1차 GPS 위치 확인 중...');
         try {
-          showLoading('1차 GPS 위치 확인 중...');
           sample1 = await getGeoSample(10000);
           hideLoading();
           await sleep(1200);
           showLoading('2차 GPS 위치 검증 중...');
           sample2 = await getGeoSample(10000);
-          hideLoading();
         } catch (err) {
-          hideLoading();
           return setStatus(err.message || 'GPS 확인 실패', 'err', 'GPS 검증 실패');
+        } finally {
+          hideLoading();
         }
 
         const res = await callApi({
