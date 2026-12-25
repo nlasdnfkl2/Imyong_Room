@@ -30,6 +30,15 @@
       outline-offset: 2px;
     }
 
+    input:-webkit-autofill,
+    input:-webkit-autofill:hover,
+    input:-webkit-autofill:focus,
+    input:autofill {
+      -webkit-box-shadow: 0 0 0 1000px var(--paper) inset;
+      -webkit-text-fill-color: var(--black);
+      transition: background-color 9999s ease-out 0s;
+    }
+
     .login-page-wrap {
       min-height: 100vh;
       min-height: 100dvh;
@@ -620,11 +629,11 @@
             <input type="text" class="hp-trap" id="loginHpTrap" tabindex="-1" autocomplete="off" aria-hidden="true">
             <div class="field">
               <label for="loginUserId">이름 (또는 아이디)</label>
-              <input type="text" id="loginUserId" placeholder="이름 또는 아이디 입력" autocomplete="username" oninput="refreshLoginGuardUi()" required>
+              <input type="text" id="loginUserId" placeholder="이름 또는 아이디 입력" autocomplete="username" oninput="refreshLoginGuardUi()" onchange="refreshLoginGuardUi()" required>
             </div>
             <div class="field">
               <label for="loginPassword">비밀번호</label>
-              <input type="password" id="loginPassword" placeholder="비밀번호 입력" autocomplete="current-password" required>
+              <input type="password" id="loginPassword" placeholder="비밀번호 입력" autocomplete="current-password" oninput="markAutofillDetected()" onchange="markAutofillDetected()" required>
             </div>
             <div class="login-action-row" id="loginActionRow">
               <button type="submit" class="btn yellow" id="loginSubmitBtn"><span>로그인하고 입장</span></button>
@@ -844,6 +853,7 @@
     let pendingChooseIfAdmin = false;
     let foundQuestionText = '';
     let frogReplacedSpinner = false;
+    let autofillHintAt = 0;
 
     const formOpenedAt = {
       login: Date.now(),
@@ -854,6 +864,22 @@
       admin: 0
     };
     let guardTicker = null;
+
+    function markAutofillDetected() {
+      autofillHintAt = Date.now();
+      refreshLoginGuardUi();
+    }
+
+    function isPasswordAutofilled() {
+      const uid = String((document.getElementById('loginUserId')?.value || '').trim());
+      const pwEl = document.getElementById('loginPassword');
+      const pw = String((pwEl && pwEl.value) || '');
+      if (!uid || !pw) return false;
+      try {
+        if (pwEl.matches(':autofill')) return true;
+      } catch (_) {}
+      return autofillHintAt > 0 && (Date.now() - autofillHintAt) < 10000;
+    }
 
     function readGuardStore() {
       try {
@@ -911,20 +937,26 @@
       }
     }
 
+    function checkRequestGapOnly(channel) {
+      const now = Date.now();
+      if (now - lastSubmitAt[channel] < MIN_REQUEST_GAP_MS) {
+        return '연속 요청이 제한되었습니다. 잠시 후 다시 시도해 주세요.';
+      }
+      lastSubmitAt[channel] = now;
+      return '';
+    }
+
     function checkMachineAttempt(channel, trapInputId) {
       const trapVal = String(document.getElementById(trapInputId)?.value || '').trim();
       if (trapVal) {
         recordAuthFailure(channel === 'admin' ? 'admin_bypass' : getLoginGuardBucketKey());
         return '자동화 입력이 감지되어 요청이 차단되었습니다.';
       }
-      const now = Date.now();
-      if (now - formOpenedAt[channel] < MIN_HUMAN_SUBMIT_MS) {
+      const gapErr = checkRequestGapOnly(channel);
+      if (gapErr) return gapErr;
+      if (Date.now() - formOpenedAt[channel] < MIN_HUMAN_SUBMIT_MS) {
         return '입력 직후 연속 제출이 감지되었습니다. 잠시 후 다시 시도해 주세요.';
       }
-      if (now - lastSubmitAt[channel] < MIN_REQUEST_GAP_MS) {
-        return '연속 요청이 제한되었습니다. 잠시 후 다시 시도해 주세요.';
-      }
-      lastSubmitAt[channel] = now;
       return '';
     }
 
@@ -1394,6 +1426,9 @@
 
     async function handleAdminBypassLogin(e) {
       e.preventDefault();
+      if (e && e.isTrusted === false) {
+        return setMsg('adminBypassFeedback', '비정상적인 제출 요청이 차단되었습니다.', 'error');
+      }
       const pw = document.getElementById('adminBypassPw').value.trim();
       const btn = document.getElementById('adminBypassSubmitBtn');
       const bucketKey = 'admin_bypass';
@@ -1523,6 +1558,7 @@
       document.getElementById('paneReset').classList.toggle('hidden', tab !== 'reset');
       if (tab === 'login') {
         formOpenedAt.login = Date.now();
+        autofillHintAt = 0;
         refreshLoginGuardUi();
       }
       setMsg('mainFeedback', '');
@@ -1571,6 +1607,10 @@
 
     async function handleLogin(e) {
       e.preventDefault();
+      if (e && e.isTrusted === false) {
+        return setMsg('mainFeedback', '비정상적인 제출 요청이 차단되었습니다.', 'error');
+      }
+
       const btn = document.getElementById('loginSubmitBtn');
       const userIdVal = document.getElementById('loginUserId').value.trim();
       const bucketKey = getLoginGuardBucketKey();
@@ -1581,7 +1621,9 @@
         return setMsg('mainFeedback', `반복 로그인 실패로 ${guard.remainingSec}초 동안 잠금되었습니다.`, 'error');
       }
 
-      const machineErr = checkMachineAttempt('login', 'loginHpTrap');
+      const machineErr = isPasswordAutofilled()
+        ? checkRequestGapOnly('login')
+        : checkMachineAttempt('login', 'loginHpTrap');
       if (machineErr) {
         refreshLoginGuardUi();
         return setMsg('mainFeedback', machineErr, 'error');
