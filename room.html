@@ -354,7 +354,7 @@
         <button type="button" class="btn sm white hidden" id="privacyModalCloseBtn" onclick="closeModal('privacyRulesModal')">닫기</button>
       </div>
       <div>
-        <div class="privacy-meta-line" id="privacyRulesMeta">rules.html에서 최신 요약본을 불러오는 중입니다...</div>
+        <div class="privacy-meta-line" id="privacyRulesMeta">rules.html 요약본을 불러오는 중입니다...</div>
         <div class="privacy-scroll-box" id="privacyRulesSummaryBox"></div>
       </div>
       <div id="privacyConsentControls" class="modal-form">
@@ -517,7 +517,7 @@
     const NOTICE_HIDE_KEY = (window.App && App.NOTICE_HIDE_KEY) || 'imyong_notice_hide_date';
     const DEVICE_KEY = (window.App && App.DEVICE_KEY) || 'imyong_device_token_v1';
     const RULES_URL = './rules.html';
-    const LOCAL_RULES_VERSION_KEY = 'imyong_room_rules_version_v1';
+    const RULES_SNAPSHOT_KEY = 'imyong_rules_snapshot_v1';
     const GAS_URL = (window.App && App.GAS_URL) || FALLBACK_GAS_URL;
 
     const SAME_DAY_BOOKING_CUTOFF_DATE = '2026-12-23';
@@ -564,6 +564,7 @@
     let verifiedRole = '';
     let verifiedRulesVersion = '';
     let activeRulesData = null;
+    let backgroundRulesPromise = null;
     let rooms = [];
     let blocks = [];
     let reservations = [];
@@ -618,7 +619,7 @@
         return;
       }
       localStorage.removeItem(SESSION_KEY);
-      window.location.replace('index.html');
+      window.location.replace('index.html?logout=1');
     }
 
     function showSystemAlert(message, title = '오류 및 제한 안내', showContact = true) {
@@ -628,37 +629,81 @@
       openModal('systemAlertModal');
     }
 
-    async function loadRulesSummaryFromRulesHtml(force = false) {
-      if (activeRulesData && !force) return activeRulesData;
+    function getRulesConsentKey(userId, version) {
+      return `imyong_rules_agreed_${version}_${String(userId || '').trim().toLowerCase()}`;
+    }
+
+    function readCachedRulesSnapshot() {
       try {
-        const res = await fetch(`${RULES_URL}?t=${Date.now()}`, { cache: 'no-store' });
-        if (!res.ok) throw new Error('rules.html 로드 실패');
-        const html = await res.text();
-        const doc = new DOMParser().parseFromString(html, 'text/html');
-
-        const summarySection = doc.querySelector('#room-consent-summary');
-        const summaryList = doc.querySelector('#room-consent-summary-list');
-        const version =
-          (doc.querySelector('meta[name="rules-version"]')?.content || '').trim() ||
-          (summarySection?.dataset?.rulesVersion || '').trim();
-        const effectiveDate =
-          (doc.querySelector('meta[name="rules-effective-date"]')?.content || '').trim() ||
-          (summarySection?.dataset?.rulesEffectiveDate || '').trim();
-
-        if (!version || (!summaryList && !summarySection)) {
-          throw new Error('rules.html의 버전 또는 요약본 요소를 찾을 수 없습니다.');
-        }
-
-        activeRulesData = {
-          version,
-          effectiveDate,
-          summaryHtml: (summaryList || summarySection).outerHTML
-        };
-        return activeRulesData;
-      } catch (err) {
-        activeRulesData = null;
+        const raw = localStorage.getItem(RULES_SNAPSHOT_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return parsed && parsed.version ? parsed : null;
+      } catch (_) {
         return null;
       }
+    }
+
+    function writeCachedRulesSnapshot(data) {
+      try {
+        localStorage.setItem(RULES_SNAPSHOT_KEY, JSON.stringify({
+          version: data.version,
+          effectiveDate: data.effectiveDate || '',
+          summaryHtml: data.summaryHtml || '',
+          fetchedAt: Date.now()
+        }));
+      } catch (_) {}
+    }
+
+    function refreshRulesInBackground() {
+      if (backgroundRulesPromise) return backgroundRulesPromise;
+      backgroundRulesPromise = (async () => {
+        try {
+          const res = await fetch(`${RULES_URL}?t=${Date.now()}`, { cache: 'no-store' });
+          if (!res.ok) throw new Error('rules.html 로드 실패');
+          const html = await res.text();
+          const doc = new DOMParser().parseFromString(html, 'text/html');
+
+          const summarySection = doc.querySelector('#room-consent-summary');
+          const summaryList = doc.querySelector('#room-consent-summary-list');
+          const version =
+            (doc.querySelector('meta[name="rules-version"]')?.content || '').trim() ||
+            (summarySection?.dataset?.rulesVersion || '').trim();
+          const effectiveDate =
+            (doc.querySelector('meta[name="rules-effective-date"]')?.content || '').trim() ||
+            (summarySection?.dataset?.rulesEffectiveDate || '').trim();
+
+          if (!version || (!summaryList && !summarySection)) {
+            throw new Error('rules.html의 버전 또는 요약본 요소를 찾을 수 없습니다.');
+          }
+
+          const nextData = {
+            version,
+            effectiveDate,
+            summaryHtml: (summaryList || summarySection).outerHTML
+          };
+          activeRulesData = nextData;
+          writeCachedRulesSnapshot(nextData);
+          return nextData;
+        } catch (_) {
+          if (!activeRulesData) activeRulesData = readCachedRulesSnapshot();
+          return activeRulesData;
+        } finally {
+          backgroundRulesPromise = null;
+        }
+      })();
+      return backgroundRulesPromise;
+    }
+
+    async function loadRulesSummaryFromRulesHtml(force = false) {
+      if (!force && activeRulesData) return activeRulesData;
+      const cached = readCachedRulesSnapshot();
+      if (!force && cached) {
+        activeRulesData = cached;
+        refreshRulesInBackground();
+        return cached;
+      }
+      return refreshRulesInBackground();
     }
 
     async function openPrivacyPolicyModal(requireConsent = false) {
@@ -682,11 +727,20 @@
       }
 
       openModal('privacyRulesModal');
-      metaEl.textContent = 'rules.html에서 최신 요약본을 불러오는 중입니다...';
+      const cached = readCachedRulesSnapshot();
+      if (cached && cached.summaryHtml) {
+        metaEl.textContent = `규정 버전: ${cached.version}${cached.effectiveDate ? ` · 시행일: ${cached.effectiveDate}` : ''}`;
+        boxEl.innerHTML = cached.summaryHtml;
+        submitBtn.disabled = false;
+        refreshRulesInBackground();
+        return;
+      }
+
+      metaEl.textContent = 'rules.html 요약본을 불러오는 중입니다...';
       boxEl.innerHTML = '';
       submitBtn.disabled = true;
 
-      const data = await loadRulesSummaryFromRulesHtml(false);
+      const data = await loadRulesSummaryFromRulesHtml(true);
       if (!data) {
         metaEl.textContent = '요약본을 불러오지 못했습니다.';
         boxEl.innerHTML = '<a href="rules.html" target="_blank" rel="noopener">이용규정 및 개인정보 처리방침 전문 열기</a>';
@@ -699,6 +753,24 @@
       submitBtn.disabled = false;
     }
 
+    function flushConsentInBackground(uid, version) {
+      (async () => {
+        try {
+          const dev = await collectDeviceFingerprint();
+          const res = await callApi({
+            action: 'acceptRulesConsent',
+            rulesVersion: version,
+            deviceHash: dev.deviceHash
+          }, '');
+          if (!res || !res.ok) {
+            try { if (uid) localStorage.removeItem(getRulesConsentKey(uid, version)); } catch (_) {}
+          }
+        } catch (_) {
+          try { if (uid) localStorage.removeItem(getRulesConsentKey(uid, version)); } catch (_) {}
+        }
+      })();
+    }
+
     async function submitPrivacyRulesConsent() {
       if (!document.getElementById('privacyAgreeChk').checked) {
         return showSystemAlert('요약본 및 전문 내용에 체크해 주세요.', '동의 확인', false);
@@ -708,40 +780,36 @@
         return showSystemAlert('최신 규정 버전을 확인할 수 없습니다. 새로고침 후 다시 시도해 주세요.', '오류');
       }
 
-      const dev = await collectDeviceFingerprint();
-      const res = await callApi({
-        action: 'acceptRulesConsent',
-        rulesVersion: data.version,
-        deviceHash: dev.deviceHash
-      }, '동의 내역 저장 중...');
-      if (!res || !res.ok) return showSystemAlert((res && res.error) || '동의 저장에 실패했습니다.');
-
+      const uid = session && session.user ? session.user.userId : '';
       verifiedRulesVersion = data.version;
-      try { localStorage.setItem(LOCAL_RULES_VERSION_KEY, data.version); } catch (_) {}
+      try { if (uid) localStorage.setItem(getRulesConsentKey(uid, data.version), '1'); } catch (_) {}
       if (session) {
         session.rulesVersion = data.version;
         session.rulesAgreed = true;
         try { localStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch (_) {}
       }
+      flushConsentInBackground(uid, data.version);
       closeModal('privacyRulesModal');
       showSystemAlert(`규정(${data.version}) 동의가 완료되었습니다.`, '완료', false);
     }
 
     async function checkPrivacyRulesConsent() {
       if (isAdmin()) return;
-      const data = await loadRulesSummaryFromRulesHtml(true);
+      const data = await refreshRulesInBackground();
       if (!data || !data.version) return;
 
-      const localVer = localStorage.getItem(LOCAL_RULES_VERSION_KEY) || '';
-      const agreedVer = verifiedRulesVersion || localVer;
+      const uid = session && session.user ? session.user.userId : '';
+      let localAgreed = false;
+      try { localAgreed = uid ? localStorage.getItem(getRulesConsentKey(uid, data.version)) === '1' : false; } catch (_) {}
+      const agreed = verifiedRulesVersion === data.version || localAgreed;
 
       if (session) {
-        session.rulesVersion = agreedVer;
-        session.rulesAgreed = agreedVer === data.version;
+        session.rulesVersion = agreed ? data.version : verifiedRulesVersion;
+        session.rulesAgreed = agreed;
         try { localStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch (_) {}
       }
 
-      if (agreedVer === data.version) return;
+      if (agreed) return;
       await openPrivacyPolicyModal(true);
     }
 
@@ -1294,8 +1362,7 @@
     }
 
     function getContinuousSet(list) {
-      const set = new Set();
-      return set;
+      return new Set();
     }
 
     function switchView(v) {
@@ -1829,7 +1896,7 @@
     }
 
     async function checkAndShowNotice() {
-      const res = await callApi({ action: 'getActiveNotice' }, '공지 확인 중...');
+      const res = await callApi({ action: 'getActiveNotice' }, '');
       if (!res || !res.ok || !res.notice) return;
       currentNotice = res.notice;
       if (!currentNotice.active || (!currentNotice.title && !currentNotice.body)) return;
@@ -1888,12 +1955,15 @@
       const _qrRoom = (_qrParams.get('room') || _qrParams.get('checkin') || '').replace(/^ROOM_/i, '').trim();
       if (!_isQuick && _qrRoom) return window.location.replace(`qr.html?room=${encodeURIComponent(_qrRoom)}`);
 
-      if (await enforceMaintenanceFromIndex()) return;
+      // 점검 여부 확인과 rules.html 선로딩은 백그라운드 병렬 실행
+      const maintPromise = enforceMaintenanceFromIndex();
+      loadRulesSummaryFromRulesHtml(false);
 
       try { session = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch (_) {}
       if (!session || !session.token) return window.location.replace('index.html?expired=1');
 
       const v = await callApi({ action: 'verifySession', token: session.token }, '세션 확인 중...');
+      if (await maintPromise) return;
       if (!v || !v.ok || !v.valid) {
         localStorage.removeItem(SESSION_KEY);
         return window.location.replace('index.html?expired=1');
@@ -1920,9 +1990,9 @@
         switchView('board');
         openReserveModal(_qrRoom, _qrParams.get('date') || todayIso(), _qrParams.get('start') || '');
       } else {
-        await checkAndShowNotice();
+        checkAndShowNotice();
       }
-      await checkPrivacyRulesConsent();
+      checkPrivacyRulesConsent();
     })();
   </script>
 </body>
