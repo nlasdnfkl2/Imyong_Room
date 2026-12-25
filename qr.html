@@ -397,14 +397,13 @@
   <script src="common.js"></script>
   <script>
     const FALLBACK_GAS_URL = 'https://script.google.com/macros/s/AKfycbwOW3e1P7ytnEFfPmGA4GMC_EaeOsGD_c0nT_wmQa31kMdFEOtHMJZgf3tHpWlXX-Bh/exec';
-    const GAS_URL = (window.App && App.GAS_URL) || FALLBACK_GAS_URL;
-    const DEVICE_KEY = (window.App && App.DEVICE_KEY) || 'imyong_device_token_v1';
+    const GAS_URL = (window.App && App.CONFIG && App.CONFIG.GAS_URL) || FALLBACK_GAS_URL;
+    const DEVICE_KEY = (window.App && App.CONFIG && App.CONFIG.DEVICE_KEY) || 'imyong_device_token_v1';
 
     let currentStatus = null;
     let candidateList = [];
     let selectedCandidate = null;
     let pendingQrVerify = null;
-    let loadingCounter = 0;
 
     function escapeHtml(str) {
       if (window.App && typeof App.escapeHtml === 'function') return App.escapeHtml(str);
@@ -417,16 +416,14 @@
     }
 
     function showLoading(msg = '위치 및 예약 정보를 확인 중입니다...') {
-      loadingCounter += 1;
+      if (window.App && typeof App.showLoading === 'function') return App.showLoading(msg);
       document.getElementById('loadingText').textContent = msg;
       document.getElementById('loadingOverlay').classList.add('is-active');
     }
 
     function hideLoading() {
-      loadingCounter = Math.max(0, loadingCounter - 1);
-      if (loadingCounter === 0) {
-        document.getElementById('loadingOverlay').classList.remove('is-active');
-      }
+      if (window.App && typeof App.hideLoading === 'function') return App.hideLoading();
+      document.getElementById('loadingOverlay').classList.remove('is-active');
     }
 
     function getOrCreateDeviceToken() {
@@ -485,22 +482,10 @@
     }
 
     function classifyQrError(rawError, kind = 'checkin') {
+      if (window.App && typeof App.classifyApiError === 'function') {
+        return App.classifyApiError(rawError, 'qr');
+      }
       const msg = String(rawError || (kind === 'checkout' ? '퇴실 처리에 실패했습니다.' : '입실 인증에 실패했습니다.')).trim();
-      if (/비밀번호|학번|일치|틀렸|invalid|auth|credential/i.test(msg)) {
-        return { tag: '인증 불일치', detail: msg };
-      }
-      if (/gps|위치|반경|거리|정확도|100m|location/i.test(msg)) {
-        return { tag: 'GPS 검증 실패', detail: msg };
-      }
-      if (/중복|이미 입실|이미 퇴실|충돌|conflict/i.test(msg)) {
-        return { tag: '상태 충돌', detail: msg };
-      }
-      if (/시간|기간|차단|block|window/i.test(msg)) {
-        return { tag: '시간 제한', detail: msg };
-      }
-      if (/네트워크|통신|시간 초과|timeout|fetch|서버/i.test(msg)) {
-        return { tag: '서버/네트워크 오류', detail: msg };
-      }
       return { tag: kind === 'checkout' ? '퇴실 실패' : '입실 실패', detail: msg };
     }
 
@@ -521,11 +506,16 @@
     }
 
     async function callApi(payload, loadingMessage = '서버와 통신 중입니다...') {
+      if (window.App && typeof App.callApi === 'function') {
+        return App.callApi(payload, {
+          loadingMessage,
+          includeToken: false,
+          handleAuthError: false,
+          cacheBust: true
+        });
+      }
       showLoading(loadingMessage);
       try {
-        if (window.App && typeof App.callApi === 'function') {
-          return await App.callApi(payload);
-        }
         const res = await fetch(GAS_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -647,7 +637,7 @@
     }
 
     async function fetchRoomStatusRaw(roomId, msg) {
-      return callApi({ action: 'getQrRoomStatus', roomId, _ts: Date.now() }, msg);
+      return callApi({ action: 'getQrRoomStatus', roomId }, msg);
     }
 
     function isQrStateVerified(statusRes, kind, resId) {
@@ -685,6 +675,16 @@
       return { verified: false, status: latest };
     }
 
+    function resetInputsAfterSuccess() {
+      document.getElementById('authValue').value = '';
+      document.getElementById('hasLeftItemsCheck').checked = false;
+      document.getElementById('checkinCleanupMemo').value = '';
+      document.getElementById('checkoutHasLeftItemsCheck').checked = false;
+      document.getElementById('checkoutCleanupMemo').value = '';
+      document.getElementById('authFormWrap').classList.add('hidden');
+      document.getElementById('candidateBox').classList.add('hidden');
+    }
+
     async function recheckPendingQrAction() {
       if (!pendingQrVerify) return;
       const btn = document.getElementById('recheckBtn');
@@ -695,8 +695,7 @@
         if (out.verified) {
           pendingQrVerify = null;
           setRecheckVisible(false);
-          document.getElementById('authFormWrap').classList.add('hidden');
-          document.getElementById('candidateBox').classList.add('hidden');
+          resetInputsAfterSuccess();
           setStatus(
             `${serverMessage || (kind === 'checkout' ? '퇴실 처리가 완료되었습니다.' : '입실 인증이 완료되었습니다!')}\n(서버 상태 재조회로 반영 확인됨)`,
             'ok',
@@ -740,6 +739,9 @@
     }
 
     function getGeoSample(timeoutMs = 10000) {
+      if (window.App && typeof App.getGeoSample === 'function') {
+        return App.getGeoSample(timeoutMs);
+      }
       return new Promise((resolve, reject) => {
         if (!navigator.geolocation) return reject(new Error('이 브라우저는 GPS 위치를 지원하지 않습니다.'));
         navigator.geolocation.getCurrentPosition(
@@ -754,7 +756,10 @@
       });
     }
 
-    function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+    function sleep(ms) {
+      if (window.App && typeof App.sleep === 'function') return App.sleep(ms);
+      return new Promise(r => setTimeout(r, ms));
+    }
 
     async function submitQrAction() {
       if (!currentStatus) return;
@@ -810,8 +815,7 @@
 
           pendingQrVerify = null;
           setRecheckVisible(false);
-          document.getElementById('authFormWrap').classList.add('hidden');
-          document.getElementById('candidateBox').classList.add('hidden');
+          resetInputsAfterSuccess();
           setStatus(`${res.message || '퇴실 처리가 완료되었습니다.'}\n(서버 상태 재조회로 반영 확인됨)`, 'ok', '퇴실 확인됨');
           return;
         }
@@ -864,8 +868,7 @@
 
         pendingQrVerify = null;
         setRecheckVisible(false);
-        document.getElementById('authFormWrap').classList.add('hidden');
-        document.getElementById('candidateBox').classList.add('hidden');
+        resetInputsAfterSuccess();
         setStatus(`${res.message || '입실 인증이 완료되었습니다!'}\n(서버 상태 재조회로 반영 확인됨)`, 'ok', '입실 확인됨');
       } finally {
         submitBtn.disabled = false;
