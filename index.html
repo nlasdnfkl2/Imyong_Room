@@ -753,7 +753,7 @@
         <a class="rules-link-btn" href="rules.html" target="_blank" rel="noopener noreferrer"><span>새 창으로 전문 보기</span></a>
       </div>
       <div>
-        <div class="consent-meta" id="rulesConsentMeta">rules.html에서 최신 요약본을 불러오는 중입니다...</div>
+        <div class="consent-meta" id="rulesConsentMeta">rules.html 요약본을 불러오는 중입니다...</div>
         <div class="consent-summary" id="rulesConsentSummaryBox"></div>
       </div>
       <label class="consent-check" for="rulesAgreeCheckbox">
@@ -831,7 +831,7 @@
     const DEVICE_KEY = (window.App && App.DEVICE_KEY) || 'imyong_device_token_v1';
     const AUTH_GUARD_KEY = 'imyong_auth_guard_v1';
     const RULES_URL = './rules.html';
-    const LOCAL_RULES_VERSION_KEY = 'imyong_room_rules_version_v1';
+    const RULES_SNAPSHOT_KEY = 'imyong_rules_snapshot_v1';
     const FALLBACK_RULES_VERSION = 'winter_2026_v3_privacy';
 
     const MIN_HUMAN_SUBMIT_MS = 1200;
@@ -847,6 +847,7 @@
     `;
 
     let activeRulesData = null;
+    let backgroundRulesPromise = null;
     let verifiedSession = null;
     let pendingSession = null;
     let pendingRedirectUrl = '';
@@ -1159,43 +1160,90 @@
       setMsg('mainFeedback', '저장된 자동 로그인 세션이 해제되었습니다.', 'ok');
     }
 
-    async function loadRulesSummaryFromRulesHtml(force = false) {
-      if (activeRulesData && !force) return activeRulesData;
+    function readCachedRulesSnapshot() {
       try {
-        const res = await fetch(`${RULES_URL}?t=${Date.now()}`, { cache: 'no-store' });
-        if (!res.ok) throw new Error('rules.html 로드 실패');
-        const html = await res.text();
-        const doc = new DOMParser().parseFromString(html, 'text/html');
-        const summarySection = doc.querySelector('#room-consent-summary');
-        const summaryList = doc.querySelector('#room-consent-summary-list');
-        const version =
-          (doc.querySelector('meta[name="rules-version"]')?.content || '').trim() ||
-          (summarySection?.dataset?.rulesVersion || '').trim() ||
-          FALLBACK_RULES_VERSION;
-        const effectiveDate =
-          (doc.querySelector('meta[name="rules-effective-date"]')?.content || '').trim() ||
-          (summarySection?.dataset?.rulesEffectiveDate || '').trim();
-        activeRulesData = {
-          version,
-          effectiveDate,
-          summaryHtml: (summaryList || summarySection)?.outerHTML || ''
-        };
-        return activeRulesData;
+        const raw = localStorage.getItem(RULES_SNAPSHOT_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.version) return null;
+        return parsed;
       } catch (_) {
-        activeRulesData = { version: FALLBACK_RULES_VERSION, effectiveDate: '', summaryHtml: '' };
-        return activeRulesData;
+        return null;
       }
     }
 
+    function writeCachedRulesSnapshot(data) {
+      try {
+        localStorage.setItem(RULES_SNAPSHOT_KEY, JSON.stringify({
+          version: data.version,
+          effectiveDate: data.effectiveDate || '',
+          summaryHtml: data.summaryHtml || '',
+          fetchedAt: Date.now()
+        }));
+      } catch (_) {}
+    }
+
+    function refreshRulesInBackground() {
+      if (backgroundRulesPromise) return backgroundRulesPromise;
+      backgroundRulesPromise = (async () => {
+        try {
+          const res = await fetch(`${RULES_URL}?t=${Date.now()}`, { cache: 'no-store' });
+          if (!res.ok) throw new Error('rules.html 로드 실패');
+          const html = await res.text();
+          const doc = new DOMParser().parseFromString(html, 'text/html');
+          const summarySection = doc.querySelector('#room-consent-summary');
+          const summaryList = doc.querySelector('#room-consent-summary-list');
+          const version =
+            (doc.querySelector('meta[name="rules-version"]')?.content || '').trim() ||
+            (summarySection?.dataset?.rulesVersion || '').trim() ||
+            FALLBACK_RULES_VERSION;
+          const effectiveDate =
+            (doc.querySelector('meta[name="rules-effective-date"]')?.content || '').trim() ||
+            (summarySection?.dataset?.rulesEffectiveDate || '').trim();
+          const nextData = {
+            version,
+            effectiveDate,
+            summaryHtml: (summaryList || summarySection)?.outerHTML || ''
+          };
+          activeRulesData = nextData;
+          writeCachedRulesSnapshot(nextData);
+          return nextData;
+        } catch (_) {
+          if (!activeRulesData) {
+            activeRulesData = readCachedRulesSnapshot() || {
+              version: FALLBACK_RULES_VERSION,
+              effectiveDate: '',
+              summaryHtml: ''
+            };
+          }
+          return activeRulesData;
+        } finally {
+          backgroundRulesPromise = null;
+        }
+      })();
+      return backgroundRulesPromise;
+    }
+
+    async function loadRulesSummaryFromRulesHtml(force = false) {
+      if (!force && activeRulesData) return activeRulesData;
+      const cached = readCachedRulesSnapshot();
+      if (!force && cached) {
+        activeRulesData = cached;
+        refreshRulesInBackground();
+        return cached;
+      }
+      return refreshRulesInBackground();
+    }
+
     function getRulesConsentKey(userId, version = FALLBACK_RULES_VERSION) {
-      return `imyong_rules_agreed_${version}_${String(userId || '').trim()}`;
+      return `imyong_rules_agreed_${version}_${String(userId || '').trim().toLowerCase()}`;
     }
 
     function hasAgreedRulesCache(userId, version = FALLBACK_RULES_VERSION) {
-      if (!userId) return false;
+      const uid = String(userId || '').trim();
+      if (!uid) return false;
       try {
-        if (localStorage.getItem(getRulesConsentKey(userId, version)) === '1') return true;
-        return localStorage.getItem(LOCAL_RULES_VERSION_KEY) === version;
+        return localStorage.getItem(getRulesConsentKey(uid, version)) === '1';
       } catch (_) {
         return false;
       }
@@ -1234,6 +1282,7 @@
           setMsg('mainFeedback', '관리자 권한이 없는 계정입니다.', 'error');
           return;
         }
+        setMsg('mainFeedback', '관리자 권한 확인 중...', 'ok');
         try {
           const check = await callApi({ action: 'verifySession', token: verifiedSession.token });
           if (!check || !check.ok || !check.valid || !check.user || String(check.user.role || '') !== 'admin') {
@@ -1242,6 +1291,7 @@
             closeModal('destinationModal');
             return setMsg('mainFeedback', '관리자 권한을 확인할 수 없어 이동이 차단되었습니다.', 'error');
           }
+          setMsg('mainFeedback', '');
           window.location.href = 'admin.html';
         } catch (_) {
           setMsg('mainFeedback', '네트워크 오류로 권한을 확인하지 못했습니다.', 'error');
@@ -1292,16 +1342,19 @@
     }
 
     async function proceedWithRulesGate(sessionData, redirectUrl, serverAgreed, chooseIfAdmin = false, explicitTarget = '') {
-      const rulesData = await loadRulesSummaryFromRulesHtml(true);
+      const rulesData = await loadRulesSummaryFromRulesHtml(false);
       const targetVersion = (rulesData && rulesData.version) || FALLBACK_RULES_VERSION;
       const uid = sessionData && sessionData.user ? sessionData.user.userId : '';
       const serverVersion = String((sessionData && sessionData.user && sessionData.user.rulesVersion) || '').trim();
-      const agreed = (serverAgreed === true && serverVersion === targetVersion) || hasAgreedRulesCache(uid, targetVersion);
+      const role = String((sessionData && sessionData.user && sessionData.user.role) || 'member');
+      const agreed =
+        role === 'admin' ||
+        (serverAgreed === true && (!serverVersion || serverVersion === targetVersion)) ||
+        hasAgreedRulesCache(uid, targetVersion);
 
       if (agreed) {
         try {
-          localStorage.setItem(getRulesConsentKey(uid, targetVersion), '1');
-          localStorage.setItem(LOCAL_RULES_VERSION_KEY, targetVersion);
+          if (uid) localStorage.setItem(getRulesConsentKey(uid, targetVersion), '1');
         } catch (_) {}
         enterAfterRulesConsent(sessionData, redirectUrl, chooseIfAdmin, explicitTarget, targetVersion);
         return;
@@ -1326,7 +1379,26 @@
       document.getElementById('rulesAgreeSubmitBtn').disabled = !document.getElementById('rulesAgreeCheckbox').checked;
     }
 
-    async function confirmRulesConsent() {
+    function flushConsentInBackground(token, uid, version) {
+      (async () => {
+        try {
+          const dev = await collectDeviceFingerprint();
+          const res = await callApi({
+            action: 'acceptRulesConsent',
+            token,
+            rulesVersion: version,
+            deviceHash: dev.deviceHash
+          });
+          if (!res || !res.ok) {
+            try { localStorage.removeItem(getRulesConsentKey(uid, version)); } catch (_) {}
+          }
+        } catch (_) {
+          try { localStorage.removeItem(getRulesConsentKey(uid, version)); } catch (_) {}
+        }
+      })();
+    }
+
+    function confirmRulesConsent() {
       const checkbox = document.getElementById('rulesAgreeCheckbox');
       const submitBtn = document.getElementById('rulesAgreeSubmitBtn');
       if (!checkbox.checked || !pendingSession) return;
@@ -1340,36 +1412,18 @@
       const targetVersion = pendingSession._rulesVersion || FALLBACK_RULES_VERSION;
 
       try {
-        const dev = await collectDeviceFingerprint();
-        const res = await callApi({
-          action: 'acceptRulesConsent',
-          token: targetSession.token,
-          rulesVersion: targetVersion,
-          deviceHash: dev.deviceHash
-        });
-
-        if (!res || !res.ok) {
-          submitBtn.disabled = false;
-          closeModal('rulesConsentModal');
-          return setMsg('mainFeedback', (res && res.error) || '규칙 동의 저장에 실패했습니다.', 'error');
-        }
-
-        try {
-          localStorage.setItem(getRulesConsentKey(uid, targetVersion), '1');
-          localStorage.setItem(LOCAL_RULES_VERSION_KEY, targetVersion);
-        } catch (_) {}
-        if (targetSession && targetSession.user) {
-          targetSession.user.rulesAgreed = true;
-          targetSession.user.rulesVersion = res.rulesVersion || targetVersion;
-        }
-        closeModal('rulesConsentModal');
-        pendingSession = null;
-        enterAfterRulesConsent(targetSession, targetUrl, chooseFlag, expTarget, targetVersion);
-      } catch (_) {
-        submitBtn.disabled = false;
-        closeModal('rulesConsentModal');
-        setMsg('mainFeedback', '네트워크 오류로 규칙 동의를 저장하지 못했습니다.', 'error');
+        if (uid) localStorage.setItem(getRulesConsentKey(uid, targetVersion), '1');
+      } catch (_) {}
+      if (targetSession.user) {
+        targetSession.user.rulesAgreed = true;
+        targetSession.user.rulesVersion = targetVersion;
       }
+
+      flushConsentInBackground(targetSession.token, uid, targetVersion);
+
+      closeModal('rulesConsentModal');
+      pendingSession = null;
+      enterAfterRulesConsent(targetSession, targetUrl, chooseFlag, expTarget, targetVersion);
     }
 
     function declineRulesConsent() {
@@ -1467,11 +1521,10 @@
         clearAuthFailure(bucketKey);
         refreshAdminGuardUi();
         const rulesData = await loadRulesSummaryFromRulesHtml(false);
-        const ver = (rulesData && rulesData.version) || FALLBACK_RULES_VERSION;
+        const ver = res.rulesVersion || (rulesData && rulesData.version) || FALLBACK_RULES_VERSION;
         sessionStorage.setItem(MAINT_BYPASS_KEY, '1');
         try {
           localStorage.setItem(getRulesConsentKey(res.user.userId, ver), '1');
-          localStorage.setItem(LOCAL_RULES_VERSION_KEY, ver);
         } catch (_) {}
         closeAdminBypassModal();
         const sessionData = { token: res.token, user: res.user };
@@ -1564,7 +1617,6 @@
       setMsg('mainFeedback', '');
     }
 
-    /* 자동 로그인은 반복/기계 입력 가드를 거치지 않고 토큰 검증만 수행 */
     async function handleAutoLogin() {
       if (!verifiedSession || !verifiedSession.token) {
         hideAutoLoginUI();
@@ -1586,7 +1638,10 @@
         const role = String((userObj && userObj.role) || 'member');
         const rulesData = await loadRulesSummaryFromRulesHtml(false);
         const targetVer = (rulesData && rulesData.version) || FALLBACK_RULES_VERSION;
-        const isAgreed = (v.rulesAgreed === true && userObj.rulesVersion === targetVer) || hasAgreedRulesCache(userObj.userId, targetVer);
+        const isAgreed =
+          role === 'admin' ||
+          (v.rulesAgreed === true && (!userObj.rulesVersion || userObj.rulesVersion === targetVer)) ||
+          hasAgreedRulesCache(userObj.userId, targetVer);
         clearAuthFailure(`user:${String(userObj.userId || '').trim().toLowerCase()}`);
         verifiedSession = { token: verifiedSession.token, user: userObj, role, rulesAgreed: isAgreed };
         localStorage.setItem(SESSION_KEY, JSON.stringify({ token: verifiedSession.token, user: userObj }));
@@ -1660,10 +1715,13 @@
           return;
         }
         const role = String((res.user && res.user.role) || 'member');
-        verifiedSession = { token: res.token, user: res.user, role, rulesAgreed: !!res.rulesAgreed };
+        const userObj = Object.assign({}, res.user || {}, {
+          rulesVersion: String(res.rulesVersion || (res.user && res.user.rulesVersion) || '').trim()
+        });
+        verifiedSession = { token: res.token, user: userObj, role, rulesAgreed: !!res.rulesAgreed };
         syncAdminButtons();
         setMsg('mainFeedback', '');
-        await proceedWithRulesGate({ token: res.token, user: res.user }, getDefaultPageByEnv(), res.rulesAgreed, true);
+        await proceedWithRulesGate({ token: res.token, user: userObj }, getDefaultPageByEnv(), res.rulesAgreed, true);
       } catch (_) {
         recordAuthFailure(bucketKey);
         refreshLoginGuardUi();
@@ -1719,6 +1777,7 @@
       }
       const btn = document.getElementById('onbSubmitBtn');
       btn.disabled = true;
+      setMsg('onbFeedback', '설정 저장 중...', 'ok');
       try {
         const res = await callApi({
           action: 'completeFirstSetup',
@@ -1747,6 +1806,7 @@
     async function lookupSecurityQuestion() {
       const userId = document.getElementById('resetUserId').value.trim();
       if (!userId) return setMsg('mainFeedback', '이름 또는 아이디를 입력해 주세요.', 'error');
+      setMsg('mainFeedback', '계정 조회 중...', 'ok');
       try {
         const res = await callApi({ action: 'getSecurityQuestion', userId });
         if (!res || !res.ok) {
@@ -1789,6 +1849,9 @@
 
     async function handleResetPassword(e) {
       e.preventDefault();
+      const btn = document.getElementById('resetSubmitBtn');
+      btn.disabled = true;
+      setMsg('mainFeedback', '비밀번호 재설정 중...', 'ok');
       try {
         const res = await callApi({
           action: 'resetPasswordByRecovery',
@@ -1802,10 +1865,39 @@
         switchAuthTab('login');
       } catch (_) {
         setMsg('mainFeedback', '네트워크 오류가 발생했습니다.', 'error');
+      } finally {
+        btn.disabled = false;
       }
     }
 
-    (async function checkAuto() {
+    function verifySavedSessionInBackground(savedSession) {
+      (async () => {
+        try {
+          const v = await callApi({ action: 'verifySession', token: savedSession.token });
+          if (!v || !v.ok || !v.valid) {
+            localStorage.removeItem(SESSION_KEY);
+            hideAutoLoginUI();
+            return;
+          }
+          const rulesData = await loadRulesSummaryFromRulesHtml(false);
+          const targetVer = (rulesData && rulesData.version) || FALLBACK_RULES_VERSION;
+          const serverVer = String(v.rulesVersion || (v.user && v.user.rulesVersion) || '').trim();
+          const userObj = Object.assign({}, v.user || savedSession.user || {}, { rulesVersion: serverVer });
+          const role = String(userObj.role || 'member');
+          const isAgreed =
+            role === 'admin' ||
+            (v.rulesAgreed === true && (!serverVer || serverVer === targetVer)) ||
+            hasAgreedRulesCache(userObj.userId, targetVer);
+          if (isAgreed && userObj.userId) {
+            try { localStorage.setItem(getRulesConsentKey(userObj.userId, targetVer), '1'); } catch (_) {}
+          }
+          localStorage.setItem(SESSION_KEY, JSON.stringify({ token: savedSession.token, user: userObj }));
+          showAutoLoginUI({ token: savedSession.token, user: userObj, role, rulesAgreed: isAgreed });
+        } catch (_) {}
+      })();
+    }
+
+    (function checkAuto() {
       formOpenedAt.login = Date.now();
       updateEnvChip();
       window.addEventListener('resize', updateEnvChip);
@@ -1835,6 +1927,9 @@
       document.getElementById('maintenanceOverlay').classList.add('is-hidden');
       document.title = '로그인 // 스터디룸 예약 (동계)';
 
+      // rules.html 스냅샷 백그라운드 선로딩
+      loadRulesSummaryFromRulesHtml(false);
+
       if (params.get('logout') === '1') {
         localStorage.removeItem(SESSION_KEY);
         hideAutoLoginUI();
@@ -1851,26 +1946,9 @@
       try {
         const s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
         if (s && s.token) {
-          const v = await callApi({ action: 'verifySession', token: s.token });
-          if (v && v.ok && v.valid) {
-            const rulesData = await loadRulesSummaryFromRulesHtml(false);
-            const targetVer = (rulesData && rulesData.version) || FALLBACK_RULES_VERSION;
-            const serverVer = String(v.rulesVersion || (v.user && v.user.rulesVersion) || '').trim();
-            const userObj = Object.assign({}, v.user || s.user || {}, { rulesVersion: serverVer });
-            const role = String(userObj.role || 'member');
-            const isAgreed = (v.rulesAgreed === true && serverVer === targetVer) || hasAgreedRulesCache(userObj.userId, targetVer);
-            if (isAgreed) {
-              try {
-                localStorage.setItem(getRulesConsentKey(userObj.userId, targetVer), '1');
-                localStorage.setItem(LOCAL_RULES_VERSION_KEY, targetVer);
-              } catch (_) {}
-            }
-            localStorage.setItem(SESSION_KEY, JSON.stringify({ token: s.token, user: userObj }));
-            showAutoLoginUI({ token: s.token, user: userObj, role, rulesAgreed: isAgreed });
-            return;
-          }
-          localStorage.removeItem(SESSION_KEY);
-          hideAutoLoginUI();
+          const cachedRole = String((s.user && s.user.role) || 'member');
+          showAutoLoginUI({ token: s.token, user: s.user || {}, role: cachedRole, rulesAgreed: false });
+          verifySavedSessionInBackground(s);
         }
       } catch (_) {}
     })();
