@@ -134,6 +134,13 @@
     }
     return { startSlot, endSlot: minsToHhmm(Math.min(toMin(startSlot) + 60, 24 * 60)) };
   }
+  function isReservationEnded(r) {
+    if (!r || !r.date) return false;
+    const today = todayIso();
+    if (r.date < today) return true;
+    if (r.date > today) return false;
+    return toMin(r.endTime) <= nowMinutes();
+  }
   function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
   /* ───── UI 공용 오버레이 & 모달 ───── */
@@ -199,7 +206,7 @@
   function clearSession() { localStorage.removeItem(CONFIG.SESSION_KEY); }
   function isAdminUser(user) { return !!(user && String(user.role || '').toLowerCase() === 'admin'); }
   function getRulesConsentKey(userId) {
-    return `imyong_rules_agreed_${CONFIG.RULES_VERSION}_${String(userId || '').trim()}`;
+    return `imyong_rules_agreed_${CONFIG.RULES_VERSION}_${String(userId || '').trim().toLowerCase()}`;
   }
   function hasAgreedRulesCache(userId) {
     if (!userId) return false;
@@ -390,6 +397,7 @@
     if (await enforceMaintenanceFromIndex()) return null;
     const s = getSession();
     if (!s || !s.token || !s.user) {
+      clearSession();
       window.location.replace('index.html?expired=1');
       return null;
     }
@@ -537,6 +545,7 @@
     return !!(mySid && parseParticipantIds(res).includes(mySid));
   }
   function canExtendReservation(r, rawBlocks, reservations) {
+    if (isReservationEnded(r)) return false;
     const nextEndMin = toMin(r.endTime) + 30;
     if (nextEndMin > 24 * 60 || nextEndMin - toMin(r.startTime) > 180) return false;
     const nextEndStr = minsToHhmm(nextEndMin);
@@ -707,7 +716,11 @@
   /* ───── 예약 데이터 일괄 조회 ───── */
   async function fetchBoardData(opts = {}) {
     const ts = Date.now();
-    const callOpts = Object.assign({ cacheBust: true }, opts);
+    const callOpts = {
+      cacheBust: true,
+      handleAuthError: opts.handleAuthError !== false,
+      includeToken: opts.includeToken !== false
+    };
     const [rRes, bRes, resRes, sRes] = await Promise.all([
       callApi({ action: 'listRooms', _ts: ts }, callOpts),
       callApi({ action: 'listRoomBlocks', _ts: ts }, callOpts),
@@ -730,7 +743,7 @@
   global.App = {
     CONFIG, TIME_SLOTS, END_SLOTS,
     escapeHtml, toMin, minsToHhmm, todayIso, addDaysIso, getDayOfWeek, nowMinutes, currentBlockHhmm,
-    getCurrentAndNextTimeSlots, sleep,
+    getCurrentAndNextTimeSlots, isReservationEnded, sleep,
     ensureSharedUI, openModal, closeModal, showLoading, hideLoading, showSystemAlert,
     getSession, saveSession, clearSession, isAdminUser,
     getRulesConsentKey, hasAgreedRulesCache, setAgreedRulesCache,
