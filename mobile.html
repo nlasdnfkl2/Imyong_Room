@@ -22,6 +22,13 @@
       gap: 14px;
     }
 
+    .admin-vec-icon {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+      display: block;
+    }
+
     .m-header {
       background-color: var(--neo-yellow);
       background-image:
@@ -141,12 +148,15 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      padding: 3px 7px;
+      gap: 5px;
+      padding: 3px 8px;
       border: 2px solid var(--black);
+      border-radius: 0;
       background: var(--paper);
       color: var(--black);
       font-size: 0.72rem;
       font-weight: 900;
+      letter-spacing: 0.04em;
       flex-shrink: 0;
     }
     .m-tile.black .m-tile-code { background: var(--neo-yellow); color: var(--black); }
@@ -201,6 +211,7 @@
       gap: 8px;
       background: var(--paper-soft);
       border: 2px solid var(--black);
+      border-radius: 0;
       padding: 8px 10px;
       margin-top: 10px;
       font-size: 0.8rem;
@@ -213,7 +224,7 @@
       margin-top: 8px;
     }
     .res-card.is-past {
-      opacity: 0.82;
+      opacity: 0.84;
       background: var(--paper-soft);
     }
 
@@ -260,6 +271,7 @@
       display: inline-block;
       padding: 2px 8px;
       border: 2px solid var(--black);
+      border-radius: 0;
       font-size: 0.74rem;
       font-weight: 900;
       margin-bottom: 6px;
@@ -385,7 +397,14 @@
         </button>
 
         <button type="button" class="btn black m-tile hidden" id="mAdminTile" disabled aria-disabled="true" onclick="App.navigateWithGuard('admin')">
-          <span class="m-tile-code">ADM</span>
+          <span class="m-tile-code">
+            <svg class="admin-vec-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <rect x="2" y="2" width="12" height="12" stroke="currentColor" stroke-width="1.8"/>
+              <path d="M5 6.5V5.2a3 3 0 0 1 6 0v1.3" stroke="currentColor" stroke-width="1.6"/>
+              <rect x="4.5" y="6.5" width="7" height="5" fill="currentColor"/>
+            </svg>
+            <span>ADM</span>
+          </span>
           <div>
             <span class="m-tile-title">관리자 모드</span>
             <span class="m-tile-sub">전용 관리 페이지</span>
@@ -560,9 +579,9 @@
       </div>
       <div>
         <span class="result-tag is-error" id="reserveResultTag">실패</span>
-        <div id="reserveResultMessage" style="background:var(--paper-soft);border:2px solid var(--black);padding:12px;font-size:0.86rem;font-weight:800;line-height:1.55;white-space:pre-line;"></div>
+        <div id="reserveResultMessage" style="background:var(--paper-soft);border:2px solid var(--black);border-radius:0;padding:12px;font-size:0.86rem;font-weight:800;line-height:1.55;white-space:pre-line;"></div>
       </div>
-      <div class="dot-pattern-red" style="border:2px solid var(--neo-red-line);padding:9px 11px;font-size:0.78rem;font-weight:800;">
+      <div class="dot-pattern-red" style="border:2px solid var(--neo-red-line);border-radius:0;padding:9px 11px;font-size:0.78rem;font-weight:800;">
         반복 실패 시 문의: <strong>관리자 문태양</strong>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
