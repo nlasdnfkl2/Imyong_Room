@@ -373,6 +373,26 @@
       animation: neoPaneIn 0.2s cubic-bezier(0.2, 0.9, 0.25, 1) both;
     }
 
+    .auth-pane {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .auth-pane.hidden {
+      display: none !important;
+    }
+
+    .reset-step2-form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      border-top: 2px dashed var(--black);
+      padding-top: 10px;
+    }
+    .reset-step2-form.hidden {
+      display: none !important;
+    }
+
     .login-action-row {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
@@ -775,7 +795,7 @@
         <div class="guard-banner" id="loginGuardBanner" role="alert" aria-live="polite"></div>
         <div class="feedback-box" id="mainFeedback"></div>
 
-        <div id="paneLogin" class="pane-anim" style="display:flex;flex-direction:column;gap:12px;">
+        <div id="paneLogin" class="auth-pane pane-anim" style="gap:12px;">
           <form onsubmit="handleLogin(event)" style="display:flex;flex-direction:column;gap:11px;">
             <input type="text" class="hp-trap" id="loginHpTrap" tabindex="-1" autocomplete="off" aria-hidden="true">
             <div class="field">
@@ -793,7 +813,7 @@
           </form>
         </div>
 
-        <div id="paneRegister" class="pane-anim hidden" style="display:flex;flex-direction:column;gap:10px;">
+        <div id="paneRegister" class="auth-pane pane-anim hidden">
           <div class="inline-note">
             본인은 여러 기기에서 이용 가능하며, 이미 다른 계정에 등록된 기기로 로그인/인증할 경우 보안 경고가 표시됩니다.
           </div>
@@ -810,7 +830,7 @@
           </form>
         </div>
 
-        <div id="paneReset" class="pane-anim hidden" style="display:flex;flex-direction:column;gap:10px;">
+        <div id="paneReset" class="auth-pane pane-anim hidden">
           <div class="inline-note">
             초기 설정 또는 회원가입을 마친 계정만 이용할 수 있습니다.
           </div>
@@ -822,7 +842,7 @@
             </div>
           </div>
 
-          <form id="resetStep2Form" class="hidden" onsubmit="handleResetPassword(event)" style="display:flex;flex-direction:column;gap:10px;border-top:2px dashed var(--black);padding-top:10px;">
+          <form id="resetStep2Form" class="reset-step2-form hidden" onsubmit="handleResetPassword(event)">
             <div class="field">
               <label for="resetMethod">확인 방법 1가지 선택</label>
               <select id="resetMethod" onchange="updateResetMethodUI()">
@@ -987,7 +1007,6 @@
     const RULES_SNAPSHOT_KEY = 'imyong_rules_snapshot_v1';
     const FALLBACK_RULES_VERSION = 'winter_2026_v3_privacy';
 
-    // 봇·자동화 전용 완화 기준 (일반 로그인 실패 잠금 없음)
     const BOT_BURST_GAP_MS = 450;
     const ADMIN_BACKOFF_STEPS_SEC = [0, 0, 0, 0, 5, 10, 20];
 
@@ -1140,7 +1159,6 @@
     }
 
     function refreshLoginGuardUi() {
-      // 일반 로그인은 실패 잠금 배너를 표시하지 않음
       const el = document.getElementById('loginGuardBanner');
       if (el) {
         el.className = 'guard-banner';
@@ -1618,7 +1636,7 @@
       })();
     }
 
-    function confirmRulesConsent() {
+    async function confirmRulesConsent() {
       const checkbox = document.getElementById('rulesAgreeCheckbox');
       const submitBtn = document.getElementById('rulesAgreeSubmitBtn');
       if (!checkbox.checked || !pendingSession) return;
@@ -1643,7 +1661,7 @@
 
       closeModal('rulesConsentModal');
       pendingSession = null;
-      enterAfterRulesConsent(targetSession, targetUrl, chooseFlag, expTarget, targetVersion);
+      await enterAfterRulesConsent(targetSession, targetUrl, chooseFlag, expTarget, targetVersion);
     }
 
     function declineRulesConsent() {
