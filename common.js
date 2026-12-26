@@ -530,8 +530,8 @@
         flex-shrink: 0;
       }
       .neo-expand-icon {
-        width: 14px;
-        height: 14px;
+        width: 15px;
+        height: 15px;
         display: block;
         flex-shrink: 0;
       }
@@ -657,9 +657,17 @@
 
   function buildExpandIconSvg(collapse = false) {
     if (collapse) {
-      return '<svg class="neo-expand-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 2.5V6H2.5M10 2.5V6H13.5M6 13.5V10H2.5M10 13.5V10H13.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/></svg>';
+      return (
+        '<svg class="neo-expand-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
+        '<path d="M9 3V9H3M15 3V9H21M9 21V15H3M15 21V15H21" stroke="currentColor" stroke-width="3.4" stroke-linecap="square" stroke-linejoin="miter"/>' +
+        '</svg>'
+      );
     }
-    return '<svg class="neo-expand-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 2.5H2.5V6M10 2.5H13.5V6M6 13.5H2.5V10M10 13.5H13.5V10" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/></svg>';
+    return (
+      '<svg class="neo-expand-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
+      '<path d="M9 3H3V9M15 3H21V9M9 21H3V15M15 21H21V15" stroke="currentColor" stroke-width="3.4" stroke-linecap="square" stroke-linejoin="miter"/>' +
+      '</svg>'
+    );
   }
 
   function syncThemeToggleButton(mode) {
