@@ -12,6 +12,29 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="style.css">
   <style>
+    @keyframes qrEnter {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes qrPop {
+      from { opacity: 0; transform: translate(-2px, -2px); }
+      to { opacity: 1; transform: translate(0, 0); }
+    }
+    @keyframes qrShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-5px); }
+      40% { transform: translateX(5px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
     body.theme-qr {
       background-color: var(--bg);
       background-image: radial-gradient(rgba(17, 17, 17, 0.1) 1.1px, transparent 1.1px);
@@ -29,6 +52,7 @@
       display: flex;
       flex-direction: column;
       gap: 14px;
+      animation: qrEnter 0.3s cubic-bezier(0.2, 0.9, 0.25, 1) both;
     }
 
     .qr-header {
@@ -44,6 +68,10 @@
       box-shadow: var(--shadow-lg);
       padding: 16px 18px;
       color: var(--black);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .qr-header:hover {
+      transform: translate(-1px, -1px);
     }
 
     .qr-card {
@@ -55,6 +83,7 @@
       display: flex;
       flex-direction: column;
       gap: 13px;
+      animation: qrEnter 0.36s cubic-bezier(0.2, 0.9, 0.25, 1) 0.05s both;
     }
     @media (max-width: 480px) {
       .qr-card { padding: 15px; }
@@ -116,6 +145,7 @@
       background: var(--paper-soft);
       color: var(--black);
       white-space: pre-line;
+      animation: qrPop 0.18s ease both;
     }
     .status-box.ok {
       background-color: var(--neo-yellow-soft);
@@ -144,6 +174,9 @@
       border-color: var(--neo-red-line);
       color: var(--neo-red-text);
     }
+    .status-box.is-shake {
+      animation: qrShake 0.34s ease;
+    }
 
     .result-tag {
       display: inline-block;
@@ -155,6 +188,7 @@
       margin-bottom: 6px;
       background: var(--neo-red-soft);
       color: var(--neo-red-text);
+      animation: qrPop 0.16s ease both;
     }
     .result-tag.warn {
       background: var(--neo-yellow);
@@ -173,6 +207,10 @@
       border-radius: 0;
       padding: 10px 11px;
       cursor: pointer;
+      transition: background-color 0.1s ease;
+    }
+    .check-row:hover {
+      background: var(--neo-yellow-soft);
     }
     .check-row input { width: auto; margin-top: 2px; flex-shrink: 0; }
 
@@ -188,6 +226,16 @@
       .nav-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     }
 
+    .qr-wrap .btn,
+    .qr-wrap a.btn {
+      transition: transform 0.09s ease, box-shadow 0.09s ease, background-color 0.1s ease;
+    }
+    .qr-wrap .btn:active:not(:disabled),
+    .qr-wrap a.btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: none;
+    }
+
     .candidate-card {
       border: 2.5px solid var(--black);
       border-radius: 0;
@@ -198,6 +246,8 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      animation: qrPop 0.18s ease both;
     }
     .candidate-card.is-selected {
       background-color: var(--neo-yellow);
@@ -468,6 +518,9 @@
       const tagEl = document.getElementById('statusTag');
       el.className = `status-box ${type}`;
       el.textContent = msg;
+      void el.offsetWidth;
+      if (type === 'err') el.classList.add('is-shake');
+
       if (tag) {
         tagEl.textContent = tag;
         tagEl.className = `result-tag ${type === 'warn' ? 'warn' : ''}`;
@@ -507,8 +560,7 @@
 
     async function callApi(payload, loadingMessage = '서버와 통신 중입니다...') {
       if (window.App && typeof App.callApi === 'function') {
-        return App.callApi(payload, {
-          loadingMessage,
+        return App.callApi(payload, loadingMessage, {
           includeToken: false,
           handleAuthError: false,
           cacheBust: true
@@ -715,26 +767,32 @@
 
     async function loadRoomStatus() {
       const roomId = document.getElementById('roomSelect').value;
+      const submitBtn = document.getElementById('submitBtn');
       document.getElementById('roomTitle').textContent = `${roomId}호 QR 입·퇴실 인증`;
       selectedCandidate = null;
-      const res = await fetchRoomStatusRaw(roomId, `${roomId}호 예약 상태 확인 중...`);
-      if (!res || !res.ok) {
-        currentStatus = null;
-        document.getElementById('authFormWrap').classList.add('hidden');
-        document.getElementById('emptyActions').classList.add('hidden');
-        document.getElementById('candidateBox').classList.add('hidden');
-        const info = classifyQrError(res && res.error, 'checkin');
-        return setStatus(`${info.detail}\n반복 시 관리자 문태양에게 문의해 주세요.`, 'err', info.tag);
-      }
-      currentStatus = res;
-      if (!pendingQrVerify) setRecheckVisible(false);
-      if (res.mode === 'select' && res.candidates && res.candidates.length) {
-        selectedCandidate = res.candidates[0];
-        renderCandidates(res.candidates);
-        applyModeUI(selectedCandidate.mode, selectedCandidate);
-      } else {
-        renderCandidates(res.candidates || []);
-        applyModeUI(res.mode, res.reservation);
+      submitBtn.disabled = true;
+      try {
+        const res = await fetchRoomStatusRaw(roomId, `${roomId}호 예약 상태 확인 중...`);
+        if (!res || !res.ok) {
+          currentStatus = null;
+          document.getElementById('authFormWrap').classList.add('hidden');
+          document.getElementById('emptyActions').classList.add('hidden');
+          document.getElementById('candidateBox').classList.add('hidden');
+          const info = classifyQrError(res && res.error, 'checkin');
+          return setStatus(`${info.detail}\n반복 시 관리자 문태양에게 문의해 주세요.`, 'err', info.tag);
+        }
+        currentStatus = res;
+        if (!pendingQrVerify) setRecheckVisible(false);
+        if (res.mode === 'select' && res.candidates && res.candidates.length) {
+          selectedCandidate = res.candidates[0];
+          renderCandidates(res.candidates);
+          applyModeUI(selectedCandidate.mode, selectedCandidate);
+        } else {
+          renderCandidates(res.candidates || []);
+          applyModeUI(res.mode, res.reservation);
+        }
+      } finally {
+        submitBtn.disabled = false;
       }
     }
 
