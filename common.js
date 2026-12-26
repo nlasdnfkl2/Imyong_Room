@@ -312,8 +312,14 @@
   }
 
   function ensureThemeStyles() {
-    if (document.getElementById('neoThemeToggleStyle')) return;
-    const style = document.createElement('style');
+    let style = document.getElementById('neoThemeToggleStyle');
+    if (style) {
+      if (document.head && document.head.lastElementChild !== style) {
+        document.head.appendChild(style);
+      }
+      return;
+    }
+    style = document.createElement('style');
     style.id = 'neoThemeToggleStyle';
     style.textContent = `
       html.neo-dark {
@@ -386,18 +392,26 @@
         color: #0C0C0C;
         border-color: #0C0C0C;
       }
-      .neo-theme-toggle-btn,
-      .neo-bug-report-btn,
-      .neo-kaeru-toggle-btn,
-      .neo-ext-fab {
+      button.neo-theme-toggle-btn,
+      button.neo-bug-report-btn,
+      button.neo-kaeru-toggle-btn,
+      button.neo-ext-fab,
+      #neoThemeToggleBtn,
+      #neoBugReportBtn,
+      #neoKaeruToggleBtn,
+      #neoExtToolsBtn {
         --theme-offset-bottom: 0px;
-        position: fixed;
+        position: fixed !important;
+        top: auto !important;
         left: auto !important;
         right: max(14px, env(safe-area-inset-right)) !important;
-        width: auto !important;
-        max-width: calc(100vw - 28px);
+        width: fit-content !important;
+        min-width: 0 !important;
+        max-width: calc(100vw - 28px) !important;
+        flex: 0 0 auto !important;
+        align-self: flex-end !important;
         z-index: 99990;
-        display: inline-flex;
+        display: inline-flex !important;
         align-items: center;
         justify-content: center;
         gap: 5px;
@@ -411,7 +425,7 @@
         font-weight: 900;
         letter-spacing: 0.05em;
         line-height: 1;
-        white-space: nowrap;
+        white-space: nowrap !important;
         opacity: 0.72;
         cursor: pointer;
         transition: opacity 0.14s ease, transform 0.09s ease, box-shadow 0.09s ease, background-color 0.1s ease, color 0.1s ease;
@@ -602,10 +616,14 @@
         margin: 0;
       }
       @media (max-width: 600px) {
-        .neo-theme-toggle-btn,
-        .neo-bug-report-btn,
-        .neo-kaeru-toggle-btn,
-        .neo-ext-fab {
+        button.neo-theme-toggle-btn,
+        button.neo-bug-report-btn,
+        button.neo-kaeru-toggle-btn,
+        button.neo-ext-fab,
+        #neoThemeToggleBtn,
+        #neoBugReportBtn,
+        #neoKaeruToggleBtn,
+        #neoExtToolsBtn {
           height: 30px;
           padding: 0 8px;
           font-size: 0.66rem;
@@ -668,6 +686,9 @@
       if (!el) return;
       el.classList.toggle('is-obscured', obscured);
       el.style.setProperty('--theme-offset-bottom', `${offset}px`);
+      el.style.left = 'auto';
+      el.style.width = 'fit-content';
+      el.style.minWidth = '0';
     });
   }
 
