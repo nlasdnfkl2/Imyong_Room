@@ -6,6 +6,7 @@
     BUG_REPORT_EMAIL: 'nn80300@naver.com',
     BUG_REPORT_GAS_URL: '',
     BUG_REPORT_ACTION: 'reportBug',
+    FEEDBACK_REPORT_ACTION: 'submitFeedback',
     REPO_API: 'https://api.github.com/repos/nlasdnfkl2/Imyong_Room/commits/main',
     SHA_KEY: 'imyong_gh_commit_sha',
     RELOAD_GUARD_KEY: 'imyong_gh_reload_guard',
@@ -43,6 +44,7 @@
   let installedListenerBound = false;
   let themeLayoutObserver = null;
   let bugListenersBound = false;
+  let lastSystemAlertContext = { title: '', message: '' };
   const recentBugLogs = [];
   const MAX_BUG_LOGS = 20;
 
@@ -389,17 +391,26 @@
     }
   }
 
-  function buildBugContextSnapshot(userNote = '') {
-    const s = getSession();
-    const user = s && s.user ? s.user : null;
+  function normalizeFeedbackKind(kind) {
+    return kind === 'suggestion' ? 'suggestion' : 'bug';
+  }
+
+  function getFeedbackKindLabel(kind) {
+    return normalizeFeedbackKind(kind) === 'suggestion' ? '건의사항' : '오류신고';
+  }
+
+  function buildBugContextSnapshot(userNote = '', kind = 'bug') {
+    const normalizedKind = normalizeFeedbackKind(kind);
     const activeModals = Array.from(document.querySelectorAll('.modal-backdrop.is-open')).map(el => el.id || '(unnamed)');
     const nav = global.navigator || {};
     const conn = nav.connection || nav.mozConnection || nav.webkitConnection || null;
+    // 익명 보장: userId, 학번, 세션 토큰, deviceToken 등 식별자 제외
     return {
+      kind: normalizedKind,
+      anonymous: true,
       reportedAt: new Date().toISOString(),
       recipient: CONFIG.BUG_REPORT_EMAIL,
       pageUrl: global.location ? global.location.href : '',
-      referrer: document.referrer || '',
       title: document.title || '',
       commitSha: localStorage.getItem(CONFIG.SHA_KEY) || '',
       rulesVersion: global.RULES_VERSION || CONFIG.RULES_VERSION,
@@ -413,58 +424,67 @@
       language: nav.language || '',
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || '',
       userAgent: nav.userAgent || '',
-      hasSession: !!(s && s.token),
-      userRole: user ? String(user.role || 'user') : 'guest',
-      userIdMasked: user && user.userId ? `${String(user.userId).slice(0, 2)}***` : '',
       activeModals,
       loadingCounter,
-      deviceToken: getOrCreateDeviceToken(),
       userNote: String(userNote || '').trim(),
-      recentLogs: recentBugLogs.slice(-MAX_BUG_LOGS)
+      recentLogs: normalizedKind === 'bug' ? recentBugLogs.slice(-MAX_BUG_LOGS) : []
     };
   }
 
   function formatBugReportText(snap) {
-    const logsText = (snap.recentLogs || []).length
-      ? snap.recentLogs.map(l => `- [${l.at}] (${l.kind}) ${l.message}${l.meta ? ` @ ${l.meta}` : ''}`).join('\n')
+    const normalizedKind = normalizeFeedbackKind(snap && snap.kind);
+    const kindLabel = getFeedbackKindLabel(normalizedKind);
+    const logs = Array.isArray(snap.recentLogs) ? snap.recentLogs : [];
+    const logsText = logs.length
+      ? logs.map(l => `- [${l.at}] (${l.kind}) ${l.message}${l.meta ? ` @ ${l.meta}` : ''}`).join('\n')
       : '(기록된 오류 로그 없음)';
-    return [
+    const lines = [
+      `유형: ${kindLabel} (${normalizedKind}) / 익명 접수`,
       `수신: ${snap.recipient}`,
-      `발생 시각: ${snap.reportedAt}`,
+      `접수 시각: ${snap.reportedAt}`,
       `페이지: ${snap.pageUrl}`,
       `제목: ${snap.title}`,
       `커밋 SHA: ${snap.commitSha || '-'} / 규정: ${snap.rulesVersion}`,
       `테마: ${snap.themeMode} / 환경: ${snap.isMobileEnv ? 'mobile' : 'desktop'} / 온라인: ${snap.online} (${snap.connectionType || '-'})`,
       `화면: ${snap.viewport} (screen ${snap.screen}, dpr ${snap.dpr})`,
-      `세션: ${snap.hasSession ? `있음 (${snap.userRole}, ${snap.userIdMasked || '-'})` : '없음'}`,
       `활성 모달: ${snap.activeModals.length ? snap.activeModals.join(', ') : '없음'} / 로딩카운터: ${snap.loadingCounter}`,
-      `기기 토큰: ${snap.deviceToken}`,
       `UA: ${snap.userAgent}`,
       '',
-      '[사용자 설명]',
-      snap.userNote || '(미입력)',
-      '',
-      '[최근 오류/콘솔 로그]',
-      logsText
-    ].join('\n');
+      '[사용자 내용]',
+      snap.userNote || '(미입력)'
+    ];
+    if (normalizedKind === 'bug') {
+      lines.push('', '[최근 오류/콘솔 로그]', logsText);
+    }
+    return lines.join('\n');
   }
 
   function openMailtoBugReport(snap) {
-    const subject = encodeURIComponent(`[Imyong_Room 오류신고] ${snap.title || '페이지'} (${snap.reportedAt.slice(0, 16)})`);
+    const kindLabel = getFeedbackKindLabel(snap && snap.kind);
+    const subject = encodeURIComponent(`[Imyong_Room ${kindLabel}(익명)] ${snap.title || '페이지'} (${snap.reportedAt.slice(0, 16)})`);
     const body = encodeURIComponent(formatBugReportText(snap).slice(0, 6000));
     global.location.href = `mailto:${encodeURIComponent(CONFIG.BUG_REPORT_EMAIL)}?subject=${subject}&body=${body}`;
   }
 
   async function sendBugReportToGas(snap) {
-    if (!CONFIG.BUG_REPORT_GAS_URL) return { ok: false, reason: 'NO_ENDPOINT' };
+    const endpoint = CONFIG.BUG_REPORT_GAS_URL || CONFIG.GAS_URL;
+    if (!endpoint) return { ok: false, reason: 'NO_ENDPOINT' };
+    const normalizedKind = normalizeFeedbackKind(snap && snap.kind);
+    const action = normalizedKind === 'suggestion'
+      ? (CONFIG.FEEDBACK_REPORT_ACTION || 'submitFeedback')
+      : (CONFIG.BUG_REPORT_ACTION || 'reportBug');
     try {
-      const res = await fetch(CONFIG.BUG_REPORT_GAS_URL, {
+      const res = await fetch(endpoint, {
         method: 'POST',
         cache: 'no-store',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({
-          action: CONFIG.BUG_REPORT_ACTION,
+          action,
+          kind: normalizedKind,
+          anonymous: true,
+          consentAgreed: true,
           to: CONFIG.BUG_REPORT_EMAIL,
+          userNote: snap.userNote || '',
           snapshot: snap,
           formattedText: formatBugReportText(snap)
         })
@@ -481,6 +501,43 @@
     }
   }
 
+  function syncBugModalKindUi(kind) {
+    const normalizedKind = normalizeFeedbackKind(kind);
+    const kindSelect = document.getElementById('neoBugKindSelect');
+    const titleEl = document.getElementById('neoBugModalTitle');
+    const labelEl = document.getElementById('neoBugNoteLabel');
+    const noteEl = document.getElementById('neoBugNoteInput');
+    const sendBtn = document.getElementById('neoBugSendBtn');
+    if (kindSelect && kindSelect.value !== normalizedKind) kindSelect.value = normalizedKind;
+    if (titleEl) {
+      titleEl.textContent = normalizedKind === 'suggestion'
+        ? '건의 사항 (익명 접수)'
+        : '오류 신고 (익명 접수)';
+    }
+    if (labelEl) {
+      labelEl.textContent = normalizedKind === 'suggestion'
+        ? '개선 아이디어나 건의 사항을 적어주세요.'
+        : '어떤 동작 중 오류가 발생했나요?';
+    }
+    if (noteEl) {
+      noteEl.placeholder = normalizedKind === 'suggestion'
+        ? '예: 예약 화면에서 학번 자동입력 지원, 모바일 필터 추가 등'
+        : '예: 예약 확정 후 목록에 반영되지 않음, QR 버튼 무반응 등';
+    }
+    if (sendBtn) {
+      sendBtn.textContent = normalizedKind === 'suggestion' ? '익명 건의 전송' : '익명 자동 전송';
+    }
+  }
+
+  function syncBugConsentUi() {
+    const chk = document.getElementById('neoBugConsentChk');
+    const sendBtn = document.getElementById('neoBugSendBtn');
+    const mailBtn = document.getElementById('neoBugMailtoBtn');
+    const agreed = !!(chk && chk.checked);
+    if (sendBtn) sendBtn.disabled = !agreed;
+    if (mailBtn) mailBtn.disabled = !agreed;
+  }
+
   function ensureBugReportModal() {
     if (document.getElementById('neoBugReportModal')) return;
     const md = document.createElement('div');
@@ -490,34 +547,74 @@
     md.innerHTML = `
       <div class="modal-card" style="max-width:560px;">
         <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:var(--border-md);padding-bottom:8px;">
-          <strong>오류 신고 (${escapeHtml(CONFIG.BUG_REPORT_EMAIL)})</strong>
+          <strong id="neoBugModalTitle">오류 신고 (익명 접수)</strong>
           <button type="button" class="btn red sm" onclick="App.closeModal('neoBugReportModal')">닫기</button>
         </div>
         <div class="field">
-          <label for="neoBugNoteInput">어떤 동작 중 오류가 발생했나요?</label>
+          <label for="neoBugKindSelect">접수 유형</label>
+          <select id="neoBugKindSelect">
+            <option value="bug">오류 신고 (로그 포함)</option>
+            <option value="suggestion">건의 사항 (환경 정보만 포함)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label id="neoBugNoteLabel" for="neoBugNoteInput">어떤 동작 중 오류가 발생했나요?</label>
           <textarea id="neoBugNoteInput" rows="3" placeholder="예: 예약 확정 후 목록에 반영되지 않음, QR 버튼 무반응 등"></textarea>
         </div>
         <div class="field">
-          <label for="neoBugSnapshotPre">자동 수집된 현재 상황 (토큰·비밀번호 제외)</label>
+          <label for="neoBugSnapshotPre">수집·전송 항목 미리보기 (이름·학번·세션·기기토큰 미수집)</label>
           <pre id="neoBugSnapshotPre" class="neo-bug-pre"></pre>
         </div>
+        <label style="display:flex;align-items:flex-start;gap:8px;font-size:0.8rem;font-weight:800;line-height:1.4;cursor:pointer;">
+          <input type="checkbox" id="neoBugConsentChk" style="margin-top:2px;width:16px;height:16px;flex-shrink:0;" />
+          <span>위 항목(페이지 정보, 환경 정보, 작성 내용, 오류 신고 시 최근 로그)을 <strong>익명</strong>으로 서버(Code.gs)를 통해 전송하는 데 동의합니다.</span>
+        </label>
         <div id="neoBugStatusBox" class="feedback-box"></div>
         <div class="row-actions" style="justify-content:flex-end;">
           <button type="button" class="btn white sm" id="neoBugCopyBtn">내용 복사</button>
-          <button type="button" class="btn black sm" id="neoBugMailtoBtn">메일 앱 열기</button>
-          <button type="button" class="btn red sm" id="neoBugSendBtn">자동 전송</button>
+          <button type="button" class="btn black sm" id="neoBugMailtoBtn" disabled>메일 앱 열기(백업)</button>
+          <button type="button" class="btn red sm" id="neoBugSendBtn" disabled>익명 자동 전송</button>
         </div>
       </div>`;
     document.body.appendChild(md);
 
-    document.getElementById('neoBugCopyBtn').addEventListener('click', async () => {
+    const getCurrentSnap = () => {
+      const kind = document.getElementById('neoBugKindSelect').value;
       const note = document.getElementById('neoBugNoteInput').value;
-      const text = formatBugReportText(buildBugContextSnapshot(note));
+      return buildBugContextSnapshot(note, kind);
+    };
+
+    const refreshPreview = () => {
+      const pre = document.getElementById('neoBugSnapshotPre');
+      if (pre) pre.textContent = formatBugReportText(getCurrentSnap());
+    };
+
+    const checkConsentOrWarn = () => {
+      const chk = document.getElementById('neoBugConsentChk');
+      const box = document.getElementById('neoBugStatusBox');
+      if (chk && chk.checked) return true;
+      if (box) {
+        box.className = 'feedback-box is-show is-error';
+        box.textContent = '수집 항목 전송에 동의해야 보낼 수 있습니다.';
+      }
+      return false;
+    };
+
+    document.getElementById('neoBugKindSelect').addEventListener('change', (e) => {
+      syncBugModalKindUi(e.target.value);
+      refreshPreview();
+    });
+
+    document.getElementById('neoBugNoteInput').addEventListener('input', refreshPreview);
+    document.getElementById('neoBugConsentChk').addEventListener('change', syncBugConsentUi);
+
+    document.getElementById('neoBugCopyBtn').addEventListener('click', async () => {
+      const text = formatBugReportText(getCurrentSnap());
       const box = document.getElementById('neoBugStatusBox');
       try {
         await navigator.clipboard.writeText(text);
         box.className = 'feedback-box is-show is-ok';
-        box.textContent = '신고 내용을 클립보드에 복사했습니다.';
+        box.textContent = '내용을 클립보드에 복사했습니다.';
       } catch (_) {
         box.className = 'feedback-box is-show is-error';
         box.textContent = '클립보드 복사에 실패했습니다. 위 텍스트를 직접 선택해 복사해 주세요.';
@@ -525,52 +622,63 @@
     });
 
     document.getElementById('neoBugMailtoBtn').addEventListener('click', () => {
-      const note = document.getElementById('neoBugNoteInput').value;
-      openMailtoBugReport(buildBugContextSnapshot(note));
+      if (!checkConsentOrWarn()) return;
+      openMailtoBugReport(getCurrentSnap());
     });
 
     document.getElementById('neoBugSendBtn').addEventListener('click', async () => {
-      const note = document.getElementById('neoBugNoteInput').value;
-      const snap = buildBugContextSnapshot(note);
+      if (!checkConsentOrWarn()) return;
+      const snap = getCurrentSnap();
       const box = document.getElementById('neoBugStatusBox');
       const sendBtn = document.getElementById('neoBugSendBtn');
       sendBtn.disabled = true;
       box.className = 'feedback-box is-show is-ok';
-      box.textContent = `${CONFIG.BUG_REPORT_EMAIL}로 전송을 시도하는 중입니다...`;
+      box.textContent = 'Code.gs를 통해 익명으로 자동 전송 중입니다...';
 
       const res = await sendBugReportToGas(snap);
-      sendBtn.disabled = false;
+      syncBugConsentUi();
       if (res.ok) {
         box.className = 'feedback-box is-show is-ok';
-        box.textContent = '자동 메일 전송이 접수되었습니다.';
+        box.textContent = `${getFeedbackKindLabel(snap.kind)}이(가) 익명으로 자동 접수되었습니다.`;
         return;
       }
       box.className = 'feedback-box is-show is-error';
-      box.textContent = '자동 전송 엔드포인트가 미설정되었거나 실패했습니다. 메일 앱으로 전환합니다.';
-      openMailtoBugReport(snap);
+      box.textContent = '자동 전송에 실패했습니다. 아래 "메일 앱 열기(백업)" 버튼을 이용해 주세요.';
     });
   }
 
-  function openBugReportModal(prefillNote = '') {
+  function openBugReportModal(prefillNote = '', defaultKind = 'bug') {
     ensureThemeStyles();
     ensureBugReportModal();
+    const kind = normalizeFeedbackKind(defaultKind);
+    const kindEl = document.getElementById('neoBugKindSelect');
     const noteEl = document.getElementById('neoBugNoteInput');
     const preEl = document.getElementById('neoBugSnapshotPre');
     const boxEl = document.getElementById('neoBugStatusBox');
-    if (prefillNote && noteEl) noteEl.value = prefillNote;
+    const chkEl = document.getElementById('neoBugConsentChk');
+    if (kindEl) kindEl.value = kind;
+    if (noteEl) noteEl.value = typeof prefillNote === 'string' ? prefillNote : '';
+    if (chkEl) chkEl.checked = false;
     if (boxEl) {
       boxEl.className = 'feedback-box';
       boxEl.textContent = '';
     }
-    const refreshSnap = () => {
-      if (preEl) preEl.textContent = formatBugReportText(buildBugContextSnapshot(noteEl ? noteEl.value : ''));
-    };
-    refreshSnap();
-    if (noteEl && !noteEl.dataset.boundSnap) {
-      noteEl.dataset.boundSnap = '1';
-      noteEl.addEventListener('input', refreshSnap);
-    }
+    syncBugModalKindUi(kind);
+    syncBugConsentUi();
+    if (preEl) preEl.textContent = formatBugReportText(buildBugContextSnapshot(noteEl ? noteEl.value : '', kind));
     openModal('neoBugReportModal');
+  }
+
+  function openFeedbackModal(prefillNote = '') {
+    return openBugReportModal(prefillNote, 'suggestion');
+  }
+
+  function openBugReportFromAlert() {
+    const note = [lastSystemAlertContext.title, lastSystemAlertContext.message]
+      .filter(Boolean)
+      .join(' - ');
+    closeModal('systemAlertModal');
+    openBugReportModal(note, 'bug');
   }
 
   function ensureBugReportButton() {
@@ -582,9 +690,9 @@
       btn.type = 'button';
       btn.id = 'neoBugReportBtn';
       btn.className = 'neo-bug-report-btn';
-      btn.textContent = 'BUG';
-      btn.title = `현재 상황 기록 후 ${CONFIG.BUG_REPORT_EMAIL}로 오류 신고`;
-      btn.addEventListener('click', () => openBugReportModal());
+      btn.textContent = 'BUG/건의';
+      btn.title = '익명 오류 신고·건의 사항 접수';
+      btn.addEventListener('click', () => openBugReportModal('', 'bug'));
       document.body.appendChild(btn);
     }
     syncThemeToggleLayout();
@@ -764,7 +872,10 @@
         <div class="modal-card">
           <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:var(--border-md);padding-bottom:8px;">
             <strong id="systemAlertTitle">안내</strong>
-            <button type="button" class="btn red sm" onclick="App.closeModal('systemAlertModal')">닫기</button>
+            <div class="row-actions">
+              <button type="button" class="btn red sm" id="systemAlertBugBtn" onclick="App.openBugReportFromAlert()">오류 신고</button>
+              <button type="button" class="btn white sm" onclick="App.closeModal('systemAlertModal')">닫기</button>
+            </div>
           </div>
           <div id="systemAlertMessage" style="background:var(--paper-soft);border:2px solid var(--black);border-radius:0;padding:12px;font-size:0.88rem;font-weight:800;line-height:1.55;white-space:pre-line;"></div>
           <div id="systemAlertContact" style="background:var(--neo-red-soft);border:2px solid var(--neo-red-line);border-radius:0;padding:9px 11px;font-size:0.78rem;font-weight:800;color:var(--neo-red-text);">
@@ -796,9 +907,15 @@
   }
   function showSystemAlert(message, title = '오류 및 제한 안내', showContact = true) {
     ensureSharedUI();
-    document.getElementById('systemAlertTitle').textContent = title;
-    document.getElementById('systemAlertMessage').textContent = String(message || '요청을 처리하지 못했습니다.');
+    const safeTitle = String(title || '오류 및 제한 안내');
+    const safeMessage = String(message || '요청을 처리하지 못했습니다.');
+    lastSystemAlertContext = { title: safeTitle, message: safeMessage };
+    pushBugLog('system.alert', safeMessage, safeTitle);
+    document.getElementById('systemAlertTitle').textContent = safeTitle;
+    document.getElementById('systemAlertMessage').textContent = safeMessage;
     document.getElementById('systemAlertContact').style.display = showContact ? 'block' : 'none';
+    const bugBtn = document.getElementById('systemAlertBugBtn');
+    if (bugBtn) bugBtn.style.display = 'inline-flex';
     openModal('systemAlertModal');
   }
 
@@ -1369,7 +1486,7 @@
   global.App = {
     CONFIG, TIME_SLOTS, END_SLOTS,
     getThemeMode, setThemeMode, toggleThemeMode, applyThemeMode, ensureThemeToggleButton, syncThemeToggleLayout,
-    ensureBugReportButton, openBugReportModal, buildBugContextSnapshot, formatBugReportText,
+    ensureBugReportButton, openBugReportModal, openFeedbackModal, openBugReportFromAlert, buildBugContextSnapshot, formatBugReportText,
     escapeHtml, toMin, minsToHhmm, todayIso, addDaysIso, getDayOfWeek, nowMinutes, currentBlockHhmm,
     getCurrentAndNextTimeSlots, isReservationEnded, sleep,
     ensureSharedUI, openModal, closeModal, showLoading, hideLoading, showSystemAlert,
