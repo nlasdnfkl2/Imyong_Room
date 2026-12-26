@@ -63,12 +63,23 @@
       0% { transform: translateX(-120%); }
       100% { transform: translateX(240%); }
     }
+    @keyframes policyMarqueeLeft {
+      0% { transform: translate3d(0, 0, 0); }
+      100% { transform: translate3d(-50%, 0, 0); }
+    }
 
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
+      }
+      .policy-marquee-track {
+        transform: none !important;
+        width: 100%;
+      }
+      .policy-marquee-copy[aria-hidden="true"] {
+        display: none;
       }
     }
 
@@ -185,17 +196,57 @@
       .login-card { padding: 14px; }
     }
 
+    /* 한 줄 좌측 흐르는 경고 요약 배너 */
     .policy-banner {
-      background: var(--paper-soft);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background-color: var(--neo-red-soft);
+      background-image: radial-gradient(rgba(220, 38, 38, 0.12) 1px, transparent 1px);
+      background-size: 10px 10px;
       border: 2px solid var(--black);
-      border-left: 6px solid var(--black);
+      border-left: 6px solid var(--neo-red-line);
       border-radius: 0;
-      padding: 10px 12px;
-      font-size: 0.78rem;
-      font-weight: 800;
-      line-height: 1.55;
+      padding: 7px 10px;
       margin-bottom: 10px;
-      color: var(--black);
+      overflow: hidden;
+      height: 34px;
+    }
+    .policy-warn-tag {
+      flex-shrink: 0;
+      background: var(--neo-red-line);
+      color: var(--paper);
+      border: 1.5px solid var(--black);
+      padding: 1px 6px;
+      font-size: 0.68rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      line-height: 1.3;
+    }
+    .policy-marquee-viewport {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    .policy-marquee-track {
+      display: inline-flex;
+      align-items: center;
+      width: max-content;
+      animation: policyMarqueeLeft 15s linear infinite;
+      will-change: transform;
+    }
+    .policy-banner:hover .policy-marquee-track,
+    .policy-banner:focus-within .policy-marquee-track {
+      animation-play-state: paused;
+    }
+    .policy-marquee-copy {
+      font-size: 0.78rem;
+      font-weight: 900;
+      color: var(--neo-red-text);
+      padding-right: 48px;
+      line-height: 1.2;
     }
 
     .rules-link-bar {
@@ -674,9 +725,14 @@
       </header>
 
       <section class="login-card">
-        <div class="policy-banner">
-          전체 학년 이용 가능 · 본인은 여러 기기에서 이용 가능 (타인 등록 기기 로그인/인증 시 보안 경고)<br>
-          계정 도용·부정 이용·독점·갈등 유발 적발 시 연루 전원 일괄 정지됩니다.
+        <div class="policy-banner" role="region" aria-label="이용 주의 요약">
+          <span class="policy-warn-tag">WARN</span>
+          <div class="policy-marquee-viewport">
+            <div class="policy-marquee-track">
+              <span class="policy-marquee-copy">전체 학년 이용 · 다기기 가능(타 기기 경고) · 도용·독점·갈등 시 전원 일괄 정지</span>
+              <span class="policy-marquee-copy" aria-hidden="true">전체 학년 이용 · 다기기 가능(타 기기 경고) · 도용·독점·갈등 시 전원 일괄 정지</span>
+            </div>
+          </div>
         </div>
 
         <div class="rules-link-bar">
