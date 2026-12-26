@@ -77,6 +77,26 @@
       white-space: nowrap;
     }
 
+    .m-checkout-banner {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      top: max(12px, env(safe-area-inset-top));
+      width: min(calc(100% - 24px), 516px);
+      z-index: 26800;
+      background: var(--neo-yellow);
+      color: var(--black);
+      border: var(--border-thick);
+      box-shadow: var(--shadow-lg);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .m-checkout-banner.hidden { display: none !important; }
+
     .m-live-strip {
       background: var(--paper);
       border: var(--border-thick);
@@ -317,6 +337,18 @@
   </style>
 </head>
 <body class="theme-mobile">
+  <!-- 예약 완료 후 퇴실 바로가기 알림 배너 -->
+  <div class="m-checkout-banner hidden" id="mCheckoutBanner" role="status" aria-live="polite">
+    <div style="min-width:0;flex:1;">
+      <div style="font-size:0.88rem;font-weight:900;">예약 완료 · 퇴실 알림</div>
+      <div id="mCheckoutBannerText" style="font-size:0.76rem;font-weight:800;"></div>
+    </div>
+    <div class="row-actions">
+      <button type="button" class="btn black sm" id="mCheckoutBannerGoBtn">퇴실 바로가기</button>
+      <button type="button" class="btn white sm" onclick="dismissCheckoutBanner()">닫기</button>
+    </div>
+  </div>
+
   <div class="m-shell">
     <header class="m-header">
       <div style="min-width:0;">
@@ -589,6 +621,7 @@
         <button type="button" class="btn sm" onclick="App.closeModal('reserveDoneModal')">닫기</button>
       </div>
       <div id="reserveDoneSummary" class="dot-pattern-yellow" style="border:2px solid var(--black);border-radius:0;padding:12px;font-size:0.86rem;font-weight:800;white-space:pre-line;"></div>
+      <button type="button" class="btn black full" onclick="goCheckoutWithSession(lastCreatedReservation)">퇴실 바로가기 (QR · 로그인 유지)</button>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
         <button type="button" class="btn yellow" onclick="App.downloadReservationIcs(lastCreatedReservation)">일정 저장 (.ics)</button>
         <button type="button" class="btn black" onclick="App.openGoogleCalendar(lastCreatedReservation)">Google 캘린더</button>
@@ -677,6 +710,8 @@
     let pendingVerifyDraft = null;
     let showPastReservations = false;
 
+    const PENDING_CHECKOUT_KEY = 'imyong_pending_checkout';
+
     const isAdmin = () => App.isAdminUser(session && session.user);
     const isOwnerRes = (r) => typeof App.isReservationOwner === 'function'
       ? App.isReservationOwner(r, session && session.user)
@@ -689,6 +724,64 @@
       if (r.date < today) return true;
       if (r.date > today) return false;
       return App.toMin(r.endTime) <= App.nowMinutes();
+    }
+
+    function goCheckoutWithSession(resObj) {
+      const currentSess = App.getSession() || session;
+      if (!currentSess || !currentSess.token) {
+        App.showSystemAlert('로그인 세션이 없습니다. 다시 로그인해 주세요.', '인증 필요', false);
+        return;
+      }
+      // 기존 imyong_room_session(토큰 포함)을 그대로 유지한 채 퇴실 대상만 전달
+      App.saveSession(currentSess);
+      const target = resObj || lastCreatedReservation || null;
+      try {
+        if (target) sessionStorage.setItem(PENDING_CHECKOUT_KEY, JSON.stringify(target));
+      } catch (_) {}
+      const url = new URL('qr.html', window.location.href);
+      url.searchParams.set('checkout', '1');
+      if (target && target.resId) url.searchParams.set('resId', String(target.resId));
+      window.location.assign(url.toString());
+    }
+
+    function dismissCheckoutBanner() {
+      const banner = document.getElementById('mCheckoutBanner');
+      if (banner) banner.classList.add('hidden');
+    }
+
+    async function notifyReservationCheckout(resObj) {
+      const target = resObj || lastCreatedReservation;
+      if (!target) return;
+      const summary = `${target.roomId}호 · ${target.date} ${target.startTime}~${target.endTime}`;
+
+      const banner = document.getElementById('mCheckoutBanner');
+      const textEl = document.getElementById('mCheckoutBannerText');
+      const goBtn = document.getElementById('mCheckoutBannerGoBtn');
+      if (banner && textEl && goBtn) {
+        textEl.textContent = `${summary} 예약 확정 — 재로그인 없이 퇴실 가능`;
+        goBtn.onclick = () => goCheckoutWithSession(target);
+        banner.classList.remove('hidden');
+      }
+
+      if ('Notification' in window) {
+        try {
+          let perm = Notification.permission;
+          if (perm === 'default' && typeof Notification.requestPermission === 'function') {
+            perm = await Notification.requestPermission();
+          }
+          if (perm === 'granted') {
+            const n = new Notification('스터디룸 예약 완료 · 퇴실 바로가기', {
+              body: `${summary}\n눌러서 QR 퇴실 화면으로 이동하세요.`,
+              tag: `imyong-checkout-${target.resId || target.date}`
+            });
+            n.onclick = () => {
+              window.focus();
+              goCheckoutWithSession(target);
+              n.close();
+            };
+          }
+        } catch (_) {}
+      }
     }
 
     function togglePastReservations() {
@@ -1024,6 +1117,7 @@
           document.getElementById('reserveDoneSummary').textContent =
             `${lastCreatedReservation.roomId}호 · ${lastCreatedReservation.date}\n${lastCreatedReservation.startTime} ~ ${lastCreatedReservation.endTime} (${lastCreatedReservation.memberCount}명)`;
           App.openModal('reserveDoneModal');
+          await notifyReservationCheckout(lastCreatedReservation);
         } else {
           showReserveResultModal({
             tag: '미반영',
@@ -1129,6 +1223,7 @@
         document.getElementById('reserveDoneSummary').textContent =
           `${lastCreatedReservation.roomId}호 · ${lastCreatedReservation.date}\n${lastCreatedReservation.startTime} ~ ${lastCreatedReservation.endTime} (${lastCreatedReservation.memberCount}명)\n확인 ID: ${lastCreatedReservation.resId || '목록 대조 완료'}`;
         App.openModal('reserveDoneModal');
+        await notifyReservationCheckout(lastCreatedReservation);
       } finally {
         btn.disabled = false;
       }
@@ -1281,6 +1376,13 @@
     }
 
     (async function init() {
+      const p = new URLSearchParams(window.location.search);
+      const isCheckoutReturn = p.get('checkout') === '1';
+      const existingSess = App.getSession();
+      if (isCheckoutReturn && existingSess && existingSess.token) {
+        App.saveSession(existingSess);
+      }
+
       session = await App.guardPage({ requireAdmin: false });
       if (!session) return;
       document.getElementById('mSessionInfo').textContent = `${session.user.name} (${isAdmin() ? '관리자' : '스터디원'})`;
@@ -1294,7 +1396,6 @@
         else { title.textContent = '홈 화면에 추가'; sub.textContent = '안내에 따라 아이콘 생성'; }
       });
 
-      const p = new URLSearchParams(window.location.search);
       document.getElementById('filterDate').value = p.get('date') || App.todayIso();
       populateSlots();
       await refreshAll();
