@@ -1671,6 +1671,204 @@
 
   initAutoUpdate();
 
+
+  /* ───── 확장 유틸: 목적 태그 / 릴레이 / 퇴실 체크 / 타이머 / 출입증 PASS ───── */
+  const PURPOSE_TAGS = ['기출분석', '모의면접', '발표연습', '자습'];
+  const CHECKOUT_ITEMS = [
+    { key: 'power', label: '콘센트·멀티탭 정리' },
+    { key: 'board', label: '화이트보드 지움' },
+    { key: 'trash', label: '쓰레기 정리' },
+    { key: 'door', label: '문단속 확인' }
+  ];
+  const CONDITION_TAGS = ['조용함', '냉난방 적당', '환기 필요', '조명 양호'];
+  const LOCAL_EXT_KEY = 'imyong_ext_state_v1';
+
+  function readExtState() {
+    try {
+      return JSON.parse(localStorage.getItem(LOCAL_EXT_KEY) || '{}') || {};
+    } catch (_) {
+      return {};
+    }
+  }
+  function writeExtState(state) {
+    try { localStorage.setItem(LOCAL_EXT_KEY, JSON.stringify(state || {})); } catch (_) {}
+  }
+
+  function simulateRoomConflict(rawBlocks, roomId, dateStr, startTime, endTime) {
+    const reason = findBlockReason(rawBlocks, roomId, dateStr, startTime, endTime);
+    return {
+      hasConflict: !!reason,
+      reason: reason ? formatBlockLabel(reason) : ''
+    };
+  }
+
+  function buildPassReceiptText(r, purposeTag) {
+    if (!r) return '';
+    return [
+      '==============================',
+      '  IMYONG STUDYROOM PASS',
+      '==============================',
+      `호실: 우정연수관 ${r.roomId || '-'}호`,
+      `일시: ${r.date || '-'} ${r.startTime || '-'} ~ ${r.endTime || '-'}`,
+      `예약자: ${r.userName || '-'} (${r.memberCount || 1}명)`,
+      `목적: ${purposeTag || '일반 스터디'}`,
+      '------------------------------',
+      '입실: 시작 30분 전 ~ 30분 후 GPS/QR',
+      '퇴실: 콘센트·보드·쓰레기·문단속',
+      '=============================='
+    ].join('\n');
+  }
+
+  function ensureQuickToolsDock() {
+    if (!document.body || document.getElementById('neoExtToolsBtn')) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'neoExtToolsBtn';
+    btn.className = 'neo-ext-fab';
+    btn.textContent = 'STUDY TOOLS';
+    btn.title = '타이머 · 퇴실 체크 · 출입증(PASS) · 릴레이';
+    btn.addEventListener('click', openQuickToolsModal);
+    document.body.appendChild(btn);
+  }
+
+  let neoTimerHandle = null;
+  let neoTimerSec = 25 * 60;
+
+  function openQuickToolsModal() {
+    ensureThemeStyles();
+    let md = document.getElementById('neoQuickToolsModal');
+    if (!md) {
+      md = document.createElement('div');
+      md.id = 'neoQuickToolsModal';
+      md.className = 'modal-backdrop';
+      md.style.zIndex = '25500';
+      md.innerHTML = `
+        <div class="modal-card" style="max-width:520px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:var(--border-md);padding-bottom:8px;">
+            <strong>스터디 유틸리티 (타이머 · 체크 · PASS)</strong>
+            <button type="button" class="btn red sm" onclick="App.closeModal('neoQuickToolsModal')">닫기</button>
+          </div>
+          <div class="field">
+            <label>세션 타이머 (뽀모도로 25분 / 면접 90초 · 3분)</label>
+            <div class="neo-timer-box">
+              <span id="neoTimerDisplay">25:00</span>
+              <div class="row-actions">
+                <button type="button" class="btn white sm" onclick="App.setQuickTimer(90)">90초</button>
+                <button type="button" class="btn white sm" onclick="App.setQuickTimer(180)">3분</button>
+                <button type="button" class="btn white sm" onclick="App.setQuickTimer(1500)">25분</button>
+                <button type="button" class="btn black sm" onclick="App.toggleQuickTimer()">시작/정지</button>
+              </div>
+            </div>
+          </div>
+          <div class="field">
+            <label>퇴실 루틴 체크리스트 & 익명 컨디션 태그</label>
+            <div id="neoCheckoutChecks" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:0.8rem;font-weight:800;">
+              ${CHECKOUT_ITEMS.map(it => `<label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" data-chk="${it.key}" />${it.label}</label>`).join('')}
+            </div>
+            <div id="neoConditionTags" style="margin-top:6px;">
+              ${CONDITION_TAGS.map(t => `<span class="neo-tag-chip" data-tag="${t}" onclick="this.classList.toggle('is-active')">${t}</span>`).join('')}
+            </div>
+            <div class="row-actions" style="margin-top:6px;">
+              <button type="button" class="btn yellow sm" onclick="App.saveQuickCheckout()">체크리스트 저장(로컬+서버)</button>
+              <span id="neoCheckoutStatus" style="font-size:0.75rem;font-weight:800;"></span>
+            </div>
+          </div>
+          <div class="field">
+            <label>영수증형 출입증(PASS) 미리보기</label>
+            <div class="neo-pass-card">
+              <div class="neo-pass-header"><span>IMYONG_ROOM PASS</span><span id="neoPassRoom">306·307·308</span></div>
+              <pre id="neoPassPre" class="neo-bug-pre" style="max-height:140px;"></pre>
+            </div>
+          </div>
+        </div>`;
+      document.body.appendChild(md);
+    }
+    const pre = document.getElementById('neoPassPre');
+    if (pre) {
+      const s = getSession();
+      pre.textContent = buildPassReceiptText({
+        roomId: '306',
+        date: todayIso(),
+        startTime: currentBlockHhmm(),
+        endTime: minsToHhmm(toMin(currentBlockHhmm()) + 60),
+        userName: (s && s.user && s.user.userName) || '스터디원',
+        memberCount: 2
+      }, '모의면접');
+    }
+    openModal('neoQuickToolsModal');
+  }
+
+  function formatTimer(sec) {
+    const s = Math.max(0, Number(sec) || 0);
+    return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  }
+  function setQuickTimer(sec) {
+    if (neoTimerHandle) { clearInterval(neoTimerHandle); neoTimerHandle = null; }
+    neoTimerSec = Math.max(0, Number(sec) || 0);
+    const el = document.getElementById('neoTimerDisplay');
+    if (el) el.textContent = formatTimer(neoTimerSec);
+  }
+  function toggleQuickTimer() {
+    if (neoTimerHandle) {
+      clearInterval(neoTimerHandle);
+      neoTimerHandle = null;
+      return;
+    }
+    neoTimerHandle = setInterval(() => {
+      neoTimerSec = Math.max(0, neoTimerSec - 1);
+      const el = document.getElementById('neoTimerDisplay');
+      if (el) el.textContent = formatTimer(neoTimerSec);
+      if (neoTimerSec === 0) {
+        clearInterval(neoTimerHandle);
+        neoTimerHandle = null;
+        showSystemAlert('타이머가 종료되었습니다.', '타이머 알림', false);
+      }
+    }, 1000);
+  }
+  async function saveQuickCheckout() {
+    const checks = {};
+    document.querySelectorAll('#neoCheckoutChecks input[data-chk]').forEach(el => {
+      checks[el.getAttribute('data-chk')] = !!el.checked;
+    });
+    const tags = Array.from(document.querySelectorAll('#neoConditionTags .neo-tag-chip.is-active'))
+      .map(el => el.getAttribute('data-tag'));
+    const st = readExtState();
+    st.lastCheckout = { date: todayIso(), checks, tags, at: new Date().toISOString() };
+    writeExtState(st);
+    const statusEl = document.getElementById('neoCheckoutStatus');
+    if (statusEl) statusEl.textContent = '로컬 저장 완료 (Code.gs 연동 대기)';
+    try {
+      const res = await callApi({
+        action: 'submitCheckout',
+        date: todayIso(),
+        checklist: checks,
+        conditionTags: tags
+      }, { handleAuthError: false });
+      if (res && res.ok && statusEl) statusEl.textContent = '서버 저장 완료';
+    } catch (_) {}
+  }
+
+  // 개굴모드 활성 중 복사 시 원문으로 자동 복원
+  document.addEventListener('copy', (ev) => {
+    if (!kaeruModeEnabled) return;
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount) return;
+    const node = sel.anchorNode;
+    if (node && kaeruTextNodeOriginals.has(node)) {
+      const orig = kaeruTextNodeOriginals.get(node);
+      if (orig && ev.clipboardData) {
+        ev.clipboardData.setData('text/plain', orig);
+        ev.preventDefault();
+      }
+    }
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', ensureQuickToolsDock, { once: true });
+  } else {
+    ensureQuickToolsDock();
+  }
+
   global.App = {
     CONFIG, TIME_SLOTS, END_SLOTS,
     getThemeMode, setThemeMode, toggleThemeMode, applyThemeMode, ensureThemeToggleButton, syncThemeToggleLayout,

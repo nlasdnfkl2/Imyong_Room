@@ -620,3 +620,108 @@ html.neo-dark .neo-theme-toggle-btn:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+/* ───── 확장 기능: 출입증(PASS), 충돌 빗금, 타이머, 히트맵, 태그 ───── */
+.neo-pass-card {
+  background: var(--paper, #fff);
+  color: var(--black, #0C0C0C);
+  border: 3px dashed var(--black, #0C0C0C);
+  border-radius: 0;
+  padding: 14px;
+  box-shadow: 4px 4px 0 var(--black, #0C0C0C);
+  background-image: radial-gradient(rgba(12, 12, 12, 0.08) 1px, transparent 1px);
+  background-size: 10px 10px;
+}
+.neo-pass-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 2px solid var(--black, #0C0C0C);
+  padding-bottom: 6px;
+  margin-bottom: 8px;
+  font-weight: 900;
+  font-size: 0.9rem;
+}
+.neo-tag-chip {
+  display: inline-block;
+  padding: 2px 7px;
+  border: 2px solid var(--black, #0C0C0C);
+  background: var(--neo-yellow, #FFDE00);
+  color: #0C0C0C;
+  font-size: 0.72rem;
+  font-weight: 900;
+  margin: 2px 3px 2px 0;
+  cursor: pointer;
+}
+.neo-tag-chip.is-active {
+  background: #0C0C0C;
+  color: #FFDE00;
+}
+.neo-conflict-hatch {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(220, 38, 38, 0.14),
+    rgba(220, 38, 38, 0.14) 6px,
+    transparent 6px,
+    transparent 12px
+  ) !important;
+  border: 2px solid #dc2626 !important;
+}
+.neo-timer-box {
+  border: 2px solid var(--black, #0C0C0C);
+  background: var(--paper-soft, #f7f7f2);
+  padding: 10px;
+  margin-top: 8px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.neo-heatmap-grid {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+.neo-heatmap-grid th,
+.neo-heatmap-grid td {
+  border: 2px solid var(--black, #0C0C0C);
+  padding: 5px 6px;
+  text-align: center;
+}
+.neo-heatmap-grid th {
+  background: var(--neo-yellow, #FFDE00);
+  color: #0C0C0C;
+}
+.neo-warn-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.neo-warn-timeline li {
+  border: 2px solid #dc2626;
+  background: var(--neo-red-soft, #fee2e2);
+  color: var(--neo-red-text, #7f1d1d);
+  padding: 7px 10px;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+.neo-ext-fab {
+  position: fixed;
+  left: max(14px, env(safe-area-inset-left));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  z-index: 99980;
+  height: 34px;
+  padding: 0 10px;
+  border: 2px solid #0C0C0C;
+  border-radius: 0;
+  box-shadow: 2px 2px 0 #0C0C0C;
+  background: #FFDE00;
+  color: #0C0C0C;
+  font-weight: 900;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
