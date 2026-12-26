@@ -91,7 +91,7 @@
     return parts
       .map((part) => {
         if (!part) return '';
-        if (/^\s+$/.test(part)) return part; // 공백·띄어쓰기·개행 유지
+        if (/^\s+$/.test(part)) return part;
         const len = Array.from(part).length;
         return buildKaeruChunk(len, injectNotes, noteState);
       })
@@ -388,7 +388,8 @@
       }
       .neo-theme-toggle-btn,
       .neo-bug-report-btn,
-      .neo-kaeru-toggle-btn {
+      .neo-kaeru-toggle-btn,
+      .neo-ext-fab {
         --theme-offset-bottom: 0px;
         position: fixed;
         right: max(14px, env(safe-area-inset-right));
@@ -426,6 +427,11 @@
         background: #FFDE00;
         color: #0C0C0C;
       }
+      .neo-ext-fab {
+        bottom: calc(max(14px, env(safe-area-inset-bottom)) + var(--theme-offset-bottom) + 126px);
+        background: #0C0C0C;
+        color: #FFDE00;
+      }
       .neo-theme-toggle-btn:hover,
       .neo-theme-toggle-btn:focus-visible {
         opacity: 1;
@@ -459,9 +465,20 @@
         outline: 2px solid #0C0C0C;
         outline-offset: 2px;
       }
+      .neo-ext-fab:hover,
+      .neo-ext-fab:focus-visible {
+        opacity: 1;
+        background: #FFDE00;
+        color: #0C0C0C;
+        transform: translate(-1px, -1px);
+        box-shadow: 3px 3px 0 #0C0C0C;
+        outline: 2px solid #0C0C0C;
+        outline-offset: 2px;
+      }
       .neo-theme-toggle-btn:active,
       .neo-bug-report-btn:active,
-      .neo-kaeru-toggle-btn:active {
+      .neo-kaeru-toggle-btn:active,
+      .neo-ext-fab:active {
         opacity: 1;
         transform: translate(1px, 1px);
         box-shadow: none;
@@ -480,7 +497,8 @@
       }
       .neo-theme-toggle-btn.is-obscured,
       .neo-bug-report-btn.is-obscured,
-      .neo-kaeru-toggle-btn.is-obscured {
+      .neo-kaeru-toggle-btn.is-obscured,
+      .neo-ext-fab.is-obscured {
         opacity: 0;
         pointer-events: none;
       }
@@ -509,7 +527,8 @@
       @media (max-width: 600px) {
         .neo-theme-toggle-btn,
         .neo-bug-report-btn,
-        .neo-kaeru-toggle-btn {
+        .neo-kaeru-toggle-btn,
+        .neo-ext-fab {
           height: 30px;
           padding: 0 8px;
           font-size: 0.66rem;
@@ -520,11 +539,15 @@
         .neo-kaeru-toggle-btn {
           bottom: calc(max(14px, env(safe-area-inset-bottom)) + var(--theme-offset-bottom) + 76px);
         }
+        .neo-ext-fab {
+          bottom: calc(max(14px, env(safe-area-inset-bottom)) + var(--theme-offset-bottom) + 114px);
+        }
       }
       @media print {
         .neo-theme-toggle-btn,
         .neo-bug-report-btn,
-        .neo-kaeru-toggle-btn { display: none !important; }
+        .neo-kaeru-toggle-btn,
+        .neo-ext-fab { display: none !important; }
       }
     `;
     document.head.appendChild(style);
@@ -543,7 +566,8 @@
     const btn = document.getElementById('neoThemeToggleBtn');
     const bugBtn = document.getElementById('neoBugReportBtn');
     const kaeruBtn = document.getElementById('neoKaeruToggleBtn');
-    if (!btn && !bugBtn && !kaeruBtn) return;
+    const extBtn = document.getElementById('neoExtToolsBtn');
+    if (!btn && !bugBtn && !kaeruBtn && !extBtn) return;
 
     const maint = document.getElementById('maintenanceOverlay');
     const loading = document.getElementById('loadingOverlay');
@@ -560,18 +584,11 @@
       }
     }
 
-    if (btn) {
-      btn.classList.toggle('is-obscured', obscured);
-      btn.style.setProperty('--theme-offset-bottom', `${offset}px`);
-    }
-    if (bugBtn) {
-      bugBtn.classList.toggle('is-obscured', obscured);
-      bugBtn.style.setProperty('--theme-offset-bottom', `${offset}px`);
-    }
-    if (kaeruBtn) {
-      kaeruBtn.classList.toggle('is-obscured', obscured);
-      kaeruBtn.style.setProperty('--theme-offset-bottom', `${offset}px`);
-    }
+    [btn, bugBtn, kaeruBtn, extBtn].forEach((el) => {
+      if (!el) return;
+      el.classList.toggle('is-obscured', obscured);
+      el.style.setProperty('--theme-offset-bottom', `${offset}px`);
+    });
   }
 
   function normalizeFeedbackKind(kind) {
@@ -614,7 +631,8 @@
     };
   }
 
-  function formatBugReportText(snap) {
+  function formatBugReportText(snap, opts = {}) {
+    const includeLogs = opts.includeLogs !== false;
     const normalizedKind = normalizeFeedbackKind(snap && snap.kind);
     const kindLabel = getFeedbackKindLabel(normalizedKind);
     const logs = Array.isArray(snap.recentLogs) ? snap.recentLogs : [];
@@ -636,7 +654,7 @@
       '[사용자 내용]',
       snap.userNote || '(미입력)'
     ];
-    if (normalizedKind === 'bug') {
+    if (includeLogs && normalizedKind === 'bug') {
       lines.push('', '[최근 오류/콘솔 로그]', logsText);
     }
     return lines.join('\n');
@@ -645,7 +663,10 @@
   function openMailtoBugReport(snap) {
     const kindLabel = getFeedbackKindLabel(snap && snap.kind);
     const subject = encodeURIComponent(`[Imyong_Room ${kindLabel}(익명)] ${snap.title || '페이지'} (${snap.reportedAt.slice(0, 16)})`);
-    const body = encodeURIComponent(formatBugReportText(snap).slice(0, 6000));
+    const summaryOnly = formatBugReportText(snap, { includeLogs: false });
+    const fullWithLogs = formatBugReportText(snap, { includeLogs: true });
+    const bodyText = fullWithLogs.length <= 5800 ? fullWithLogs : summaryOnly;
+    const body = encodeURIComponent(bodyText.slice(0, 6000));
     global.location.href = `mailto:${encodeURIComponent(CONFIG.BUG_REPORT_EMAIL)}?subject=${subject}&body=${body}`;
   }
 
@@ -914,6 +935,7 @@
     }
     ensureBugReportButton();
     ensureKaeruToggleButton();
+    ensureQuickToolsDock();
     syncThemeToggleButton(getThemeMode());
     syncKaeruToggleButton();
     syncThemeToggleLayout();
@@ -1443,13 +1465,18 @@
   function parseParticipantIds(res) {
     return String(res.participantStudentIds || '').split(',').map(s => s.trim()).filter(Boolean);
   }
+  function getUserIdentifier_(user) {
+    if (!user) return '';
+    return String(user.userId || user.id || '').trim();
+  }
   function isReservationOwner(res, user) {
     if (!res) return false;
     if (res.isOwner === true) return true;
     if (res.isMasked) return false;
     if (!user) return false;
     const uid = String(res.userId || '').trim();
-    return !!(uid && uid === String(user.userId || '').trim());
+    const myUid = getUserIdentifier_(user);
+    return !!(uid && myUid && uid === myUid);
   }
   function isMyOrParticipantRes(res, user) {
     if (!res) return false;
@@ -1654,26 +1681,7 @@
     };
   }
 
-  bindBugTelemetry();
-  applyThemeMode(getThemeMode(), true);
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', ensureThemeToggleButton, { once: true });
-  } else {
-    ensureThemeToggleButton();
-  }
-  window.addEventListener('resize', syncThemeToggleLayout);
-  window.addEventListener('storage', (e) => {
-    if (e && e.key === CONFIG.THEME_KEY) {
-      const next = normalizeTheme(e.newValue) || readPersistedTheme();
-      applyThemeMode(next, false);
-    }
-  });
-
-  initAutoUpdate();
-
-
   /* ───── 확장 유틸: 목적 태그 / 릴레이 / 퇴실 체크 / 타이머 / 출입증 PASS ───── */
-  const PURPOSE_TAGS = ['기출분석', '모의면접', '발표연습', '자습'];
   const CHECKOUT_ITEMS = [
     { key: 'power', label: '콘센트·멀티탭 정리' },
     { key: 'board', label: '화이트보드 지움' },
@@ -1729,6 +1737,7 @@
     btn.title = '타이머 · 퇴실 체크 · 출입증(PASS) · 릴레이';
     btn.addEventListener('click', openQuickToolsModal);
     document.body.appendChild(btn);
+    syncThemeToggleLayout();
   }
 
   let neoTimerHandle = null;
@@ -1786,12 +1795,13 @@
     const pre = document.getElementById('neoPassPre');
     if (pre) {
       const s = getSession();
+      const userObj = (s && s.user) || {};
       pre.textContent = buildPassReceiptText({
         roomId: '306',
         date: todayIso(),
         startTime: currentBlockHhmm(),
         endTime: minsToHhmm(toMin(currentBlockHhmm()) + 60),
-        userName: (s && s.user && s.user.userName) || '스터디원',
+        userName: userObj.name || userObj.userName || userObj.userId || '스터디원',
         memberCount: 2
       }, '모의면접');
     }
@@ -1863,17 +1873,29 @@
     }
   });
 
+  bindBugTelemetry();
+  applyThemeMode(getThemeMode(), true);
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', ensureQuickToolsDock, { once: true });
+    document.addEventListener('DOMContentLoaded', ensureThemeToggleButton, { once: true });
   } else {
-    ensureQuickToolsDock();
+    ensureThemeToggleButton();
   }
+  window.addEventListener('resize', syncThemeToggleLayout);
+  window.addEventListener('storage', (e) => {
+    if (e && e.key === CONFIG.THEME_KEY) {
+      const next = normalizeTheme(e.newValue) || readPersistedTheme();
+      applyThemeMode(next, false);
+    }
+  });
+
+  initAutoUpdate();
 
   global.App = {
     CONFIG, TIME_SLOTS, END_SLOTS,
     getThemeMode, setThemeMode, toggleThemeMode, applyThemeMode, ensureThemeToggleButton, syncThemeToggleLayout,
     isKaeruMode: () => kaeruModeEnabled, toggleKaeruMode, ensureKaeruToggleButton,
     ensureBugReportButton, openBugReportModal, openFeedbackModal, openBugReportFromAlert, buildBugContextSnapshot, formatBugReportText,
+    openQuickToolsModal, setQuickTimer, toggleQuickTimer, saveQuickCheckout, simulateRoomConflict, buildPassReceiptText,
     escapeHtml, toMin, minsToHhmm, todayIso, addDaysIso, getDayOfWeek, nowMinutes, currentBlockHhmm,
     getCurrentAndNextTimeSlots, isReservationEnded, sleep,
     ensureSharedUI, openModal, closeModal, showLoading, hideLoading, showSystemAlert,
