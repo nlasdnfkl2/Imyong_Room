@@ -54,18 +54,48 @@
   const kaeruAttrOriginals = new WeakMap();
   const kaeruTrackedElements = new Set();
 
+  const KAERU_NOTE_MIN_LEN = 6;
+  const KAERU_NOTE_EVERY = 5;
+  const KAERU_NOTES = ['♪', '♫'];
+
+  function buildKaeruChunk(charCount, injectNotes, noteState) {
+    const unit = '개굴';
+    const out = [];
+    for (let i = 0; i < charCount; i++) {
+      out.push(unit[i % unit.length]);
+      if (
+        injectNotes &&
+        i < charCount - 1 &&
+        (i + 1) % KAERU_NOTE_EVERY === 0
+      ) {
+        out.push(KAERU_NOTES[noteState.idx % KAERU_NOTES.length]);
+        noteState.idx += 1;
+      }
+    }
+    return out.join('');
+  }
+
   function repeatKaeruByLength(rawText) {
     const str = String(rawText || '');
-    const core = str.trim();
-    if (!core) return str;
-    const len = Array.from(core).length;
-    const unit = '개굴';
-    const fullRepeats = Math.floor(len / unit.length);
-    const rem = len % unit.length;
-    const replaced = unit.repeat(fullRepeats) + unit.slice(0, rem);
-    const leadMatch = str.match(/^\s*/);
-    const trailMatch = str.match(/\s*$/);
-    return `${leadMatch ? leadMatch[0] : ''}${replaced}${trailMatch ? trailMatch[0] : ''}`;
+    if (!str.trim()) return str;
+
+    const parts = str.split(/(\s+)/);
+    const totalNonSpaceLen = parts.reduce((sum, part) => {
+      if (!part || /^\s+$/.test(part)) return sum;
+      return sum + Array.from(part).length;
+    }, 0);
+
+    const injectNotes = totalNonSpaceLen >= KAERU_NOTE_MIN_LEN;
+    const noteState = { idx: 0 };
+
+    return parts
+      .map((part) => {
+        if (!part) return '';
+        if (/^\s+$/.test(part)) return part; // 공백·띄어쓰기·개행 유지
+        const len = Array.from(part).length;
+        return buildKaeruChunk(len, injectNotes, noteState);
+      })
+      .join('');
   }
 
   function isKaeruSkipNode(node) {
@@ -557,7 +587,6 @@
     const activeModals = Array.from(document.querySelectorAll('.modal-backdrop.is-open')).map(el => el.id || '(unnamed)');
     const nav = global.navigator || {};
     const conn = nav.connection || nav.mozConnection || nav.webkitConnection || null;
-    // 익명 보장: userId, 학번, 세션 토큰, deviceToken 등 식별자 제외
     return {
       kind: normalizedKind,
       anonymous: true,
