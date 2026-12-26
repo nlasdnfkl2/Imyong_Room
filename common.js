@@ -48,6 +48,129 @@
   const recentBugLogs = [];
   const MAX_BUG_LOGS = 20;
 
+  /* ───── 개굴모드 (브라우저 저장 X, 메모리 상태만 유지) ───── */
+  let kaeruModeEnabled = false;
+  const kaeruTextNodeOriginals = new WeakMap();
+  const kaeruAttrOriginals = new WeakMap();
+  const kaeruTrackedElements = new Set();
+
+  function repeatKaeruByLength(rawText) {
+    const str = String(rawText || '');
+    const core = str.trim();
+    if (!core) return str;
+    const len = Array.from(core).length;
+    const unit = '개굴';
+    const fullRepeats = Math.floor(len / unit.length);
+    const rem = len % unit.length;
+    const replaced = unit.repeat(fullRepeats) + unit.slice(0, rem);
+    const leadMatch = str.match(/^\s*/);
+    const trailMatch = str.match(/\s*$/);
+    return `${leadMatch ? leadMatch[0] : ''}${replaced}${trailMatch ? trailMatch[0] : ''}`;
+  }
+
+  function isKaeruSkipNode(node) {
+    if (!node) return true;
+    const el = node.nodeType === 1 ? node : node.parentElement;
+    if (!el) return true;
+    if (el.closest('#neoKaeruToggleBtn, script, style, noscript, svg, textarea, input, select, code, pre')) {
+      return true;
+    }
+    return false;
+  }
+
+  function applyKaeruToDom() {
+    if (!document.body) return;
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (isKaeruSkipNode(node)) continue;
+      if (!kaeruTextNodeOriginals.has(node)) {
+        kaeruTextNodeOriginals.set(node, node.nodeValue);
+      }
+      const orig = kaeruTextNodeOriginals.get(node);
+      if (orig && orig.trim()) {
+        node.nodeValue = repeatKaeruByLength(orig);
+      }
+    }
+
+    const allEls = document.body.querySelectorAll('*');
+    for (let i = 0; i < allEls.length; i++) {
+      const el = allEls[i];
+      if (el.id === 'neoKaeruToggleBtn' || el.closest('#neoKaeruToggleBtn, svg')) continue;
+      const attrs = ['title', 'aria-label', 'placeholder'];
+      let saved = kaeruAttrOriginals.get(el);
+      for (let j = 0; j < attrs.length; j++) {
+        const attr = attrs[j];
+        if (!el.hasAttribute(attr)) continue;
+        const cur = el.getAttribute(attr);
+        if (!saved) saved = {};
+        if (!(attr in saved)) saved[attr] = cur;
+        if (saved[attr] && saved[attr].trim()) {
+          el.setAttribute(attr, repeatKaeruByLength(saved[attr]));
+        }
+      }
+      if (saved) {
+        kaeruAttrOriginals.set(el, saved);
+        kaeruTrackedElements.add(el);
+      }
+    }
+  }
+
+  function restoreKaeruFromDom() {
+    if (!document.body) return;
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (kaeruTextNodeOriginals.has(node)) {
+        node.nodeValue = kaeruTextNodeOriginals.get(node);
+      }
+    }
+    kaeruTrackedElements.forEach((el) => {
+      const saved = kaeruAttrOriginals.get(el);
+      if (!saved) return;
+      Object.keys(saved).forEach((attr) => {
+        el.setAttribute(attr, saved[attr]);
+      });
+    });
+  }
+
+  function syncKaeruToggleButton() {
+    const btn = document.getElementById('neoKaeruToggleBtn');
+    if (!btn) return;
+    btn.setAttribute('aria-pressed', kaeruModeEnabled ? 'true' : 'false');
+    btn.setAttribute('title', kaeruModeEnabled ? '개굴모드 해제 (원래대로 복귀)' : '개굴모드 켜기');
+    btn.innerHTML = `<span aria-hidden="true">🐸</span><span>${kaeruModeEnabled ? '개굴개굴개' : '개굴개굴'}</span>`;
+  }
+
+  function toggleKaeruMode() {
+    kaeruModeEnabled = !kaeruModeEnabled;
+    document.documentElement.classList.toggle('neo-kaeru-mode', kaeruModeEnabled);
+    if (kaeruModeEnabled) {
+      applyKaeruToDom();
+    } else {
+      restoreKaeruFromDom();
+    }
+    syncKaeruToggleButton();
+    syncThemeToggleLayout();
+    return kaeruModeEnabled;
+  }
+
+  function ensureKaeruToggleButton() {
+    if (!document.body) return;
+    ensureThemeStyles();
+    let btn = document.getElementById('neoKaeruToggleBtn');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'neoKaeruToggleBtn';
+      btn.className = 'neo-kaeru-toggle-btn';
+      btn.addEventListener('click', () => toggleKaeruMode());
+      document.body.appendChild(btn);
+    }
+    syncKaeruToggleButton();
+    syncThemeToggleLayout();
+  }
+
   function sanitizeLogText(val) {
     return String(val || '')
       .replace(/(token|password|passwd|secret|authorization)=[^&\s]+/gi, '$1=[REDACTED]')
@@ -234,7 +357,8 @@
         border-color: #0C0C0C;
       }
       .neo-theme-toggle-btn,
-      .neo-bug-report-btn {
+      .neo-bug-report-btn,
+      .neo-kaeru-toggle-btn {
         --theme-offset-bottom: 0px;
         position: fixed;
         right: max(14px, env(safe-area-inset-right));
@@ -267,6 +391,11 @@
         color: var(--neo-red-text, #7f1d1d);
         border-color: var(--neo-red-line, #dc2626);
       }
+      .neo-kaeru-toggle-btn {
+        bottom: calc(max(14px, env(safe-area-inset-bottom)) + var(--theme-offset-bottom) + 84px);
+        background: #FFDE00;
+        color: #0C0C0C;
+      }
       .neo-theme-toggle-btn:hover,
       .neo-theme-toggle-btn:focus-visible {
         opacity: 1;
@@ -288,8 +417,21 @@
         outline: 2px solid #0C0C0C;
         outline-offset: 2px;
       }
+      .neo-kaeru-toggle-btn:hover,
+      .neo-kaeru-toggle-btn:focus-visible,
+      html.neo-kaeru-mode .neo-kaeru-toggle-btn {
+        opacity: 1;
+        background: #0C0C0C;
+        color: #FFDE00;
+        border-color: #FFDE00;
+        transform: translate(-1px, -1px);
+        box-shadow: 3px 3px 0 #0C0C0C;
+        outline: 2px solid #0C0C0C;
+        outline-offset: 2px;
+      }
       .neo-theme-toggle-btn:active,
-      .neo-bug-report-btn:active {
+      .neo-bug-report-btn:active,
+      .neo-kaeru-toggle-btn:active {
         opacity: 1;
         transform: translate(1px, 1px);
         box-shadow: none;
@@ -307,7 +449,8 @@
         border-color: #FFDE00;
       }
       .neo-theme-toggle-btn.is-obscured,
-      .neo-bug-report-btn.is-obscured {
+      .neo-bug-report-btn.is-obscured,
+      .neo-kaeru-toggle-btn.is-obscured {
         opacity: 0;
         pointer-events: none;
       }
@@ -335,7 +478,8 @@
       }
       @media (max-width: 600px) {
         .neo-theme-toggle-btn,
-        .neo-bug-report-btn {
+        .neo-bug-report-btn,
+        .neo-kaeru-toggle-btn {
           height: 30px;
           padding: 0 8px;
           font-size: 0.66rem;
@@ -343,10 +487,14 @@
         .neo-bug-report-btn {
           bottom: calc(max(14px, env(safe-area-inset-bottom)) + var(--theme-offset-bottom) + 38px);
         }
+        .neo-kaeru-toggle-btn {
+          bottom: calc(max(14px, env(safe-area-inset-bottom)) + var(--theme-offset-bottom) + 76px);
+        }
       }
       @media print {
         .neo-theme-toggle-btn,
-        .neo-bug-report-btn { display: none !important; }
+        .neo-bug-report-btn,
+        .neo-kaeru-toggle-btn { display: none !important; }
       }
     `;
     document.head.appendChild(style);
@@ -364,7 +512,8 @@
   function syncThemeToggleLayout() {
     const btn = document.getElementById('neoThemeToggleBtn');
     const bugBtn = document.getElementById('neoBugReportBtn');
-    if (!btn && !bugBtn) return;
+    const kaeruBtn = document.getElementById('neoKaeruToggleBtn');
+    if (!btn && !bugBtn && !kaeruBtn) return;
 
     const maint = document.getElementById('maintenanceOverlay');
     const loading = document.getElementById('loadingOverlay');
@@ -388,6 +537,10 @@
     if (bugBtn) {
       bugBtn.classList.toggle('is-obscured', obscured);
       bugBtn.style.setProperty('--theme-offset-bottom', `${offset}px`);
+    }
+    if (kaeruBtn) {
+      kaeruBtn.classList.toggle('is-obscured', obscured);
+      kaeruBtn.style.setProperty('--theme-offset-bottom', `${offset}px`);
     }
   }
 
@@ -415,6 +568,7 @@
       commitSha: localStorage.getItem(CONFIG.SHA_KEY) || '',
       rulesVersion: global.RULES_VERSION || CONFIG.RULES_VERSION,
       themeMode: getThemeMode(),
+      kaeruMode: kaeruModeEnabled,
       isMobileEnv: isMobileEnv(),
       online: typeof nav.onLine === 'boolean' ? nav.onLine : true,
       connectionType: conn ? (conn.effectiveType || conn.type || '') : '',
@@ -445,7 +599,7 @@
       `페이지: ${snap.pageUrl}`,
       `제목: ${snap.title}`,
       `커밋 SHA: ${snap.commitSha || '-'} / 규정: ${snap.rulesVersion}`,
-      `테마: ${snap.themeMode} / 환경: ${snap.isMobileEnv ? 'mobile' : 'desktop'} / 온라인: ${snap.online} (${snap.connectionType || '-'})`,
+      `테마: ${snap.themeMode} / 개굴: ${snap.kaeruMode ? 'on' : 'off'} / 환경: ${snap.isMobileEnv ? 'mobile' : 'desktop'} / 온라인: ${snap.online} (${snap.connectionType || '-'})`,
       `화면: ${snap.viewport} (screen ${snap.screen}, dpr ${snap.dpr})`,
       `활성 모달: ${snap.activeModals.length ? snap.activeModals.join(', ') : '없음'} / 로딩카운터: ${snap.loadingCounter}`,
       `UA: ${snap.userAgent}`,
@@ -730,11 +884,16 @@
       document.body.appendChild(btn);
     }
     ensureBugReportButton();
+    ensureKaeruToggleButton();
     syncThemeToggleButton(getThemeMode());
+    syncKaeruToggleButton();
     syncThemeToggleLayout();
 
     if (!themeLayoutObserver && typeof MutationObserver !== 'undefined') {
-      themeLayoutObserver = new MutationObserver(() => syncThemeToggleLayout());
+      themeLayoutObserver = new MutationObserver(() => {
+        syncThemeToggleLayout();
+        if (kaeruModeEnabled) applyKaeruToDom();
+      });
       themeLayoutObserver.observe(document.body, {
         attributes: true,
         subtree: true,
@@ -1486,6 +1645,7 @@
   global.App = {
     CONFIG, TIME_SLOTS, END_SLOTS,
     getThemeMode, setThemeMode, toggleThemeMode, applyThemeMode, ensureThemeToggleButton, syncThemeToggleLayout,
+    isKaeruMode: () => kaeruModeEnabled, toggleKaeruMode, ensureKaeruToggleButton,
     ensureBugReportButton, openBugReportModal, openFeedbackModal, openBugReportFromAlert, buildBugContextSnapshot, formatBugReportText,
     escapeHtml, toMin, minsToHhmm, todayIso, addDaysIso, getDayOfWeek, nowMinutes, currentBlockHhmm,
     getCurrentAndNextTimeSlots, isReservationEnded, sleep,
