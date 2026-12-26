@@ -10,6 +10,8 @@
     MAINT_BYPASS_KEY: 'imyong_maint_bypass',
     DEVICE_KEY: 'imyong_device_token_v1',
     NOTICE_HIDE_KEY: 'imyong_notice_hide_date',
+    THEME_KEY: 'imyong_theme_mode',
+    THEME_COOKIE_NAME: 'imyong_theme_mode',
     RULES_VERSION: 'winter_2026_v1',
     SAME_DAY_BOOKING_CUTOFF_DATE: '2026-12-23',
     DEFAULT_MAX_ADVANCE_DAYS: 2,
@@ -36,6 +38,307 @@
   let loadingCounter = 0;
   let deferredInstallPrompt = null;
   let installedListenerBound = false;
+  let themeLayoutObserver = null;
+
+  /* ───── 테마 전환 (다중 저장소 기억 + UI 간섭 최소화) ───── */
+  function normalizeTheme(val) {
+    return val === 'dark' || val === 'light' ? val : '';
+  }
+
+  function readCookieTheme() {
+    try {
+      const prefix = `${CONFIG.THEME_COOKIE_NAME}=`;
+      const parts = String(document.cookie || '').split(';');
+      for (const raw of parts) {
+        const item = raw.trim();
+        if (item.startsWith(prefix)) {
+          return normalizeTheme(decodeURIComponent(item.slice(prefix.length)));
+        }
+      }
+    } catch (_) {}
+    return '';
+  }
+
+  function writeCookieTheme(mode) {
+    try {
+      const maxAge = 60 * 60 * 24 * 365;
+      document.cookie = `${CONFIG.THEME_COOKIE_NAME}=${encodeURIComponent(mode)}; path=/; max-age=${maxAge}; SameSite=Lax`;
+    } catch (_) {}
+  }
+
+  function readWindowNameTheme() {
+    try {
+      const match = String(global.name || '').match(/imyong_theme=(light|dark)/);
+      return match ? match[1] : '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function writeWindowNameTheme(mode) {
+    try {
+      const current = String(global.name || '');
+      if (/imyong_theme=(light|dark)/.test(current)) {
+        global.name = current.replace(/imyong_theme=(light|dark)/, `imyong_theme=${mode}`);
+      } else {
+        global.name = current ? `${current};imyong_theme=${mode}` : `imyong_theme=${mode}`;
+      }
+    } catch (_) {}
+  }
+
+  function readPersistedTheme() {
+    try {
+      const ls = normalizeTheme(localStorage.getItem(CONFIG.THEME_KEY));
+      if (ls) return ls;
+    } catch (_) {}
+    const ck = readCookieTheme();
+    if (ck) return ck;
+    const wn = readWindowNameTheme();
+    if (wn) return wn;
+    try {
+      if (global.matchMedia && global.matchMedia('(prefers-color-scheme: dark)').matches) {
+        return 'dark';
+      }
+    } catch (_) {}
+    return 'light';
+  }
+
+  function writePersistedTheme(mode) {
+    try { localStorage.setItem(CONFIG.THEME_KEY, mode); } catch (_) {}
+    writeCookieTheme(mode);
+    writeWindowNameTheme(mode);
+  }
+
+  function getThemeMode() {
+    return readPersistedTheme();
+  }
+
+  function ensureThemeStyles() {
+    if (document.getElementById('neoThemeToggleStyle')) return;
+    const style = document.createElement('style');
+    style.id = 'neoThemeToggleStyle';
+    style.textContent = `
+      html.neo-dark {
+        color-scheme: dark;
+        --bg: #0C0C0C;
+        --paper: #141414;
+        --paper-soft: #1C1C1C;
+        --black: #F5F5F0;
+        --black-soft: #090909;
+        --neo-yellow: #FFDE00;
+        --neo-yellow-soft: #262208;
+        --muted-text: #D4D4CE;
+        --shadow-sm: 2px 2px 0 #FFDE00;
+        --shadow-md: 4px 4px 0 #FFDE00;
+        --shadow-lg: 6px 6px 0 #FFDE00;
+      }
+      html.neo-dark body,
+      html.neo-dark body.theme-admin,
+      html.neo-dark body.theme-login {
+        background-color: var(--bg);
+        color: var(--paper-soft);
+        background-image: radial-gradient(rgba(255, 222, 0, 0.14) 1px, transparent 1px);
+      }
+      html.neo-dark .neo-topbar,
+      html.neo-dark .neo-panel,
+      html.neo-dark .login-card,
+      html.neo-dark .modal-card,
+      html.neo-dark .guard-card,
+      html.neo-dark .maintenance-card,
+      html.neo-dark .saved-notice-card,
+      html.neo-dark .kpi-card.is-paper {
+        background-color: #141414;
+        color: #F5F5F0;
+        border-color: #F5F5F0;
+      }
+      html.neo-dark .kpi-card.is-yellow,
+      html.neo-dark .brand-header {
+        background-color: #FFDE00;
+        color: #0C0C0C;
+        border-color: #0C0C0C;
+      }
+      html.neo-dark .admin-table,
+      html.neo-dark .admin-table td {
+        background-color: #141414;
+        color: #F5F5F0;
+        border-color: #F5F5F0;
+      }
+      html.neo-dark .admin-table tr:nth-child(even) td {
+        background-color: #1C1C1C;
+      }
+      html.neo-dark .admin-table th {
+        background-color: #FFDE00;
+        color: #0C0C0C;
+        border-color: #0C0C0C;
+      }
+      html.neo-dark input,
+      html.neo-dark select,
+      html.neo-dark textarea {
+        background-color: #0C0C0C;
+        color: #F5F5F0;
+        border-color: #F5F5F0;
+      }
+      html.neo-dark .btn.white {
+        background-color: #141414;
+        color: #F5F5F0;
+        border-color: #F5F5F0;
+      }
+      html.neo-dark .btn.black {
+        background-color: #FFDE00;
+        color: #0C0C0C;
+        border-color: #0C0C0C;
+      }
+      .neo-theme-toggle-btn {
+        --theme-offset-bottom: 0px;
+        position: fixed;
+        right: max(14px, env(safe-area-inset-right));
+        bottom: calc(max(14px, env(safe-area-inset-bottom)) + var(--theme-offset-bottom));
+        z-index: 99990;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        height: 34px;
+        padding: 0 10px;
+        border: 2px solid #0C0C0C;
+        border-radius: 0;
+        background: #F5F5F0;
+        color: #0C0C0C;
+        box-shadow: 2px 2px 0 #0C0C0C;
+        font-family: inherit;
+        font-size: 0.7rem;
+        font-weight: 900;
+        letter-spacing: 0.05em;
+        line-height: 1;
+        opacity: 0.58;
+        cursor: pointer;
+        transition: opacity 0.14s ease, transform 0.09s ease, box-shadow 0.09s ease, background-color 0.1s ease, color 0.1s ease;
+      }
+      .neo-theme-toggle-btn:hover,
+      .neo-theme-toggle-btn:focus-visible {
+        opacity: 1;
+        background: #FFDE00;
+        color: #0C0C0C;
+        transform: translate(-1px, -1px);
+        box-shadow: 3px 3px 0 #0C0C0C;
+        outline: 2px solid #0C0C0C;
+        outline-offset: 2px;
+      }
+      .neo-theme-toggle-btn:active {
+        opacity: 1;
+        transform: translate(1px, 1px);
+        box-shadow: none;
+      }
+      html.neo-dark .neo-theme-toggle-btn {
+        background: #0C0C0C;
+        color: #FFDE00;
+        border-color: #FFDE00;
+        box-shadow: 2px 2px 0 #F5F5F0;
+      }
+      html.neo-dark .neo-theme-toggle-btn:hover,
+      html.neo-dark .neo-theme-toggle-btn:focus-visible {
+        background: #F5F5F0;
+        color: #0C0C0C;
+        border-color: #FFDE00;
+      }
+      .neo-theme-toggle-btn.is-obscured {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .neo-theme-swatch {
+        width: 8px;
+        height: 8px;
+        border: 1.5px solid currentColor;
+        background: #FFDE00;
+        display: inline-block;
+        flex-shrink: 0;
+      }
+      @media (max-width: 600px) {
+        .neo-theme-toggle-btn {
+          height: 30px;
+          padding: 0 8px;
+          font-size: 0.66rem;
+        }
+      }
+      @media print {
+        .neo-theme-toggle-btn { display: none !important; }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function syncThemeToggleButton(mode) {
+    const btn = document.getElementById('neoThemeToggleBtn');
+    if (!btn) return;
+    const isDark = mode === 'dark';
+    btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+    btn.setAttribute('title', isDark ? '라이트 모드로 전환' : '다크 모드(검정·노랑·흰색)로 전환');
+    btn.innerHTML = `<span class="neo-theme-swatch" aria-hidden="true"></span><span>${isDark ? 'LIGHT' : 'DARK'}</span>`;
+  }
+
+  function syncThemeToggleLayout() {
+    const btn = document.getElementById('neoThemeToggleBtn');
+    if (!btn) return;
+
+    const maint = document.getElementById('maintenanceOverlay');
+    const loading = document.getElementById('loadingOverlay');
+    const maintActive = !!(maint && !maint.classList.contains('is-hidden'));
+    const loadingActive = !!(loading && loading.classList.contains('is-active'));
+    btn.classList.toggle('is-obscured', maintActive || loadingActive);
+
+    const adminBtn = document.querySelector('.admin-corner-btn');
+    let offset = 0;
+    if (adminBtn && !adminBtn.classList.contains('hidden')) {
+      const rect = adminBtn.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        offset = Math.round(rect.height + 8);
+      }
+    }
+    btn.style.setProperty('--theme-offset-bottom', `${offset}px`);
+  }
+
+  function applyThemeMode(mode, persist = true) {
+    const normalized = normalizeTheme(mode) || 'light';
+    ensureThemeStyles();
+    document.documentElement.classList.toggle('neo-dark', normalized === 'dark');
+    if (persist) writePersistedTheme(normalized);
+    syncThemeToggleButton(normalized);
+    syncThemeToggleLayout();
+    return normalized;
+  }
+
+  function setThemeMode(mode) {
+    return applyThemeMode(mode, true);
+  }
+
+  function toggleThemeMode() {
+    const next = getThemeMode() === 'dark' ? 'light' : 'dark';
+    return applyThemeMode(next, true);
+  }
+
+  function ensureThemeToggleButton() {
+    if (!document.body) return;
+    ensureThemeStyles();
+    let btn = document.getElementById('neoThemeToggleBtn');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'neoThemeToggleBtn';
+      btn.className = 'neo-theme-toggle-btn';
+      btn.addEventListener('click', () => toggleThemeMode());
+      document.body.appendChild(btn);
+    }
+    syncThemeToggleButton(getThemeMode());
+    syncThemeToggleLayout();
+
+    if (!themeLayoutObserver && typeof MutationObserver !== 'undefined') {
+      themeLayoutObserver = new MutationObserver(() => syncThemeToggleLayout());
+      themeLayoutObserver.observe(document.body, {
+        attributes: true,
+        subtree: true,
+        attributeFilter: ['class']
+      });
+    }
+  }
 
   /* ───── GitHub 캐시 자동 갱신 ───── */
   async function getRemoteVersion() {
@@ -55,6 +358,7 @@
   }
 
   async function clearBrowserCaches() {
+    const preservedTheme = getThemeMode();
     if ('caches' in window) {
       const keys = await caches.keys();
       await Promise.all(keys.map(k => caches.delete(k)));
@@ -63,6 +367,7 @@
       const regs = await navigator.serviceWorker.getRegistrations();
       await Promise.all(regs.map(r => r.update().catch(() => {})));
     }
+    writePersistedTheme(preservedTheme);
   }
 
   async function checkAndRefresh() {
@@ -145,6 +450,7 @@
 
   /* ───── UI 공용 오버레이 & 모달 ───── */
   function ensureSharedUI() {
+    ensureThemeToggleButton();
     if (!document.getElementById('loadingOverlay')) {
       const ov = document.createElement('div');
       ov.id = 'loadingOverlay';
@@ -173,6 +479,7 @@
         </div>`;
       document.body.appendChild(md);
     }
+    syncThemeToggleLayout();
   }
 
   function openModal(id) { const el = document.getElementById(id); if (el) el.classList.add('is-open'); }
@@ -184,11 +491,13 @@
     const t = document.getElementById('loadingText');
     if (t && msg) t.textContent = msg;
     document.getElementById('loadingOverlay').classList.add('is-active');
+    syncThemeToggleLayout();
   }
   function hideLoading() {
     loadingCounter = Math.max(0, loadingCounter - 1);
     const el = document.getElementById('loadingOverlay');
     if (loadingCounter === 0 && el) el.classList.remove('is-active');
+    syncThemeToggleLayout();
   }
   function showSystemAlert(message, title = '오류 및 제한 안내', showContact = true) {
     ensureSharedUI();
@@ -738,10 +1047,25 @@
     };
   }
 
+  applyThemeMode(getThemeMode(), true);
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', ensureThemeToggleButton, { once: true });
+  } else {
+    ensureThemeToggleButton();
+  }
+  window.addEventListener('resize', syncThemeToggleLayout);
+  window.addEventListener('storage', (e) => {
+    if (e && e.key === CONFIG.THEME_KEY) {
+      const next = normalizeTheme(e.newValue) || readPersistedTheme();
+      applyThemeMode(next, false);
+    }
+  });
+
   initAutoUpdate();
 
   global.App = {
     CONFIG, TIME_SLOTS, END_SLOTS,
+    getThemeMode, setThemeMode, toggleThemeMode, applyThemeMode, ensureThemeToggleButton, syncThemeToggleLayout,
     escapeHtml, toMin, minsToHhmm, todayIso, addDaysIso, getDayOfWeek, nowMinutes, currentBlockHhmm,
     getCurrentAndNextTimeSlots, isReservationEnded, sleep,
     ensureSharedUI, openModal, closeModal, showLoading, hideLoading, showSystemAlert,
