@@ -20,6 +20,30 @@
       font-size: 0.84rem;
       font-weight: 800;
     }
+    .rules-marquee {
+      overflow: hidden;
+      white-space: nowrap;
+      border: var(--border-thick);
+      background: var(--neo-red-soft);
+      color: var(--neo-red-text);
+      border-color: var(--neo-red-line);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 14px;
+    }
+    .rules-marquee-track {
+      display: inline-block;
+      padding: 8px 0;
+      font-size: 0.84rem;
+      font-weight: 900;
+      animation: rulesMarqueeScroll 22s linear infinite;
+    }
+    .rules-marquee:hover .rules-marquee-track {
+      animation-play-state: paused;
+    }
+    @keyframes rulesMarqueeScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
     .rules-stack {
       display: flex;
       flex-direction: column;
@@ -30,7 +54,7 @@
       border: var(--border-thick);
       box-shadow: var(--shadow-md);
       padding: 18px;
-      scroll-margin-top: 16px;
+      scroll-margin-top: 18px;
     }
     .rule-section h2 {
       margin: 0 0 10px;
@@ -45,6 +69,11 @@
       font-weight: 900;
       border-left: 4px solid var(--black);
       padding-left: 8px;
+    }
+    .rule-toc-card {
+      position: sticky;
+      top: 10px;
+      z-index: 20;
     }
     .rule-toc {
       display: flex;
@@ -62,7 +91,9 @@
       font-weight: 900;
       text-decoration: none;
     }
-    .rule-toc a:hover {
+    .rule-toc a:hover,
+    .rule-toc a:focus-visible,
+    .rule-toc a.is-active {
       background: var(--black);
       color: var(--paper);
     }
@@ -102,6 +133,7 @@
     }
     .rule-table thead th {
       background: var(--neo-yellow);
+      color: var(--black);
       font-weight: 900;
       white-space: nowrap;
     }
@@ -115,6 +147,7 @@
       padding: 5px 9px;
       border: 2px solid var(--black);
       background: var(--neo-yellow);
+      color: var(--black);
       font-size: 0.78rem;
       font-weight: 900;
     }
@@ -130,13 +163,85 @@
       font-weight: 800;
       line-height: 1.55;
     }
+
+    /* common.js 다크 모드(검정·노랑·흰색) 연동 */
+    html.neo-dark .rule-section {
+      background: #141414;
+      color: #F5F5F0;
+      border-color: #F5F5F0;
+      box-shadow: 4px 4px 0 #FFDE00;
+    }
+    html.neo-dark .rule-section h2 {
+      border-bottom-color: #F5F5F0;
+    }
+    html.neo-dark .rule-section h3 {
+      border-left-color: #FFDE00;
+    }
+    html.neo-dark .rule-toc a {
+      background: #FFDE00;
+      color: #0C0C0C;
+      border-color: #FFDE00;
+    }
+    html.neo-dark .rule-toc a:hover,
+    html.neo-dark .rule-toc a:focus-visible,
+    html.neo-dark .rule-toc a.is-active {
+      background: #F5F5F0;
+      color: #0C0C0C;
+      border-color: #F5F5F0;
+    }
+    html.neo-dark .rule-table-wrap {
+      border-color: #F5F5F0;
+    }
+    html.neo-dark .rule-table,
+    html.neo-dark .rule-table td {
+      background: #141414;
+      color: #F5F5F0;
+      border-color: #F5F5F0;
+    }
+    html.neo-dark .rule-table thead th {
+      background: #FFDE00;
+      color: #0C0C0C;
+      border-color: #F5F5F0;
+    }
+    html.neo-dark .rule-meta-badge {
+      background: #FFDE00;
+      color: #0C0C0C;
+      border-color: #FFDE00;
+    }
+    html.neo-dark .rules-marquee {
+      box-shadow: 3px 3px 0 #FFDE00;
+    }
+
+    @media print {
+      body {
+        background: #FFFFFF !important;
+        background-image: none !important;
+        color: #000000 !important;
+      }
+      .rules-marquee,
+      .rule-toc-card,
+      .row-actions,
+      .neo-theme-toggle-btn {
+        display: none !important;
+      }
+      .rule-section {
+        box-shadow: none !important;
+        break-inside: avoid;
+      }
+      .rules-marquee-track {
+        animation: none !important;
+      }
+    }
   </style>
   <script>
     const RULES_VERSION = 'winter_2026_v3_privacy';
     const RULES_EFFECTIVE_DATE = '2026-12-24';
+    const RULES_EFFECTIVE_LABEL = '2026. 12. 24.';
     window.RULES_VERSION = RULES_VERSION;
     window.RULES_EFFECTIVE_DATE = RULES_EFFECTIVE_DATE;
+    window.RULES_EFFECTIVE_LABEL = RULES_EFFECTIVE_LABEL;
   </script>
+  <script src="./common.js"></script>
 </head>
 <body>
   <div class="page-wrap">
@@ -146,21 +251,30 @@
         <p class="rules-topbar-sub" id="rulesTopbarSub">306호 · 307호 · 308호 공통 안내 · 규정 버전: winter_2026_v3_privacy · 시행일: 2026. 12. 24.</p>
       </div>
       <div class="row-actions">
+        <a class="btn sm yellow" href="#room-consent-summary">요약본 이동</a>
+        <button type="button" class="btn sm white" onclick="window.print()">인쇄 / 저장</button>
         <button type="button" class="btn sm white" onclick="if (history.length > 1) { history.back(); } else { location.href = './room.html'; }">이전 화면</button>
       </div>
     </header>
 
+    <div class="rules-marquee" role="region" aria-label="핵심 경고 요약">
+      <div class="rules-marquee-track">
+        <span>전체 학년 이용 · 다기기 가능(타 기기 경고) · 도용·독점·갈등 시 전원 일괄 정지 &nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp; </span>
+        <span aria-hidden="true">전체 학년 이용 · 다기기 가능(타 기기 경고) · 도용·독점·갈등 시 전원 일괄 정지 &nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp; </span>
+      </div>
+    </div>
+
     <main class="rules-stack">
-      <section class="rule-section">
+      <section class="rule-section rule-toc-card">
         <h2>목차</h2>
         <p class="rule-desc">아래 항목을 클릭하면 해당 규정 및 개인정보 처리방침 영역으로 바로 이동합니다.</p>
-        <nav class="rule-toc" aria-label="문서 목차">
-          <a href="#sec-1">1. 운영 대상 및 기본 원칙</a>
-          <a href="#sec-2">2. 입실 인증 · 퇴실 · 취소</a>
-          <a href="#sec-3">3. 기기 연동 및 제재 기준</a>
-          <a href="#sec-4">4. 개인정보 처리방침</a>
-          <a href="#sec-5">5. 변경 이력</a>
-          <a href="#room-consent-summary">6. 예약 화면 동의용 요약본</a>
+        <nav class="rule-toc" id="rulesToc" aria-label="문서 목차">
+          <a href="#sec-1" data-target="sec-1">1. 운영 대상 및 기본 원칙</a>
+          <a href="#sec-2" data-target="sec-2">2. 입실 인증 · 퇴실 · 취소</a>
+          <a href="#sec-3" data-target="sec-3">3. 기기 연동 및 제재 기준</a>
+          <a href="#sec-4" data-target="sec-4">4. 개인정보 처리방침</a>
+          <a href="#sec-5" data-target="sec-5">5. 변경 이력</a>
+          <a href="#room-consent-summary" data-target="room-consent-summary">6. 예약 화면 동의용 요약본</a>
         </nav>
       </section>
 
@@ -374,19 +488,66 @@
       </section>
     </main>
   </div>
+
   <script>
-    (function syncRulesVersionAttributes() {
-      const ver = String(window.RULES_VERSION || '').trim();
-      const eff = String(window.RULES_EFFECTIVE_DATE || '').trim();
-      if (!ver) return;
+    (function initRulesPage() {
+      const ver = String(window.RULES_VERSION || 'winter_2026_v3_privacy').trim();
+      const effIso = String(window.RULES_EFFECTIVE_DATE || '2026-12-24').trim();
+      const effLabel = String(window.RULES_EFFECTIVE_LABEL || effIso.replace(/-/g, '. ') + '.').trim();
+
       const metaVer = document.querySelector('meta[name="rules-version"]');
       if (metaVer) metaVer.setAttribute('content', ver);
+
+      const metaEff = document.querySelector('meta[name="rules-effective-date"]');
+      if (metaEff) metaEff.setAttribute('content', effIso);
+
+      const subEl = document.getElementById('rulesTopbarSub');
+      if (subEl) {
+        subEl.textContent = `306호 · 307호 · 308호 공통 안내 · 규정 버전: ${ver} · 시행일: ${effLabel}`;
+      }
+
       const section = document.getElementById('room-consent-summary');
-      if (section) section.setAttribute('data-rules-version', ver);
-      if (eff) {
-        const metaEff = document.querySelector('meta[name="rules-effective-date"]');
-        if (metaEff) metaEff.setAttribute('content', eff);
-        if (section) section.setAttribute('data-rules-effective-date', eff);
+      if (section) {
+        section.setAttribute('data-rules-version', ver);
+        section.setAttribute('data-rules-effective-date', effIso);
+      }
+
+      const summaryMeta = document.getElementById('rulesSummaryMeta');
+      if (summaryMeta) {
+        summaryMeta.innerHTML = `본 요약본은 <strong>${ver}</strong>(시행일: ${effLabel}) 기준이며, 버전 변경 시 재동의가 필요합니다.`;
+      }
+
+      if (window.App && typeof window.App.ensureThemeToggleButton === 'function') {
+        window.App.ensureThemeToggleButton();
+      }
+
+      const tocLinks = Array.from(document.querySelectorAll('#rulesToc a[data-target]'));
+      const sections = tocLinks
+        .map((a) => document.getElementById(a.getAttribute('data-target')))
+        .filter(Boolean);
+
+      function setActiveToc(id) {
+        tocLinks.forEach((a) => {
+          a.classList.toggle('is-active', a.getAttribute('data-target') === id);
+        });
+      }
+
+      if (sections.length > 0) {
+        setActiveToc(sections[0].id);
+        if ('IntersectionObserver' in window) {
+          const observer = new IntersectionObserver(
+            (entries) => {
+              const visible = entries
+                .filter((e) => e.isIntersecting)
+                .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+              if (visible.length > 0) {
+                setActiveToc(visible[0].target.id);
+              }
+            },
+            { rootMargin: '-18% 0px -65% 0px', threshold: 0 }
+          );
+          sections.forEach((sec) => observer.observe(sec));
+        }
       }
     })();
   </script>
