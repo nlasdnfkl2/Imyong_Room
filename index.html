@@ -37,9 +37,14 @@
       -webkit-box-shadow: 0 0 0 1000px var(--paper) inset;
       -webkit-text-fill-color: var(--black);
       transition: background-color 9999s ease-out 0s;
+      animation-name: neoAutofillStart;
+      animation-duration: 0.01s;
+    }
+    @keyframes neoAutofillStart {
+      from { opacity: 1; }
+      to { opacity: 1; }
     }
 
-    /* 네오브루탈리즘 모션 */
     @keyframes neoEnter {
       from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
@@ -196,7 +201,6 @@
       .login-card { padding: 14px; }
     }
 
-    /* 한 줄 좌측 흐르는 경고 요약 배너 */
     .policy-banner {
       display: flex;
       align-items: center;
@@ -776,7 +780,7 @@
             <input type="text" class="hp-trap" id="loginHpTrap" tabindex="-1" autocomplete="off" aria-hidden="true">
             <div class="field">
               <label for="loginUserId">이름 (또는 아이디)</label>
-              <input type="text" id="loginUserId" placeholder="이름 또는 아이디 입력" autocomplete="username" oninput="refreshLoginGuardUi()" onchange="refreshLoginGuardUi()" required>
+              <input type="text" id="loginUserId" placeholder="이름 또는 아이디 입력" autocomplete="username" oninput="markAutofillDetected()" onchange="markAutofillDetected()" required>
             </div>
             <div class="field">
               <label for="loginPassword">비밀번호</label>
@@ -977,13 +981,15 @@
     const MAINT_BYPASS_KEY = (window.App && App.CONFIG && App.CONFIG.MAINT_BYPASS_KEY) || (window.App && App.MAINT_BYPASS_KEY) || 'imyong_maint_bypass';
     const DEVICE_KEY = (window.App && App.CONFIG && App.CONFIG.DEVICE_KEY) || (window.App && App.DEVICE_KEY) || 'imyong_device_token_v1';
     const AUTH_GUARD_KEY = 'imyong_auth_guard_v1';
+    const AUTO_LOGIN_OPT_IN_KEY = 'imyong_auto_login_opt_in_v1';
+    const AUTO_LOGIN_MAX_AGE_MS = 24 * 60 * 60 * 1000;
     const RULES_URL = './rules.html';
     const RULES_SNAPSHOT_KEY = 'imyong_rules_snapshot_v1';
     const FALLBACK_RULES_VERSION = 'winter_2026_v3_privacy';
 
     const MIN_HUMAN_SUBMIT_MS = 1200;
     const MIN_REQUEST_GAP_MS = 900;
-    const BACKOFF_STEPS_SEC = [0, 0, 15, 30, 60, 180, 300];
+    const BACKOFF_STEPS_SEC = [0, 0, 0, 10, 20, 45, 90];
 
     const ADMIN_VEC_MARK = `
       <svg class="admin-vec-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -1001,6 +1007,7 @@
     let pendingChooseIfAdmin = false;
     let foundQuestionText = '';
     let frogReplacedSpinner = false;
+    let autofillDetected = false;
     let autofillHintAt = 0;
 
     const formOpenedAt = { login: Date.now(), admin: Date.now() };
@@ -1008,20 +1015,48 @@
     const lastAttemptSig = { login: '', admin: '' };
     let guardTicker = null;
 
+    async function withLoading(msg, fn) {
+      const hasAppLoading = !!(window.App && typeof App.showLoading === 'function' && typeof App.hideLoading === 'function');
+      if (hasAppLoading) App.showLoading(msg);
+      try {
+        return await fn();
+      } finally {
+        if (hasAppLoading) App.hideLoading();
+      }
+    }
+
     function markAutofillDetected() {
+      autofillDetected = true;
       autofillHintAt = Date.now();
       refreshLoginGuardUi();
     }
 
     function isPasswordAutofilled() {
-      const uid = String((document.getElementById('loginUserId')?.value || '').trim());
+      const uidEl = document.getElementById('loginUserId');
       const pwEl = document.getElementById('loginPassword');
+      const uid = String((uidEl && uidEl.value) || '').trim();
       const pw = String((pwEl && pwEl.value) || '');
       if (!uid || !pw) return false;
       try {
-        if (pwEl.matches(':autofill')) return true;
+        if ((pwEl && (pwEl.matches(':autofill') || pwEl.matches(':-webkit-autofill'))) ||
+            (uidEl && (uidEl.matches(':autofill') || uidEl.matches(':-webkit-autofill')))) {
+          return true;
+        }
       } catch (_) {}
-      return autofillHintAt > 0 && (Date.now() - autofillHintAt) < 10000;
+      return autofillDetected || (autofillHintAt > 0 && (Date.now() - autofillHintAt) < 15000);
+    }
+
+    function bindAutofillListeners() {
+      ['loginUserId', 'loginPassword'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('animationstart', (ev) => {
+          if (ev && /autofill/i.test(String(ev.animationName || ''))) markAutofillDetected();
+        });
+      });
+      setTimeout(() => {
+        if (isPasswordAutofilled()) markAutofillDetected();
+      }, 300);
     }
 
     function readGuardStore() {
@@ -1039,9 +1074,9 @@
       } catch (_) {}
     }
 
-    function getLoginGuardBucketKey() {
-      const uid = String((document.getElementById('loginUserId')?.value || '').trim().toLowerCase());
-      return uid ? `user:${uid}` : 'user:_default';
+    function getLoginGuardBucketKey(explicitUserId = '') {
+      const uid = String(explicitUserId || document.getElementById('loginUserId')?.value || '').trim().toLowerCase();
+      return uid ? `user:${uid}` : 'user:_empty';
     }
 
     function buildLoginAttemptSignature(userId, password) {
@@ -1065,6 +1100,9 @@
     }
 
     function recordAuthFailure(bucketKey, attemptSig = '') {
+      if (!bucketKey || bucketKey === 'user:_empty') {
+        return { fails: 0, lockSec: 0, repeatedSameInput: false };
+      }
       if (attemptSig) {
         const channel = bucketKey === 'admin_bypass' ? 'admin' : 'login';
         if (lastAttemptSig[channel] === attemptSig) {
@@ -1074,8 +1112,8 @@
       }
       const store = readGuardStore();
       const prev = store[bucketKey] || { fails: 0, lockedUntil: 0 };
-      const nextFails = Number(prev.fails || 0) + 1;
-      const stepSec = BACKOFF_STEPS_SEC[Math.min(nextFails, BACKOFF_STEPS_SEC.length - 1)] || 300;
+      const nextFails = Math.min(Number(prev.fails || 0) + 1, BACKOFF_STEPS_SEC.length - 1);
+      const stepSec = BACKOFF_STEPS_SEC[nextFails] || 0;
       const lockedUntil = stepSec > 0 ? Date.now() + stepSec * 1000 : 0;
       store[bucketKey] = { fails: nextFails, lockedUntil };
       writeGuardStore(store);
@@ -1110,8 +1148,12 @@
       }
       const gapErr = checkRequestGapOnly(channel);
       if (gapErr) return gapErr;
+
+      if (channel === 'login' && isPasswordAutofilled()) {
+        return '';
+      }
       if (Date.now() - formOpenedAt[channel] < MIN_HUMAN_SUBMIT_MS) {
-        return '입력 직후 연속 제출이 감지되었습니다. 잠시 후 다시 시도해 주세요.';
+        return '잠시 후 다시 로그인 버튼을 눌러주세요.';
       }
       return '';
     }
@@ -1319,8 +1361,49 @@
 
     function clearSavedSession() {
       localStorage.removeItem(SESSION_KEY);
+      try { localStorage.removeItem(AUTO_LOGIN_OPT_IN_KEY); } catch (_) {}
       hideAutoLoginUI();
       setMsg('mainFeedback', '저장된 자동 로그인 세션이 해제되었습니다.', 'ok');
+    }
+
+    async function persistSessionStrict(token, user, optInAutoLogin = false) {
+      const dev = await collectDeviceFingerprint();
+      const payload = {
+        token,
+        user,
+        issuedAt: Date.now(),
+        deviceHash: (dev && dev.deviceHash) || ''
+      };
+      localStorage.setItem(SESSION_KEY, JSON.stringify(payload));
+      try {
+        if (optInAutoLogin) localStorage.setItem(AUTO_LOGIN_OPT_IN_KEY, '1');
+        else localStorage.removeItem(AUTO_LOGIN_OPT_IN_KEY);
+      } catch (_) {}
+      return payload;
+    }
+
+    async function canUseStrictAutoLogin(sess) {
+      if (!sess || !sess.token || !sess.user) return false;
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('noautologin') === '1' || params.get('logout') === '1' || params.get('expired') === '1') {
+        return false;
+      }
+      try {
+        if (localStorage.getItem(AUTO_LOGIN_OPT_IN_KEY) !== '1') return false;
+      } catch (_) {
+        return false;
+      }
+      const issuedAt = Number(sess.issuedAt || sess.savedAt || 0);
+      if (!issuedAt || (Date.now() - issuedAt) > AUTO_LOGIN_MAX_AGE_MS) return false;
+
+      const role = String(sess.user.role || 'member');
+      const isStandalone = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
+      const savedHash = String(sess.deviceHash || '');
+      const dev = await collectDeviceFingerprint();
+      const currentHash = String((dev && dev.deviceHash) || '');
+      if (!savedHash || !currentHash || savedHash !== currentHash) return false;
+
+      return role === 'admin' || isStandalone;
     }
 
     function readCachedRulesSnapshot() {
@@ -1395,7 +1478,7 @@
         refreshRulesInBackground();
         return cached;
       }
-      return refreshRulesInBackground();
+      return withLoading('이용 규칙을 불러오는 중...', () => refreshRulesInBackground());
     }
 
     function getRulesConsentKey(userId, version = FALLBACK_RULES_VERSION) {
@@ -1447,7 +1530,9 @@
         }
         setMsg('mainFeedback', '관리자 권한 확인 중...', 'ok');
         try {
-          const check = await callApi({ action: 'verifySession', token: verifiedSession.token });
+          const check = await withLoading('관리자 권한을 확인하는 중...', () =>
+            callApi({ action: 'verifySession', token: verifiedSession.token })
+          );
           if (!check || !check.ok || !check.valid || !check.user || String(check.user.role || '') !== 'admin') {
             verifiedSession.role = (check && check.user && check.user.role) || 'member';
             syncAdminButtons();
@@ -1483,13 +1568,14 @@
       );
     }
 
-    function enterAfterRulesConsent(sessionData, redirectUrl, chooseIfAdmin, explicitTarget, version = FALLBACK_RULES_VERSION) {
+    async function enterAfterRulesConsent(sessionData, redirectUrl, chooseIfAdmin, explicitTarget, version = FALLBACK_RULES_VERSION) {
       const role = String((sessionData && sessionData.user && sessionData.user.role) || 'member');
       if (sessionData && sessionData.user) {
         sessionData.user.rulesAgreed = true;
         sessionData.user.rulesVersion = version;
       }
-      localStorage.setItem(SESSION_KEY, JSON.stringify(sessionData));
+      const optIn = role === 'admin' || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+      await persistSessionStrict(sessionData.token, sessionData.user, optIn);
       verifiedSession = { token: sessionData.token, user: sessionData.user, role, rulesAgreed: true };
       syncAdminButtons();
 
@@ -1519,7 +1605,7 @@
         try {
           if (uid) localStorage.setItem(getRulesConsentKey(uid, targetVersion), '1');
         } catch (_) {}
-        enterAfterRulesConsent(sessionData, redirectUrl, chooseIfAdmin, explicitTarget, targetVersion);
+        await enterAfterRulesConsent(sessionData, redirectUrl, chooseIfAdmin, explicitTarget, targetVersion);
         return;
       }
 
@@ -1591,8 +1677,7 @@
 
     function declineRulesConsent() {
       pendingSession = null;
-      localStorage.removeItem(SESSION_KEY);
-      hideAutoLoginUI();
+      clearSavedSession();
       closeModal('rulesConsentModal');
       setMsg('mainFeedback', '이용 규칙에 동의해야 스터디룸 예약 시스템을 이용할 수 있습니다.', 'error');
     }
@@ -1668,12 +1753,14 @@
       setMsg('adminBypassFeedback', '관리자 암호 확인 중...', 'ok');
 
       try {
-        const dev = await collectDeviceFingerprint();
-        const res = await callApi({
-          action: 'adminKeyLogin',
-          adminKey: pw,
-          deviceHash: dev.deviceHash,
-          guardClientTs: Date.now()
+        const res = await withLoading('관리자 암호를 확인하는 중...', async () => {
+          const dev = await collectDeviceFingerprint();
+          return callApi({
+            action: 'adminKeyLogin',
+            adminKey: pw,
+            deviceHash: dev.deviceHash,
+            guardClientTs: Date.now()
+          });
         });
         if (!res || !res.ok || !res.token || !res.user || String(res.user.role || '') !== 'admin') {
           const failInfo = recordAuthFailure(bucketKey, attemptSig);
@@ -1691,12 +1778,10 @@
           localStorage.setItem(getRulesConsentKey(res.user.userId, ver), '1');
         } catch (_) {}
         closeAdminBypassModal();
-        const sessionData = { token: res.token, user: res.user };
-        localStorage.setItem(SESSION_KEY, JSON.stringify(sessionData));
+        await persistSessionStrict(res.token, res.user, true);
         verifiedSession = { token: res.token, user: res.user, role: 'admin', rulesAgreed: true };
         window.location.href = 'admin.html?bypass=1';
       } catch (_) {
-        recordAuthFailure(bucketKey, attemptSig);
         refreshAdminGuardUi();
         setMsg('adminBypassFeedback', '네트워크 오류가 발생했습니다.', 'error');
       } finally {
@@ -1785,8 +1870,12 @@
       });
       if (tab === 'login') {
         formOpenedAt.login = Date.now();
+        autofillDetected = false;
         autofillHintAt = 0;
         refreshLoginGuardUi();
+        setTimeout(() => {
+          if (isPasswordAutofilled()) markAutofillDetected();
+        }, 250);
       }
       setMsg('mainFeedback', '');
     }
@@ -1800,10 +1889,11 @@
       btn.disabled = true;
       setMsg('mainFeedback', '세션 확인 및 자동 로그인 중...', 'ok');
       try {
-        const v = await callApi({ action: 'verifySession', token: verifiedSession.token });
+        const v = await withLoading('자동 로그인 세션을 확인하는 중...', () =>
+          callApi({ action: 'verifySession', token: verifiedSession.token })
+        );
         if (!v || !v.ok || !v.valid) {
-          localStorage.removeItem(SESSION_KEY);
-          hideAutoLoginUI();
+          clearSavedSession();
           return setMsg('mainFeedback', '저장된 세션이 만료되었습니다. 다시 로그인해 주세요.', 'error');
         }
         const userObj = Object.assign({}, v.user || verifiedSession.user || {}, {
@@ -1816,9 +1906,14 @@
           role === 'admin' ||
           (v.rulesAgreed === true && (!userObj.rulesVersion || userObj.rulesVersion === targetVer)) ||
           hasAgreedRulesCache(userObj.userId, targetVer);
-        clearAuthFailure(`user:${String(userObj.userId || '').trim().toLowerCase()}`);
+
+        clearAuthFailure(getLoginGuardBucketKey(userObj.userId));
+        clearAuthFailure('user:_default');
+        clearAuthFailure('user:_empty');
+
+        const optIn = role === 'admin' || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+        await persistSessionStrict(verifiedSession.token, userObj, optIn);
         verifiedSession = { token: verifiedSession.token, user: userObj, role, rulesAgreed: isAgreed };
-        localStorage.setItem(SESSION_KEY, JSON.stringify({ token: verifiedSession.token, user: userObj }));
         syncAdminButtons();
         setMsg('mainFeedback', '');
         await proceedWithRulesGate(
@@ -1844,7 +1939,7 @@
       const userIdVal = document.getElementById('loginUserId').value.trim();
       const pwVal = document.getElementById('loginPassword').value;
       const attemptSig = buildLoginAttemptSignature(userIdVal, pwVal);
-      const bucketKey = getLoginGuardBucketKey();
+      const bucketKey = getLoginGuardBucketKey(userIdVal);
 
       const guard = getGuardState(bucketKey);
       if (guard.remainingSec > 0) {
@@ -1852,9 +1947,7 @@
         return setMsg('mainFeedback', `반복 로그인 실패로 ${guard.remainingSec}초 동안 잠금되었습니다.`, 'error');
       }
 
-      const machineErr = isPasswordAutofilled()
-        ? checkRequestGapOnly('login')
-        : checkMachineAttempt('login', 'loginHpTrap', attemptSig);
+      const machineErr = checkMachineAttempt('login', 'loginHpTrap', attemptSig);
       if (machineErr) {
         refreshLoginGuardUi();
         return setMsg('mainFeedback', machineErr, 'error');
@@ -1864,13 +1957,15 @@
       btn.disabled = true;
       setMsg('mainFeedback', '로그인 확인 중...', 'ok');
       try {
-        const dev = await collectDeviceFingerprint();
-        const res = await callApi({
-          action: 'login',
-          userId: userIdVal,
-          password: pwVal,
-          deviceHash: dev.deviceHash,
-          guardClientTs: Date.now()
+        const res = await withLoading('로그인 정보를 확인하는 중...', async () => {
+          const dev = await collectDeviceFingerprint();
+          return callApi({
+            action: 'login',
+            userId: userIdVal,
+            password: pwVal,
+            deviceHash: dev.deviceHash,
+            guardClientTs: Date.now()
+          });
         });
         if (!res || !res.ok) {
           const failInfo = recordAuthFailure(bucketKey, attemptSig);
@@ -1880,6 +1975,8 @@
         }
 
         clearAuthFailure(bucketKey);
+        clearAuthFailure('user:_default');
+        clearAuthFailure('user:_empty');
         refreshLoginGuardUi();
 
         if (res.needsOnboarding) {
@@ -1894,12 +1991,13 @@
         const userObj = Object.assign({}, res.user || {}, {
           rulesVersion: String(res.rulesVersion || (res.user && res.user.rulesVersion) || '').trim()
         });
+        const optIn = role === 'admin' || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+        await persistSessionStrict(res.token, userObj, optIn);
         verifiedSession = { token: res.token, user: userObj, role, rulesAgreed: !!res.rulesAgreed };
         syncAdminButtons();
         setMsg('mainFeedback', '');
         await proceedWithRulesGate({ token: res.token, user: userObj }, getDefaultPageByEnv(), res.rulesAgreed, true);
       } catch (_) {
-        recordAuthFailure(bucketKey, attemptSig);
         refreshLoginGuardUi();
         setMsg('mainFeedback', '네트워크 오류가 발생했습니다.', 'error');
       } finally {
@@ -1919,21 +2017,25 @@
       btn.disabled = true;
       setMsg('mainFeedback', '회원가입 처리 중...', 'ok');
       try {
-        const dev = await collectDeviceFingerprint();
-        const res = await callApi({
-          action: 'register',
-          userId: document.getElementById('regUserId').value.trim(),
-          name: document.getElementById('regName').value.trim(),
-          password: pw,
-          birthDate: document.getElementById('regBirthDate').value,
-          studentId: document.getElementById('regStudentId').value.trim(),
-          securityQuestion: document.getElementById('regQuestion').value.trim(),
-          securityAnswer: document.getElementById('regAnswer').value.trim(),
-          deviceHash: dev.deviceHash
+        const res = await withLoading('회원가입을 처리하는 중...', async () => {
+          const dev = await collectDeviceFingerprint();
+          return callApi({
+            action: 'register',
+            userId: document.getElementById('regUserId').value.trim(),
+            name: document.getElementById('regName').value.trim(),
+            password: pw,
+            birthDate: document.getElementById('regBirthDate').value,
+            studentId: document.getElementById('regStudentId').value.trim(),
+            securityQuestion: document.getElementById('regQuestion').value.trim(),
+            securityAnswer: document.getElementById('regAnswer').value.trim(),
+            deviceHash: dev.deviceHash
+          });
         });
         if (!res || !res.ok) return setMsg('mainFeedback', (res && res.error) || '회원가입 실패', 'error');
 
         const role = String((res.user && res.user.role) || 'member');
+        const optIn = role === 'admin' || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+        await persistSessionStrict(res.token, res.user, optIn);
         verifiedSession = { token: res.token, user: res.user, role, rulesAgreed: !!res.rulesAgreed };
         syncAdminButtons();
         await proceedWithRulesGate({ token: res.token, user: res.user }, getDefaultPageByEnv(), res.rulesAgreed, true);
@@ -1955,19 +2057,23 @@
       btn.disabled = true;
       setMsg('onbFeedback', '설정 저장 중...', 'ok');
       try {
-        const res = await callApi({
-          action: 'completeFirstSetup',
-          token: pendingSession.token,
-          newPassword: pw,
-          birthDate: document.getElementById('onbBirthDate').value,
-          studentId: document.getElementById('onbStudentId').value.trim(),
-          securityQuestion: document.getElementById('onbQuestion').value.trim(),
-          securityAnswer: document.getElementById('onbAnswer').value.trim()
-        });
+        const res = await withLoading('최초 설정을 저장하는 중...', () =>
+          callApi({
+            action: 'completeFirstSetup',
+            token: pendingSession.token,
+            newPassword: pw,
+            birthDate: document.getElementById('onbBirthDate').value,
+            studentId: document.getElementById('onbStudentId').value.trim(),
+            securityQuestion: document.getElementById('onbQuestion').value.trim(),
+            securityAnswer: document.getElementById('onbAnswer').value.trim()
+          })
+        );
         if (!res || !res.ok) return setMsg('onbFeedback', (res && res.error) || '저장 실패', 'error');
 
         const tok = pendingSession.token;
         const role = String((res.user && res.user.role) || 'member');
+        const optIn = role === 'admin' || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+        await persistSessionStrict(tok, res.user, optIn);
         verifiedSession = { token: tok, user: res.user, role, rulesAgreed: !!res.rulesAgreed };
         syncAdminButtons();
         closeModal('onboardingModal');
@@ -1984,7 +2090,9 @@
       if (!userId) return setMsg('mainFeedback', '이름 또는 아이디를 입력해 주세요.', 'error');
       setMsg('mainFeedback', '계정 조회 중...', 'ok');
       try {
-        const res = await callApi({ action: 'getSecurityQuestion', userId });
+        const res = await withLoading('계정을 조회하는 중...', () =>
+          callApi({ action: 'getSecurityQuestion', userId })
+        );
         if (!res || !res.ok) {
           document.getElementById('resetStep2Form').classList.add('hidden');
           return setMsg('mainFeedback', (res && res.error) || '조회 실패', 'error');
@@ -2029,13 +2137,15 @@
       btn.disabled = true;
       setMsg('mainFeedback', '비밀번호 재설정 중...', 'ok');
       try {
-        const res = await callApi({
-          action: 'resetPasswordByRecovery',
-          userId: document.getElementById('resetUserId').value.trim(),
-          method: document.getElementById('resetMethod').value,
-          answer: document.getElementById('resetAnswer').value.trim(),
-          newPassword: document.getElementById('resetNewPw').value.trim()
-        });
+        const res = await withLoading('비밀번호를 재설정하는 중...', () =>
+          callApi({
+            action: 'resetPasswordByRecovery',
+            userId: document.getElementById('resetUserId').value.trim(),
+            method: document.getElementById('resetMethod').value,
+            answer: document.getElementById('resetAnswer').value.trim(),
+            newPassword: document.getElementById('resetNewPw').value.trim()
+          })
+        );
         if (!res || !res.ok) return setMsg('mainFeedback', (res && res.error) || '재설정 실패', 'error');
         setMsg('mainFeedback', '비밀번호가 변경되었습니다. 새 비밀번호로 로그인해 주세요.', 'ok');
         switchAuthTab('login');
@@ -2046,36 +2156,10 @@
       }
     }
 
-    function verifySavedSessionInBackground(savedSession) {
-      (async () => {
-        try {
-          const v = await callApi({ action: 'verifySession', token: savedSession.token });
-          if (!v || !v.ok || !v.valid) {
-            localStorage.removeItem(SESSION_KEY);
-            hideAutoLoginUI();
-            return;
-          }
-          const rulesData = await loadRulesSummaryFromRulesHtml(false);
-          const targetVer = (rulesData && rulesData.version) || FALLBACK_RULES_VERSION;
-          const serverVer = String(v.rulesVersion || (v.user && v.user.rulesVersion) || '').trim();
-          const userObj = Object.assign({}, v.user || savedSession.user || {}, { rulesVersion: serverVer });
-          const role = String(userObj.role || 'member');
-          const isAgreed =
-            role === 'admin' ||
-            (v.rulesAgreed === true && (!serverVer || serverVer === targetVer)) ||
-            hasAgreedRulesCache(userObj.userId, targetVer);
-          if (isAgreed && userObj.userId) {
-            try { localStorage.setItem(getRulesConsentKey(userObj.userId, targetVer), '1'); } catch (_) {}
-          }
-          localStorage.setItem(SESSION_KEY, JSON.stringify({ token: savedSession.token, user: userObj }));
-          showAutoLoginUI({ token: savedSession.token, user: userObj, role, rulesAgreed: isAgreed });
-        } catch (_) {}
-      })();
-    }
-
     (function checkAuto() {
       formOpenedAt.login = Date.now();
       updateEnvChip();
+      bindAutofillListeners();
       window.addEventListener('resize', updateEnvChip);
       attachAdminButtonGuards();
       bindAdminBypassTriggers();
@@ -2103,17 +2187,15 @@
       document.getElementById('maintenanceOverlay').classList.add('is-hidden');
       document.title = '로그인 // 스터디룸 예약 (동계)';
 
-      loadRulesSummaryFromRulesHtml(false);
+      refreshRulesInBackground();
 
       if (params.get('logout') === '1') {
-        localStorage.removeItem(SESSION_KEY);
-        hideAutoLoginUI();
+        clearSavedSession();
         setMsg('mainFeedback', '안전하게 로그아웃되었습니다.', 'ok');
         return;
       }
       if (params.get('expired') === '1') {
-        localStorage.removeItem(SESSION_KEY);
-        hideAutoLoginUI();
+        clearSavedSession();
         setMsg('mainFeedback', '세션이 만료되었습니다. 다시 로그인해 주세요.', 'error');
         return;
       }
@@ -2121,9 +2203,29 @@
       try {
         const s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
         if (s && s.token) {
-          const cachedRole = String((s.user && s.user.role) || 'member');
-          showAutoLoginUI({ token: s.token, user: s.user || {}, role: cachedRole, rulesAgreed: false });
-          verifySavedSessionInBackground(s);
+          const showTimer = setTimeout(() => {
+            if (window.App && typeof App.showLoading === 'function') {
+              App.showLoading('자동 로그인 조건을 확인하는 중...');
+            }
+          }, 180);
+          canUseStrictAutoLogin(s)
+            .then((allowed) => {
+              if (!allowed) {
+                hideAutoLoginUI();
+                return;
+              }
+              const cachedRole = String((s.user && s.user.role) || 'member');
+              showAutoLoginUI({ token: s.token, user: s.user || {}, role: cachedRole, rulesAgreed: false });
+            })
+            .catch(() => {
+              hideAutoLoginUI();
+            })
+            .finally(() => {
+              clearTimeout(showTimer);
+              if (window.App && typeof App.hideLoading === 'function') {
+                App.hideLoading();
+              }
+            });
         }
       } catch (_) {}
     })();
