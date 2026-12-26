@@ -524,6 +524,23 @@
         white-space: pre-wrap;
         word-break: break-word;
       }
+      .neo-lap-list {
+        margin: 6px 0 0;
+        padding: 6px 10px;
+        max-height: 120px;
+        overflow: auto;
+        border: 2px solid var(--black);
+        background: var(--paper-soft);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.75rem;
+        font-weight: 800;
+        list-style: none;
+      }
+      .neo-lap-list li + li {
+        margin-top: 4px;
+        padding-top: 4px;
+        border-top: 1px dashed var(--black);
+      }
       @media (max-width: 600px) {
         .neo-theme-toggle-btn,
         .neo-bug-report-btn,
@@ -1681,7 +1698,7 @@
     };
   }
 
-  /* ───── 확장 유틸: 목적 태그 / 릴레이 / 퇴실 체크 / 타이머 / 출입증 PASS ───── */
+  /* ───── 확장 유틸: STUDY TOOLS (타이머·스톱워치·메모) + 별도 퇴실 체크/영수증 팝업 ───── */
   const CHECKOUT_ITEMS = [
     { key: 'power', label: '콘센트·멀티탭 정리' },
     { key: 'board', label: '화이트보드 지움' },
@@ -1690,6 +1707,7 @@
   ];
   const CONDITION_TAGS = ['조용함', '냉난방 적당', '환기 필요', '조명 양호'];
   const LOCAL_EXT_KEY = 'imyong_ext_state_v1';
+  const STUDY_MEMO_KEY = 'imyong_study_memo_v1';
 
   function readExtState() {
     try {
@@ -1700,6 +1718,13 @@
   }
   function writeExtState(state) {
     try { localStorage.setItem(LOCAL_EXT_KEY, JSON.stringify(state || {})); } catch (_) {}
+  }
+
+  function readStudyMemo() {
+    try { return String(localStorage.getItem(STUDY_MEMO_KEY) || ''); } catch (_) { return ''; }
+  }
+  function writeStudyMemo(text) {
+    try { localStorage.setItem(STUDY_MEMO_KEY, String(text || '')); } catch (_) {}
   }
 
   function simulateRoomConflict(rawBlocks, roomId, dateStr, startTime, endTime) {
@@ -1727,6 +1752,20 @@
     ].join('\n');
   }
 
+  /* 이용 시간 ~ 퇴실 1시간 후 이내 판정 */
+  function isCheckoutPassWindow(r, opts = {}) {
+    if (opts && opts.manualCheckout) return true;
+    if (!r || !r.date || !r.startTime || !r.endTime) return false;
+    const [y, m, d] = String(r.date).split('-').map(Number);
+    const [sh, sm] = String(r.startTime).split(':').map(Number);
+    const [eh, em] = String(r.endTime).split(':').map(Number);
+    if (![y, m, d, sh, sm, eh, em].every(Number.isFinite)) return false;
+    const now = Date.now();
+    const startMs = new Date(y, m - 1, d, sh, sm, 0, 0).getTime();
+    const endPlus1hMs = new Date(y, m - 1, d, eh, em, 0, 0).getTime() + 60 * 60 * 1000;
+    return now >= startMs && now <= endPlus1hMs;
+  }
+
   function ensureQuickToolsDock() {
     if (!document.body || document.getElementById('neoExtToolsBtn')) return;
     const btn = document.createElement('button');
@@ -1734,14 +1773,45 @@
     btn.id = 'neoExtToolsBtn';
     btn.className = 'neo-ext-fab';
     btn.textContent = 'STUDY TOOLS';
-    btn.title = '타이머 · 퇴실 체크 · 출입증(PASS) · 릴레이';
+    btn.title = '타이머(2분30초·10분) · 스톱워치 · 메모장';
     btn.addEventListener('click', openQuickToolsModal);
     document.body.appendChild(btn);
     syncThemeToggleLayout();
   }
 
   let neoTimerHandle = null;
-  let neoTimerSec = 25 * 60;
+  let neoTimerSec = 150;
+  let neoStopwatchHandle = null;
+  let neoStopwatchElapsedMs = 0;
+  let neoStopwatchStartMs = 0;
+  let neoStopwatchLaps = [];
+  let activeCheckoutReservation = null;
+
+  function formatTimer(sec) {
+    const s = Math.max(0, Number(sec) || 0);
+    return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  }
+
+  function formatStopwatch(ms) {
+    const totalCs = Math.max(0, Math.floor((Number(ms) || 0) / 10));
+    const cs = totalCs % 100;
+    const totalSec = Math.floor(totalCs / 100);
+    const sec = totalSec % 60;
+    const min = Math.floor(totalSec / 60);
+    return `${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}.${String(cs).padStart(2, '0')}`;
+  }
+
+  function renderStopwatchLaps() {
+    const list = document.getElementById('neoStopwatchLaps');
+    if (!list) return;
+    if (!neoStopwatchLaps.length) {
+      list.innerHTML = '<li>랩 기록 없음</li>';
+      return;
+    }
+    list.innerHTML = neoStopwatchLaps
+      .map((lap, i) => `<li>LAP ${neoStopwatchLaps.length - i} · ${escapeHtml(lap.split)} (누적 ${escapeHtml(lap.total)})</li>`)
+      .join('');
+  }
 
   function openQuickToolsModal() {
     ensureThemeStyles();
@@ -1752,66 +1822,69 @@
       md.className = 'modal-backdrop';
       md.style.zIndex = '25500';
       md.innerHTML = `
-        <div class="modal-card" style="max-width:520px;">
+        <div class="modal-card" style="max-width:500px;">
           <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:var(--border-md);padding-bottom:8px;">
-            <strong>스터디 유틸리티 (타이머 · 체크 · PASS)</strong>
+            <strong>STUDY TOOLS</strong>
             <button type="button" class="btn red sm" onclick="App.closeModal('neoQuickToolsModal')">닫기</button>
           </div>
           <div class="field">
-            <label>세션 타이머 (뽀모도로 25분 / 면접 90초 · 3분)</label>
+            <label>타이머 (2분 30초 · 10분)</label>
             <div class="neo-timer-box">
-              <span id="neoTimerDisplay">25:00</span>
+              <span id="neoTimerDisplay">${formatTimer(neoTimerSec)}</span>
               <div class="row-actions">
-                <button type="button" class="btn white sm" onclick="App.setQuickTimer(90)">90초</button>
-                <button type="button" class="btn white sm" onclick="App.setQuickTimer(180)">3분</button>
-                <button type="button" class="btn white sm" onclick="App.setQuickTimer(1500)">25분</button>
+                <button type="button" class="btn white sm" onclick="App.setQuickTimer(150)">2분 30초</button>
+                <button type="button" class="btn white sm" onclick="App.setQuickTimer(600)">10분</button>
                 <button type="button" class="btn black sm" onclick="App.toggleQuickTimer()">시작/정지</button>
               </div>
             </div>
           </div>
           <div class="field">
-            <label>퇴실 루틴 체크리스트 & 익명 컨디션 태그</label>
-            <div id="neoCheckoutChecks" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:0.8rem;font-weight:800;">
-              ${CHECKOUT_ITEMS.map(it => `<label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" data-chk="${it.key}" />${it.label}</label>`).join('')}
+            <label>스톱워치 &amp; 랩 기록</label>
+            <div class="neo-timer-box">
+              <span id="neoStopwatchDisplay">${formatStopwatch(neoStopwatchElapsedMs)}</span>
+              <div class="row-actions">
+                <button type="button" class="btn black sm" onclick="App.toggleQuickStopwatch()">시작/정지</button>
+                <button type="button" class="btn yellow sm" onclick="App.lapQuickStopwatch()">랩</button>
+                <button type="button" class="btn white sm" onclick="App.resetQuickStopwatch()">초기화</button>
+              </div>
             </div>
-            <div id="neoConditionTags" style="margin-top:6px;">
-              ${CONDITION_TAGS.map(t => `<span class="neo-tag-chip" data-tag="${t}" onclick="this.classList.toggle('is-active')">${t}</span>`).join('')}
-            </div>
-            <div class="row-actions" style="margin-top:6px;">
-              <button type="button" class="btn yellow sm" onclick="App.saveQuickCheckout()">체크리스트 저장(로컬+서버)</button>
-              <span id="neoCheckoutStatus" style="font-size:0.75rem;font-weight:800;"></span>
-            </div>
+            <ul id="neoStopwatchLaps" class="neo-lap-list"></ul>
           </div>
           <div class="field">
-            <label>영수증형 출입증(PASS) 미리보기</label>
-            <div class="neo-pass-card">
-              <div class="neo-pass-header"><span>IMYONG_ROOM PASS</span><span id="neoPassRoom">306·307·308</span></div>
-              <pre id="neoPassPre" class="neo-bug-pre" style="max-height:140px;"></pre>
+            <label for="neoStudyMemoInput">임시 텍스트 메모장 (브라우저 저장)</label>
+            <textarea id="neoStudyMemoInput" rows="5" placeholder="임시 메모를 입력하세요. 브라우저에 자동 저장됩니다."></textarea>
+            <div class="row-actions" style="justify-content:space-between;margin-top:6px;">
+              <span id="neoStudyMemoStatus" style="font-size:0.75rem;font-weight:800;">브라우저 저장됨</span>
+              <button type="button" class="btn white sm" onclick="App.clearStudyMemo()">메모 지우기</button>
             </div>
           </div>
         </div>`;
       document.body.appendChild(md);
+
+      const memoEl = document.getElementById('neoStudyMemoInput');
+      if (memoEl) {
+        memoEl.addEventListener('input', () => {
+          writeStudyMemo(memoEl.value);
+          const st = document.getElementById('neoStudyMemoStatus');
+          if (st) st.textContent = '브라우저 저장됨';
+        });
+      }
     }
-    const pre = document.getElementById('neoPassPre');
-    if (pre) {
-      const s = getSession();
-      const userObj = (s && s.user) || {};
-      pre.textContent = buildPassReceiptText({
-        roomId: '306',
-        date: todayIso(),
-        startTime: currentBlockHhmm(),
-        endTime: minsToHhmm(toMin(currentBlockHhmm()) + 60),
-        userName: userObj.name || userObj.userName || userObj.userId || '스터디원',
-        memberCount: 2
-      }, '모의면접');
-    }
+
+    const timerEl = document.getElementById('neoTimerDisplay');
+    if (timerEl) timerEl.textContent = formatTimer(neoTimerSec);
+    const swEl = document.getElementById('neoStopwatchDisplay');
+    if (swEl) swEl.textContent = formatStopwatch(getCurrentStopwatchMs());
+    renderStopwatchLaps();
+
+    const memoEl = document.getElementById('neoStudyMemoInput');
+    if (memoEl) memoEl.value = readStudyMemo();
+    const memoStatus = document.getElementById('neoStudyMemoStatus');
+    if (memoStatus) memoStatus.textContent = '브라우저 저장됨';
+
     openModal('neoQuickToolsModal');
   }
 
-  function formatTimer(sec) {
-    const s = Math.max(0, Number(sec) || 0);
-    return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-  }
   function setQuickTimer(sec) {
     if (neoTimerHandle) { clearInterval(neoTimerHandle); neoTimerHandle = null; }
     neoTimerSec = Math.max(0, Number(sec) || 0);
@@ -1835,6 +1908,170 @@
       }
     }, 1000);
   }
+
+  function getCurrentStopwatchMs() {
+    if (!neoStopwatchHandle) return neoStopwatchElapsedMs;
+    return neoStopwatchElapsedMs + (Date.now() - neoStopwatchStartMs);
+  }
+  function toggleQuickStopwatch() {
+    if (neoStopwatchHandle) {
+      neoStopwatchElapsedMs = getCurrentStopwatchMs();
+      clearInterval(neoStopwatchHandle);
+      neoStopwatchHandle = null;
+      const el = document.getElementById('neoStopwatchDisplay');
+      if (el) el.textContent = formatStopwatch(neoStopwatchElapsedMs);
+      return;
+    }
+    neoStopwatchStartMs = Date.now();
+    neoStopwatchHandle = setInterval(() => {
+      const el = document.getElementById('neoStopwatchDisplay');
+      if (el) el.textContent = formatStopwatch(getCurrentStopwatchMs());
+    }, 50);
+  }
+  function lapQuickStopwatch() {
+    const totalMs = getCurrentStopwatchMs();
+    const prevTotalMs = neoStopwatchLaps.length ? neoStopwatchLaps[0].rawTotalMs : 0;
+    const splitMs = Math.max(0, totalMs - prevTotalMs);
+    neoStopwatchLaps.unshift({
+      rawTotalMs: totalMs,
+      split: formatStopwatch(splitMs),
+      total: formatStopwatch(totalMs)
+    });
+    renderStopwatchLaps();
+  }
+  function resetQuickStopwatch() {
+    if (neoStopwatchHandle) { clearInterval(neoStopwatchHandle); neoStopwatchHandle = null; }
+    neoStopwatchElapsedMs = 0;
+    neoStopwatchStartMs = 0;
+    neoStopwatchLaps = [];
+    const el = document.getElementById('neoStopwatchDisplay');
+    if (el) el.textContent = formatStopwatch(0);
+    renderStopwatchLaps();
+  }
+  function clearStudyMemo() {
+    writeStudyMemo('');
+    const memoEl = document.getElementById('neoStudyMemoInput');
+    if (memoEl) memoEl.value = '';
+    const st = document.getElementById('neoStudyMemoStatus');
+    if (st) st.textContent = '초기화됨';
+  }
+
+  /* ───── 별도 팝업: 퇴실 체크리스트 & 영수증(PASS) ───── */
+  function ensureCheckoutPassModal() {
+    if (document.getElementById('neoCheckoutPassModal')) return;
+    const md = document.createElement('div');
+    md.id = 'neoCheckoutPassModal';
+    md.className = 'modal-backdrop';
+    md.style.zIndex = '25600';
+    md.innerHTML = `
+      <div class="modal-card" style="max-width:520px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:var(--border-md);padding-bottom:8px;">
+          <strong id="neoCheckoutPassTitle">퇴실 체크리스트 &amp; 영수증(PASS)</strong>
+          <button type="button" class="btn red sm" onclick="App.closeModal('neoCheckoutPassModal')">닫기</button>
+        </div>
+        <div id="neoCheckoutWindowNotice" style="background:var(--neo-yellow-soft);border:2px solid var(--black);padding:8px 10px;font-size:0.78rem;font-weight:800;"></div>
+        <div class="field">
+          <label>퇴실 루틴 체크리스트 &amp; 익명 컨디션 태그</label>
+          <div id="neoCheckoutChecks" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:0.8rem;font-weight:800;">
+            ${CHECKOUT_ITEMS.map(it => `<label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" data-chk="${it.key}" />${it.label}</label>`).join('')}
+          </div>
+          <div id="neoConditionTags" style="margin-top:6px;">
+            ${CONDITION_TAGS.map(t => `<span class="neo-tag-chip" data-tag="${t}" onclick="this.classList.toggle('is-active')">${t}</span>`).join('')}
+          </div>
+          <div class="row-actions" style="margin-top:6px;">
+            <button type="button" class="btn yellow sm" onclick="App.saveQuickCheckout()">체크리스트 저장(로컬+서버)</button>
+            <span id="neoCheckoutStatus" style="font-size:0.75rem;font-weight:800;"></span>
+          </div>
+        </div>
+        <div class="field">
+          <label>영수증형 출입증(PASS)</label>
+          <div class="neo-pass-card">
+            <div class="neo-pass-header"><span>IMYONG_ROOM PASS</span><span id="neoPassRoom">306·307·308</span></div>
+            <pre id="neoPassPre" class="neo-bug-pre" style="max-height:160px;"></pre>
+          </div>
+          <div class="row-actions" style="justify-content:flex-end;margin-top:6px;">
+            <button type="button" class="btn white sm" onclick="App.copyPassReceipt()">영수증 복사</button>
+          </div>
+        </div>
+      </div>`;
+    document.body.appendChild(md);
+  }
+
+  function openCheckoutPassModal(reservation = null, opts = {}) {
+    const manualCheckout = !!(opts && opts.manualCheckout);
+    const s = getSession();
+    const userObj = (s && s.user) || {};
+    const fallbackRes = {
+      resId: '',
+      roomId: '306',
+      date: todayIso(),
+      startTime: currentBlockHhmm(),
+      endTime: minsToHhmm(toMin(currentBlockHhmm()) + 60),
+      userName: userObj.name || userObj.userName || userObj.userId || '스터디원',
+      memberCount: 2
+    };
+    const targetRes = Object.assign({}, fallbackRes, reservation || {});
+
+    if (!isCheckoutPassWindow(targetRes, { manualCheckout })) {
+      showSystemAlert(
+        '퇴실 체크리스트와 영수증은 이용 시간 시작부터 퇴실 1시간 후 이내 또는 수동 퇴실 시에만 확인할 수 있습니다.',
+        '이용 시간 외 안내',
+        false
+      );
+      return false;
+    }
+
+    ensureThemeStyles();
+    ensureCheckoutPassModal();
+    activeCheckoutReservation = targetRes;
+
+    const titleEl = document.getElementById('neoCheckoutPassTitle');
+    if (titleEl) {
+      titleEl.textContent = manualCheckout
+        ? '수동 퇴실 · 체크리스트 & 영수증(PASS)'
+        : '퇴실 체크리스트 & 영수증(PASS)';
+    }
+    const noticeEl = document.getElementById('neoCheckoutWindowNotice');
+    if (noticeEl) {
+      noticeEl.textContent = manualCheckout
+        ? '수동 퇴실 확인 창입니다. 퇴실 항목을 점검하고 영수증을 보관하세요.'
+        : `노출 조건 충족 (이용 ${targetRes.date} ${targetRes.startTime}~${targetRes.endTime}, 퇴실 후 1시간 이내)`;
+    }
+    const roomEl = document.getElementById('neoPassRoom');
+    if (roomEl) roomEl.textContent = `${targetRes.roomId || '-'}호`;
+    const pre = document.getElementById('neoPassPre');
+    if (pre) pre.textContent = buildPassReceiptText(targetRes, opts.purposeTag || '모의면접');
+
+    const st = readExtState();
+    const saved = st.lastCheckout && st.lastCheckout.checks ? st.lastCheckout.checks : {};
+    document.querySelectorAll('#neoCheckoutChecks input[data-chk]').forEach(el => {
+      el.checked = !!saved[el.getAttribute('data-chk')];
+    });
+    const savedTags = st.lastCheckout && Array.isArray(st.lastCheckout.tags) ? st.lastCheckout.tags : [];
+    document.querySelectorAll('#neoConditionTags .neo-tag-chip').forEach(el => {
+      el.classList.toggle('is-active', savedTags.includes(el.getAttribute('data-tag')));
+    });
+
+    const statusEl = document.getElementById('neoCheckoutStatus');
+    if (statusEl) statusEl.textContent = '';
+
+    openModal('neoCheckoutPassModal');
+    return true;
+  }
+
+  async function copyPassReceipt() {
+    const pre = document.getElementById('neoPassPre');
+    const text = pre ? pre.textContent : '';
+    if (!text) return;
+    const statusEl = document.getElementById('neoCheckoutStatus');
+    try {
+      await navigator.clipboard.writeText(text);
+      if (statusEl) statusEl.textContent = '영수증 복사 완료';
+    } catch (_) {
+      global.prompt('영수증 내용을 복사해 주세요.', text);
+    }
+  }
+
   async function saveQuickCheckout() {
     const checks = {};
     document.querySelectorAll('#neoCheckoutChecks input[data-chk]').forEach(el => {
@@ -1843,14 +2080,21 @@
     const tags = Array.from(document.querySelectorAll('#neoConditionTags .neo-tag-chip.is-active'))
       .map(el => el.getAttribute('data-tag'));
     const st = readExtState();
-    st.lastCheckout = { date: todayIso(), checks, tags, at: new Date().toISOString() };
+    st.lastCheckout = {
+      resId: (activeCheckoutReservation && activeCheckoutReservation.resId) || '',
+      date: (activeCheckoutReservation && activeCheckoutReservation.date) || todayIso(),
+      checks,
+      tags,
+      at: new Date().toISOString()
+    };
     writeExtState(st);
     const statusEl = document.getElementById('neoCheckoutStatus');
     if (statusEl) statusEl.textContent = '로컬 저장 완료 (Code.gs 연동 대기)';
     try {
       const res = await callApi({
         action: 'submitCheckout',
-        date: todayIso(),
+        resId: (activeCheckoutReservation && activeCheckoutReservation.resId) || '',
+        date: (activeCheckoutReservation && activeCheckoutReservation.date) || todayIso(),
         checklist: checks,
         conditionTags: tags
       }, { handleAuthError: false });
@@ -1895,7 +2139,10 @@
     getThemeMode, setThemeMode, toggleThemeMode, applyThemeMode, ensureThemeToggleButton, syncThemeToggleLayout,
     isKaeruMode: () => kaeruModeEnabled, toggleKaeruMode, ensureKaeruToggleButton,
     ensureBugReportButton, openBugReportModal, openFeedbackModal, openBugReportFromAlert, buildBugContextSnapshot, formatBugReportText,
-    openQuickToolsModal, setQuickTimer, toggleQuickTimer, saveQuickCheckout, simulateRoomConflict, buildPassReceiptText,
+    openQuickToolsModal, setQuickTimer, toggleQuickTimer,
+    toggleQuickStopwatch, lapQuickStopwatch, resetQuickStopwatch, clearStudyMemo,
+    isCheckoutPassWindow, openCheckoutPassModal, copyPassReceipt,
+    saveQuickCheckout, simulateRoomConflict, buildPassReceiptText,
     escapeHtml, toMin, minsToHhmm, todayIso, addDaysIso, getDayOfWeek, nowMinutes, currentBlockHhmm,
     getCurrentAndNextTimeSlots, isReservationEnded, sleep,
     ensureSharedUI, openModal, closeModal, showLoading, hideLoading, showSystemAlert,
