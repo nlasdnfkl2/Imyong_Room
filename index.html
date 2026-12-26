@@ -39,6 +39,39 @@
       transition: background-color 9999s ease-out 0s;
     }
 
+    /* 네오브루탈리즘 모션 */
+    @keyframes neoEnter {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes neoPaneIn {
+      from { opacity: 0; transform: translateX(-6px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes neoPopIn {
+      from { opacity: 0; transform: translate(-2px, -2px); }
+      to { opacity: 1; transform: translate(0, 0); }
+    }
+    @keyframes neoWarnShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-5px); }
+      40% { transform: translateX(5px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    @keyframes neoScanSweep {
+      0% { transform: translateX(-120%); }
+      100% { transform: translateX(240%); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
     .login-page-wrap {
       min-height: 100vh;
       min-height: 100dvh;
@@ -58,9 +91,12 @@
       display: flex;
       flex-direction: column;
       gap: 12px;
+      animation: neoEnter 0.34s cubic-bezier(0.2, 0.9, 0.25, 1) both;
     }
 
     .brand-header {
+      position: relative;
+      overflow: hidden;
       background-color: var(--neo-yellow);
       background-image: radial-gradient(rgba(17, 17, 17, 0.12) 1px, transparent 1px);
       background-size: 12px 12px;
@@ -73,6 +109,19 @@
       justify-content: space-between;
       gap: 10px;
       flex-wrap: wrap;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .brand-header::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 36%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+      transform: translateX(-120%);
+      pointer-events: none;
+    }
+    .brand-header:hover::after {
+      animation: neoScanSweep 0.75s ease;
     }
 
     .brand-pill {
@@ -88,7 +137,9 @@
       letter-spacing: 0.02em;
       user-select: none;
       cursor: pointer;
+      transition: transform 0.08s ease;
     }
+    .brand-pill:active { transform: translate(1px, 1px); }
 
     .brand-title {
       font-size: clamp(1.25rem, 3.8vw, 1.56rem);
@@ -128,6 +179,7 @@
       border-radius: 0;
       box-shadow: var(--shadow-md);
       padding: 18px 20px;
+      animation: neoEnter 0.4s cubic-bezier(0.2, 0.9, 0.25, 1) 0.05s both;
     }
     @media (max-width: 480px) {
       .login-card { padding: 14px; }
@@ -173,6 +225,12 @@
       font-weight: 900;
       text-decoration: none;
       white-space: nowrap;
+      transition: transform 0.09s ease, box-shadow 0.09s ease, background-color 0.09s ease;
+    }
+    .rules-link-btn:hover {
+      background: var(--neo-yellow);
+      transform: translate(-1px, -1px);
+      box-shadow: 3px 3px 0 var(--black);
     }
     .rules-link-btn:active {
       transform: translate(2px, 2px);
@@ -191,6 +249,7 @@
       box-shadow: var(--shadow-sm);
       padding: 10px 12px;
       margin-bottom: 12px;
+      animation: neoPopIn 0.22s ease both;
     }
     .saved-session-top {
       display: flex;
@@ -242,6 +301,12 @@
       background: var(--paper-soft);
       color: var(--black);
       cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.1s ease;
+    }
+    .tab-btn:hover {
+      background: var(--paper);
+      transform: translate(-1px, -1px);
+      box-shadow: 2px 2px 0 var(--black);
     }
     .tab-btn.is-active {
       background: var(--neo-yellow);
@@ -249,12 +314,16 @@
       transform: translate(-1px, -1px);
     }
 
+    .pane-anim {
+      animation: neoPaneIn 0.2s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+    }
+
     .login-action-row {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
       gap: 8px;
       margin-top: 2px;
-      transition: grid-template-columns 0.16s ease;
+      transition: grid-template-columns 0.18s ease;
     }
     .login-action-row.has-auto-login {
       grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
@@ -268,6 +337,11 @@
       overflow: hidden;
       text-overflow: ellipsis;
       border-radius: 0;
+      transition: transform 0.09s ease, box-shadow 0.09s ease, background-color 0.12s ease;
+    }
+    .login-action-row .btn:active:not(:disabled) {
+      transform: translate(2px, 2px);
+      box-shadow: none;
     }
 
     .inline-note {
@@ -295,6 +369,14 @@
     }
     .guard-banner.is-show {
       display: block;
+      animation: neoPopIn 0.18s ease both;
+    }
+    .guard-banner.is-shake {
+      animation: neoWarnShake 0.34s ease;
+    }
+
+    .feedback-box.is-show {
+      animation: neoPopIn 0.18s ease both;
     }
 
     .hp-trap {
@@ -340,6 +422,10 @@
     }
     .consent-check input { width: auto; margin-top: 2px; flex-shrink: 0; }
 
+    .modal-backdrop.is-open .modal-card {
+      animation: neoPopIn 0.2s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+    }
+
     .modal-card {
       max-height: 90dvh;
       overflow-y: auto;
@@ -369,6 +455,11 @@
       justify-content: space-between;
       text-align: left;
       border-radius: 0;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .dest-btn:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: var(--shadow-md);
     }
     .dest-btn-main {
       display: flex;
@@ -624,7 +715,7 @@
         <div class="guard-banner" id="loginGuardBanner" role="alert" aria-live="polite"></div>
         <div class="feedback-box" id="mainFeedback"></div>
 
-        <div id="paneLogin" style="display:flex;flex-direction:column;gap:12px;">
+        <div id="paneLogin" class="pane-anim" style="display:flex;flex-direction:column;gap:12px;">
           <form onsubmit="handleLogin(event)" style="display:flex;flex-direction:column;gap:11px;">
             <input type="text" class="hp-trap" id="loginHpTrap" tabindex="-1" autocomplete="off" aria-hidden="true">
             <div class="field">
@@ -642,7 +733,7 @@
           </form>
         </div>
 
-        <div id="paneRegister" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+        <div id="paneRegister" class="pane-anim hidden" style="display:flex;flex-direction:column;gap:10px;">
           <div class="inline-note">
             본인은 여러 기기에서 이용 가능하며, 이미 다른 계정에 등록된 기기로 로그인/인증할 경우 보안 경고가 표시됩니다.
           </div>
@@ -659,7 +750,7 @@
           </form>
         </div>
 
-        <div id="paneReset" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+        <div id="paneReset" class="pane-anim hidden" style="display:flex;flex-direction:column;gap:10px;">
           <div class="inline-note">
             초기 설정 또는 회원가입을 마친 계정만 이용할 수 있습니다.
           </div>
@@ -825,17 +916,17 @@
     const MAINTENANCE_REASON = '서비스 오픈 준비 중입니다.';
 
     const FALLBACK_GAS_URL = 'https://script.google.com/macros/s/AKfycbwOW3e1P7ytnEFfPmGA4GMC_EaeOsGD_c0nT_wmQa31kMdFEOtHMJZgf3tHpWlXX-Bh/exec';
-    const GAS_URL = (window.App && App.GAS_URL) || FALLBACK_GAS_URL;
-    const SESSION_KEY = (window.App && App.SESSION_KEY) || 'imyong_room_session';
-    const MAINT_BYPASS_KEY = (window.App && App.MAINT_BYPASS_KEY) || 'imyong_maint_bypass';
-    const DEVICE_KEY = (window.App && App.DEVICE_KEY) || 'imyong_device_token_v1';
+    const GAS_URL = (window.App && App.CONFIG && App.CONFIG.GAS_URL) || (window.App && App.GAS_URL) || FALLBACK_GAS_URL;
+    const SESSION_KEY = (window.App && App.CONFIG && App.CONFIG.SESSION_KEY) || (window.App && App.SESSION_KEY) || 'imyong_room_session';
+    const MAINT_BYPASS_KEY = (window.App && App.CONFIG && App.CONFIG.MAINT_BYPASS_KEY) || (window.App && App.MAINT_BYPASS_KEY) || 'imyong_maint_bypass';
+    const DEVICE_KEY = (window.App && App.CONFIG && App.CONFIG.DEVICE_KEY) || (window.App && App.DEVICE_KEY) || 'imyong_device_token_v1';
     const AUTH_GUARD_KEY = 'imyong_auth_guard_v1';
     const RULES_URL = './rules.html';
     const RULES_SNAPSHOT_KEY = 'imyong_rules_snapshot_v1';
     const FALLBACK_RULES_VERSION = 'winter_2026_v3_privacy';
 
     const MIN_HUMAN_SUBMIT_MS = 1200;
-    const MIN_REQUEST_GAP_MS = 1800;
+    const MIN_REQUEST_GAP_MS = 900;
     const BACKOFF_STEPS_SEC = [0, 0, 15, 30, 60, 180, 300];
 
     const ADMIN_VEC_MARK = `
@@ -856,14 +947,9 @@
     let frogReplacedSpinner = false;
     let autofillHintAt = 0;
 
-    const formOpenedAt = {
-      login: Date.now(),
-      admin: Date.now()
-    };
-    const lastSubmitAt = {
-      login: 0,
-      admin: 0
-    };
+    const formOpenedAt = { login: Date.now(), admin: Date.now() };
+    const lastSubmitAt = { login: 0, admin: 0 };
+    const lastAttemptSig = { login: '', admin: '' };
     let guardTicker = null;
 
     function markAutofillDetected() {
@@ -902,6 +988,10 @@
       return uid ? `user:${uid}` : 'user:_default';
     }
 
+    function buildLoginAttemptSignature(userId, password) {
+      return `${String(userId || '').trim().toLowerCase()}::${String(password || '')}`;
+    }
+
     function getGuardState(bucketKey) {
       const store = readGuardStore();
       const entry = store[bucketKey] || { fails: 0, lockedUntil: 0 };
@@ -918,7 +1008,14 @@
       };
     }
 
-    function recordAuthFailure(bucketKey) {
+    function recordAuthFailure(bucketKey, attemptSig = '') {
+      if (attemptSig) {
+        const channel = bucketKey === 'admin_bypass' ? 'admin' : 'login';
+        if (lastAttemptSig[channel] === attemptSig) {
+          return { fails: getGuardState(bucketKey).fails, lockSec: 0, repeatedSameInput: true };
+        }
+        lastAttemptSig[channel] = attemptSig;
+      }
       const store = readGuardStore();
       const prev = store[bucketKey] || { fails: 0, lockedUntil: 0 };
       const nextFails = Number(prev.fails || 0) + 1;
@@ -927,7 +1024,7 @@
       store[bucketKey] = { fails: nextFails, lockedUntil };
       writeGuardStore(store);
       startGuardTicker();
-      return { fails: nextFails, lockSec: stepSec };
+      return { fails: nextFails, lockSec: stepSec, repeatedSameInput: false };
     }
 
     function clearAuthFailure(bucketKey) {
@@ -936,6 +1033,8 @@
         delete store[bucketKey];
         writeGuardStore(store);
       }
+      if (bucketKey === 'admin_bypass') lastAttemptSig.admin = '';
+      else lastAttemptSig.login = '';
     }
 
     function checkRequestGapOnly(channel) {
@@ -947,10 +1046,10 @@
       return '';
     }
 
-    function checkMachineAttempt(channel, trapInputId) {
+    function checkMachineAttempt(channel, trapInputId, attemptSig = '') {
       const trapVal = String(document.getElementById(trapInputId)?.value || '').trim();
       if (trapVal) {
-        recordAuthFailure(channel === 'admin' ? 'admin_bypass' : getLoginGuardBucketKey());
+        recordAuthFailure(channel === 'admin' ? 'admin_bypass' : getLoginGuardBucketKey(), attemptSig);
         return '자동화 입력이 감지되어 요청이 차단되었습니다.';
       }
       const gapErr = checkRequestGapOnly(channel);
@@ -961,12 +1060,20 @@
       return '';
     }
 
-    function syncBanner(elId, state, channelLabel) {
+    function pulseShake(el) {
+      if (!el) return;
+      el.classList.remove('is-shake');
+      void el.offsetWidth;
+      el.classList.add('is-shake');
+    }
+
+    function syncBanner(elId, state, channelLabel, shouldShake = false) {
       const el = document.getElementById(elId);
       if (!el) return;
       if (state.remainingSec > 0) {
         el.className = 'guard-banner is-show';
         el.textContent = `${channelLabel} 반복 실패로 ${state.remainingSec}초 동안 잠금되었습니다. (누적 실패 ${state.fails}회)`;
+        if (shouldShake) pulseShake(el);
       } else if (state.fails >= 2) {
         el.className = 'guard-banner is-show';
         el.textContent = `${channelLabel} 연속 실패 기록 ${state.fails}회 · 추가 실패 시 일시 잠금됩니다.`;
@@ -976,9 +1083,9 @@
       }
     }
 
-    function refreshLoginGuardUi() {
+    function refreshLoginGuardUi(shouldShake = false) {
       const state = getGuardState(getLoginGuardBucketKey());
-      syncBanner('loginGuardBanner', state, '일반 로그인');
+      syncBanner('loginGuardBanner', state, '일반 로그인', shouldShake);
       const btn = document.getElementById('loginSubmitBtn');
       if (btn && !btn.dataset.busy) {
         btn.disabled = state.remainingSec > 0;
@@ -986,9 +1093,9 @@
       return state;
     }
 
-    function refreshAdminGuardUi() {
+    function refreshAdminGuardUi(shouldShake = false) {
       const state = getGuardState('admin_bypass');
-      syncBanner('adminGuardBanner', state, '관리자 모드');
+      syncBanner('adminGuardBanner', state, '관리자 모드', shouldShake);
       const btn = document.getElementById('adminBypassSubmitBtn');
       if (btn && !btn.dataset.busy) {
         btn.disabled = state.remainingSec > 0;
@@ -1484,16 +1591,17 @@
         return setMsg('adminBypassFeedback', '비정상적인 제출 요청이 차단되었습니다.', 'error');
       }
       const pw = document.getElementById('adminBypassPw').value.trim();
+      const attemptSig = `admin::${pw}`;
       const btn = document.getElementById('adminBypassSubmitBtn');
       const bucketKey = 'admin_bypass';
 
       const guard = getGuardState(bucketKey);
       if (guard.remainingSec > 0) {
-        refreshAdminGuardUi();
+        refreshAdminGuardUi(true);
         return setMsg('adminBypassFeedback', `반복 실패로 ${guard.remainingSec}초 동안 잠금되었습니다.`, 'error');
       }
 
-      const machineErr = checkMachineAttempt('admin', 'adminHpTrap');
+      const machineErr = checkMachineAttempt('admin', 'adminHpTrap', attemptSig);
       if (machineErr) {
         refreshAdminGuardUi();
         return setMsg('adminBypassFeedback', machineErr, 'error');
@@ -1512,8 +1620,8 @@
           guardClientTs: Date.now()
         });
         if (!res || !res.ok || !res.token || !res.user || String(res.user.role || '') !== 'admin') {
-          const failInfo = recordAuthFailure(bucketKey);
-          refreshAdminGuardUi();
+          const failInfo = recordAuthFailure(bucketKey, attemptSig);
+          refreshAdminGuardUi(failInfo.lockSec > 0);
           const suffix = failInfo.lockSec > 0 ? ` (${failInfo.lockSec}초 잠금)` : '';
           return setMsg('adminBypassFeedback', `${(res && res.error) || '관리자 암호가 올바르지 않습니다.'}${suffix}`, 'error');
         }
@@ -1532,7 +1640,7 @@
         verifiedSession = { token: res.token, user: res.user, role: 'admin', rulesAgreed: true };
         window.location.href = 'admin.html?bypass=1';
       } catch (_) {
-        recordAuthFailure(bucketKey);
+        recordAuthFailure(bucketKey, attemptSig);
         refreshAdminGuardUi();
         setMsg('adminBypassFeedback', '네트워크 오류가 발생했습니다.', 'error');
       } finally {
@@ -1581,7 +1689,9 @@
     }
 
     async function callApi(payload) {
-      if (window.App && typeof App.callApi === 'function') return App.callApi(payload);
+      if (window.App && typeof App.callApi === 'function') {
+        return App.callApi(payload, { includeToken: false, handleAuthError: false, cacheBust: true });
+      }
       const res = await fetch(GAS_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -1606,9 +1716,17 @@
       document.getElementById('tabLoginBtn').classList.toggle('is-active', tab === 'login');
       document.getElementById('tabRegisterBtn').classList.toggle('is-active', tab === 'register');
       document.getElementById('tabResetBtn').classList.toggle('is-active', tab === 'reset');
-      document.getElementById('paneLogin').classList.toggle('hidden', tab !== 'login');
-      document.getElementById('paneRegister').classList.toggle('hidden', tab !== 'register');
-      document.getElementById('paneReset').classList.toggle('hidden', tab !== 'reset');
+      const panes = { login: 'paneLogin', register: 'paneRegister', reset: 'paneReset' };
+      Object.entries(panes).forEach(([key, id]) => {
+        const el = document.getElementById(id);
+        const active = key === tab;
+        el.classList.toggle('hidden', !active);
+        if (active) {
+          el.classList.remove('pane-anim');
+          void el.offsetWidth;
+          el.classList.add('pane-anim');
+        }
+      });
       if (tab === 'login') {
         formOpenedAt.login = Date.now();
         autofillHintAt = 0;
@@ -1668,17 +1786,19 @@
 
       const btn = document.getElementById('loginSubmitBtn');
       const userIdVal = document.getElementById('loginUserId').value.trim();
+      const pwVal = document.getElementById('loginPassword').value;
+      const attemptSig = buildLoginAttemptSignature(userIdVal, pwVal);
       const bucketKey = getLoginGuardBucketKey();
 
       const guard = getGuardState(bucketKey);
       if (guard.remainingSec > 0) {
-        refreshLoginGuardUi();
+        refreshLoginGuardUi(true);
         return setMsg('mainFeedback', `반복 로그인 실패로 ${guard.remainingSec}초 동안 잠금되었습니다.`, 'error');
       }
 
       const machineErr = isPasswordAutofilled()
         ? checkRequestGapOnly('login')
-        : checkMachineAttempt('login', 'loginHpTrap');
+        : checkMachineAttempt('login', 'loginHpTrap', attemptSig);
       if (machineErr) {
         refreshLoginGuardUi();
         return setMsg('mainFeedback', machineErr, 'error');
@@ -1692,13 +1812,13 @@
         const res = await callApi({
           action: 'login',
           userId: userIdVal,
-          password: document.getElementById('loginPassword').value,
+          password: pwVal,
           deviceHash: dev.deviceHash,
           guardClientTs: Date.now()
         });
         if (!res || !res.ok) {
-          const failInfo = recordAuthFailure(bucketKey);
-          refreshLoginGuardUi();
+          const failInfo = recordAuthFailure(bucketKey, attemptSig);
+          refreshLoginGuardUi(failInfo.lockSec > 0);
           const suffix = failInfo.lockSec > 0 ? ` (${failInfo.lockSec}초 잠금)` : '';
           return setMsg('mainFeedback', `${(res && res.error) || '로그인 실패'}${suffix}`, 'error');
         }
@@ -1723,7 +1843,7 @@
         setMsg('mainFeedback', '');
         await proceedWithRulesGate({ token: res.token, user: userObj }, getDefaultPageByEnv(), res.rulesAgreed, true);
       } catch (_) {
-        recordAuthFailure(bucketKey);
+        recordAuthFailure(bucketKey, attemptSig);
         refreshLoginGuardUi();
         setMsg('mainFeedback', '네트워크 오류가 발생했습니다.', 'error');
       } finally {
@@ -1927,7 +2047,6 @@
       document.getElementById('maintenanceOverlay').classList.add('is-hidden');
       document.title = '로그인 // 스터디룸 예약 (동계)';
 
-      // rules.html 스냅샷 백그라운드 선로딩
       loadRulesSummaryFromRulesHtml(false);
 
       if (params.get('logout') === '1') {
