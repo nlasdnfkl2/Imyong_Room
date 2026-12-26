@@ -7,7 +7,7 @@
   <script>
     (function () {
       const p = new URLSearchParams(window.location.search);
-      if (p.get('quick') === '1') return;
+      if (p.get('quick') === '1' || p.get('checkout') === '1') return;
       const r = (p.get('room') || p.get('checkin') || '').replace(/^ROOM_/i, '').trim();
       if (r) window.location.replace('qr.html?room=' + encodeURIComponent(r));
     })();
@@ -38,6 +38,26 @@
     @media (max-width: 768px) {
       .page-wrap { padding: 12px; }
     }
+    .pc-checkout-banner {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      top: 14px;
+      width: min(calc(100% - 28px), 920px);
+      z-index: 26800;
+      background: var(--neo-yellow);
+      color: var(--black);
+      border: var(--border-thick);
+      box-shadow: var(--shadow-lg);
+      border-radius: 0;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .pc-checkout-banner.hidden { display: none !important; }
     .neo-topbar {
       animation: roomPanelIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
@@ -273,6 +293,17 @@
   </style>
 </head>
 <body class="theme-pc">
+  <div class="pc-checkout-banner hidden" id="pcCheckoutBanner" role="status" aria-live="polite">
+    <div style="min-width:0;flex:1;">
+      <div style="font-size:0.9rem;font-weight:900;">예약 완료 · 퇴실 알림</div>
+      <div id="pcCheckoutBannerText" style="font-size:0.8rem;font-weight:800;"></div>
+    </div>
+    <div class="row-actions">
+      <button type="button" class="btn black sm" id="pcCheckoutBannerGoBtn">퇴실 바로가기</button>
+      <button type="button" class="btn white sm" onclick="dismissCheckoutBanner()">닫기</button>
+    </div>
+  </div>
+
   <div class="loading-overlay" id="loadingOverlay" aria-live="polite" aria-busy="true">
     <div class="loading-card">
       <div class="pie-spinner"></div>
@@ -447,6 +478,7 @@
         <button type="button" class="btn sm white" onclick="closeModal('reserveDoneModal')">닫기</button>
       </div>
       <div id="reserveDoneSummary" class="done-summary"></div>
+      <button type="button" class="btn black full" onclick="goCheckoutWithSession(lastCreatedReservation)">퇴실 바로가기 (QR · 로그인 유지)</button>
       <div class="form-row-2">
         <button type="button" class="btn yellow" onclick="downloadIcsAction(lastCreatedReservation)">일정에 추가 (.ics)</button>
         <button type="button" class="btn black" onclick="openGoogleCalAction(lastCreatedReservation)">Google 캘린더</button>
@@ -552,6 +584,7 @@
     const SESSION_KEY = (window.App && App.SESSION_KEY) || 'imyong_room_session';
     const NOTICE_HIDE_KEY = (window.App && App.NOTICE_HIDE_KEY) || 'imyong_notice_hide_date';
     const DEVICE_KEY = (window.App && App.DEVICE_KEY) || 'imyong_device_token_v1';
+    const PENDING_CHECKOUT_KEY = 'imyong_pending_checkout';
     const RULES_URL = './rules.html';
     const RULES_SNAPSHOT_KEY = 'imyong_rules_snapshot_v1';
     const GAS_URL = (window.App && App.GAS_URL) || FALLBACK_GAS_URL;
@@ -613,6 +646,79 @@
     let lastCreatedReservation = null;
     let pendingVerifyDraft = null;
     let showPastReservations = false;
+
+    function readStoredSession() {
+      if (window.App && typeof App.getSession === 'function') {
+        const s = App.getSession();
+        if (s && s.token) return s;
+      }
+      try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch (_) { return null; }
+    }
+
+    function persistSession(sess) {
+      if (!sess) return;
+      if (window.App && typeof App.saveSession === 'function') {
+        App.saveSession(sess);
+        return;
+      }
+      try { localStorage.setItem(SESSION_KEY, JSON.stringify(sess)); } catch (_) {}
+    }
+
+    function goCheckoutWithSession(resObj) {
+      const currentSess = readStoredSession() || session;
+      if (!currentSess || !currentSess.token) {
+        return showSystemAlert('로그인 세션이 없습니다. 다시 로그인해 주세요.', '인증 필요', false);
+      }
+      persistSession(currentSess);
+      const target = resObj || lastCreatedReservation || null;
+      try {
+        if (target) sessionStorage.setItem(PENDING_CHECKOUT_KEY, JSON.stringify(target));
+      } catch (_) {}
+      const url = new URL('qr.html', window.location.href);
+      url.searchParams.set('checkout', '1');
+      if (target && target.resId) url.searchParams.set('resId', String(target.resId));
+      window.location.assign(url.toString());
+    }
+
+    function dismissCheckoutBanner() {
+      const banner = document.getElementById('pcCheckoutBanner');
+      if (banner) banner.classList.add('hidden');
+    }
+
+    async function notifyReservationCheckout(resObj) {
+      const target = resObj || lastCreatedReservation;
+      if (!target) return;
+      const summary = `${target.roomId}호 · ${target.date} ${target.startTime}~${target.endTime}`;
+
+      const banner = document.getElementById('pcCheckoutBanner');
+      const textEl = document.getElementById('pcCheckoutBannerText');
+      const goBtn = document.getElementById('pcCheckoutBannerGoBtn');
+      if (banner && textEl && goBtn) {
+        textEl.textContent = `${summary} 예약 확정 — 재로그인 없이 퇴실 가능`;
+        goBtn.onclick = () => goCheckoutWithSession(target);
+        banner.classList.remove('hidden');
+      }
+
+      if ('Notification' in window) {
+        try {
+          let perm = Notification.permission;
+          if (perm === 'default' && typeof Notification.requestPermission === 'function') {
+            perm = await Notification.requestPermission();
+          }
+          if (perm === 'granted') {
+            const n = new Notification('스터디룸 예약 완료 · 퇴실 바로가기', {
+              body: `${summary}\n눌러서 QR 퇴실 화면으로 이동하세요.`,
+              tag: `imyong-checkout-${target.resId || target.date}`
+            });
+            n.onclick = () => {
+              window.focus();
+              goCheckoutWithSession(target);
+              n.close();
+            };
+          }
+        } catch (_) {}
+      }
+    }
 
     function escapeHtml(str) {
       if (window.App && typeof App.escapeHtml === 'function') return App.escapeHtml(str);
@@ -822,7 +928,7 @@
       if (session) {
         session.rulesVersion = data.version;
         session.rulesAgreed = true;
-        try { localStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch (_) {}
+        persistSession(session);
       }
       flushConsentInBackground(uid, data.version);
       closeModal('privacyRulesModal');
@@ -842,7 +948,7 @@
       if (session) {
         session.rulesVersion = agreed ? data.version : verifiedRulesVersion;
         session.rulesAgreed = agreed;
-        try { localStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch (_) {}
+        persistSession(session);
       }
 
       if (agreed) return;
@@ -1338,6 +1444,7 @@
           pendingVerifyDraft = null;
           document.getElementById('reserveDoneTitle').textContent = '예약 반영이 확인되었습니다';
           openReserveDoneModal(confirmed);
+          await notifyReservationCheckout(confirmed);
         } else {
           showReserveResultModal({
             tag: '미반영',
@@ -1830,8 +1937,10 @@
 
         pendingVerifyDraft = null;
         closeModal('reserveModal');
+        const confirmed = Object.assign({}, draft, { resId: verified.resId || createdId });
         document.getElementById('reserveDoneTitle').textContent = '예약이 완료되고 반영 확인됨';
-        openReserveDoneModal(Object.assign({}, draft, { resId: verified.resId || createdId }));
+        openReserveDoneModal(confirmed);
+        await notifyReservationCheckout(confirmed);
       } finally {
         btn.disabled = false;
       }
@@ -2008,14 +2117,16 @@
       attachAdminGuard();
       const _qrParams = new URLSearchParams(window.location.search);
       const _isQuick = _qrParams.get('quick') === '1';
+      const _isCheckoutReturn = _qrParams.get('checkout') === '1';
       const _qrRoom = (_qrParams.get('room') || _qrParams.get('checkin') || '').replace(/^ROOM_/i, '').trim();
-      if (!_isQuick && _qrRoom) return window.location.replace(`qr.html?room=${encodeURIComponent(_qrRoom)}`);
+      if (!_isQuick && !_isCheckoutReturn && _qrRoom) return window.location.replace(`qr.html?room=${encodeURIComponent(_qrRoom)}`);
 
       const maintPromise = enforceMaintenanceFromIndex();
       loadRulesSummaryFromRulesHtml(false);
 
-      try { session = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch (_) {}
+      session = readStoredSession();
       if (!session || !session.token) return window.location.replace('index.html?expired=1');
+      if (_isCheckoutReturn) persistSession(session);
 
       const v = await callApi({ action: 'verifySession', token: session.token }, '세션 확인 중...');
       if (await maintPromise) return;
@@ -2027,7 +2138,7 @@
       if (v.user) {
         session.user = v.user;
         verifiedRole = String(v.user.role || 'member');
-        try { localStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch (_) {}
+        persistSession(session);
       } else {
         verifiedRole = 'member';
       }
