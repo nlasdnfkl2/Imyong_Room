@@ -529,6 +529,12 @@
         display: inline-block;
         flex-shrink: 0;
       }
+      .neo-expand-icon {
+        width: 14px;
+        height: 14px;
+        display: block;
+        flex-shrink: 0;
+      }
       .neo-bug-pre {
         margin: 0;
         padding: 10px;
@@ -647,6 +653,13 @@
       }
     `;
     document.head.appendChild(style);
+  }
+
+  function buildExpandIconSvg(collapse = false) {
+    if (collapse) {
+      return '<svg class="neo-expand-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 2.5V6H2.5M10 2.5V6H13.5M6 13.5V10H2.5M10 13.5V10H13.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/></svg>';
+    }
+    return '<svg class="neo-expand-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 2.5H2.5V6M10 2.5H13.5V6M6 13.5H2.5V10M10 13.5H13.5V10" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/></svg>';
   }
 
   function syncThemeToggleButton(mode) {
@@ -1790,7 +1803,7 @@
     };
   }
 
-  /* ───── 확장 유틸: STUDY TOOLS + 일반 모드 크게 보기(⌐¬) + 별도 퇴실 체크/영수증 팝업 ───── */
+  /* ───── 확장 유틸: STUDY TOOLS + 일반 모드 크게 보기 + 별도 퇴실 체크/영수증 팝업 ───── */
   const CHECKOUT_ITEMS = [
     { key: 'power', label: '콘센트·멀티탭 정리' },
     { key: 'board', label: '화이트보드 지움' },
@@ -1933,7 +1946,7 @@
     ov.innerHTML = `
       <div class="neo-focus-top">
         <span id="neoFocusTitle">크게 보기</span>
-        <button type="button" class="btn red sm" onclick="App.closeFocusClock()">⌐¬ 닫기</button>
+        <button type="button" class="btn red sm" onclick="App.closeFocusClock()">${buildExpandIconSvg(true)}<span>닫기</span></button>
       </div>
       <div class="neo-focus-center">
         <div id="neoFocusDigits" class="neo-focus-digits">02:30</div>
@@ -2004,7 +2017,7 @@
                 <button type="button" class="btn white sm" onclick="App.setQuickTimer(150)">2분 30초</button>
                 <button type="button" class="btn white sm" onclick="App.setQuickTimer(600)">10분</button>
                 <button type="button" class="btn black sm" onclick="App.toggleQuickTimer()">시작/정지</button>
-                <button type="button" class="btn yellow sm" title="크게 보기 (일반 모드)" aria-label="타이머 크게 보기" onclick="App.openFocusClock('timer')">⌐¬</button>
+                <button type="button" class="btn yellow sm" title="크게 보기 (일반 모드)" aria-label="타이머 크게 보기" onclick="App.openFocusClock('timer')">${buildExpandIconSvg(false)}</button>
               </div>
             </div>
           </div>
@@ -2016,7 +2029,7 @@
                 <button type="button" class="btn black sm" onclick="App.toggleQuickStopwatch()">시작/정지</button>
                 <button type="button" class="btn yellow sm" onclick="App.lapQuickStopwatch()">랩</button>
                 <button type="button" class="btn white sm" onclick="App.resetQuickStopwatch()">초기화</button>
-                <button type="button" class="btn yellow sm" title="크게 보기 (일반 모드)" aria-label="스톱워치 크게 보기" onclick="App.openFocusClock('stopwatch')">⌐¬</button>
+                <button type="button" class="btn yellow sm" title="크게 보기 (일반 모드)" aria-label="스톱워치 크게 보기" onclick="App.openFocusClock('stopwatch')">${buildExpandIconSvg(false)}</button>
               </div>
             </div>
             <ul id="neoStopwatchLaps" class="neo-lap-list"></ul>
