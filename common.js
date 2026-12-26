@@ -3,6 +3,9 @@
 
   const CONFIG = {
     GAS_URL: 'https://script.google.com/macros/s/AKfycbwOW3e1P7ytnEFfPmGA4GMC_EaeOsGD_c0nT_wmQa31kMdFEOtHMJZgf3tHpWlXX-Bh/exec',
+    BUG_REPORT_EMAIL: 'nn80300@naver.com',
+    BUG_REPORT_GAS_URL: '',
+    BUG_REPORT_ACTION: 'reportBug',
     REPO_API: 'https://api.github.com/repos/nlasdnfkl2/Imyong_Room/commits/main',
     SHA_KEY: 'imyong_gh_commit_sha',
     RELOAD_GUARD_KEY: 'imyong_gh_reload_guard',
@@ -39,6 +42,46 @@
   let deferredInstallPrompt = null;
   let installedListenerBound = false;
   let themeLayoutObserver = null;
+  let bugListenersBound = false;
+  const recentBugLogs = [];
+  const MAX_BUG_LOGS = 20;
+
+  function sanitizeLogText(val) {
+    return String(val || '')
+      .replace(/(token|password|passwd|secret|authorization)=[^&\s]+/gi, '$1=[REDACTED]')
+      .slice(0, 400);
+  }
+
+  function pushBugLog(kind, message, meta = '') {
+    recentBugLogs.push({
+      at: new Date().toISOString(),
+      kind: String(kind || 'log'),
+      message: sanitizeLogText(message),
+      meta: sanitizeLogText(meta)
+    });
+    if (recentBugLogs.length > MAX_BUG_LOGS) recentBugLogs.shift();
+  }
+
+  function bindBugTelemetry() {
+    if (bugListenersBound) return;
+    bugListenersBound = true;
+    const origError = global.console && global.console.error;
+    if (typeof origError === 'function') {
+      global.console.error = function (...args) {
+        try {
+          pushBugLog('console.error', args.map(a => (typeof a === 'object' ? JSON.stringify(a) : String(a))).join(' '));
+        } catch (_) {}
+        return origError.apply(this, args);
+      };
+    }
+    global.addEventListener('error', (ev) => {
+      pushBugLog('window.error', ev && ev.message, ev && ev.filename ? `${ev.filename}:${ev.lineno}:${ev.colno}` : '');
+    });
+    global.addEventListener('unhandledrejection', (ev) => {
+      const reason = ev && ev.reason;
+      pushBugLog('promise.rejection', reason && reason.message ? reason.message : reason);
+    });
+  }
 
   /* ───── 테마 전환 (다중 저장소 기억 + UI 간섭 최소화) ───── */
   function normalizeTheme(val) {
@@ -188,11 +231,11 @@
         color: #0C0C0C;
         border-color: #0C0C0C;
       }
-      .neo-theme-toggle-btn {
+      .neo-theme-toggle-btn,
+      .neo-bug-report-btn {
         --theme-offset-bottom: 0px;
         position: fixed;
         right: max(14px, env(safe-area-inset-right));
-        bottom: calc(max(14px, env(safe-area-inset-bottom)) + var(--theme-offset-bottom));
         z-index: 99990;
         display: inline-flex;
         align-items: center;
@@ -201,8 +244,6 @@
         padding: 0 10px;
         border: 2px solid #0C0C0C;
         border-radius: 0;
-        background: #F5F5F0;
-        color: #0C0C0C;
         box-shadow: 2px 2px 0 #0C0C0C;
         font-family: inherit;
         font-size: 0.7rem;
@@ -212,6 +253,17 @@
         opacity: 0.58;
         cursor: pointer;
         transition: opacity 0.14s ease, transform 0.09s ease, box-shadow 0.09s ease, background-color 0.1s ease, color 0.1s ease;
+      }
+      .neo-theme-toggle-btn {
+        bottom: calc(max(14px, env(safe-area-inset-bottom)) + var(--theme-offset-bottom));
+        background: #F5F5F0;
+        color: #0C0C0C;
+      }
+      .neo-bug-report-btn {
+        bottom: calc(max(14px, env(safe-area-inset-bottom)) + var(--theme-offset-bottom) + 42px);
+        background: var(--neo-red-soft, #fee2e2);
+        color: var(--neo-red-text, #7f1d1d);
+        border-color: var(--neo-red-line, #dc2626);
       }
       .neo-theme-toggle-btn:hover,
       .neo-theme-toggle-btn:focus-visible {
@@ -223,7 +275,19 @@
         outline: 2px solid #0C0C0C;
         outline-offset: 2px;
       }
-      .neo-theme-toggle-btn:active {
+      .neo-bug-report-btn:hover,
+      .neo-bug-report-btn:focus-visible {
+        opacity: 1;
+        background: #ff5c5c;
+        color: #0C0C0C;
+        border-color: #0C0C0C;
+        transform: translate(-1px, -1px);
+        box-shadow: 3px 3px 0 #0C0C0C;
+        outline: 2px solid #0C0C0C;
+        outline-offset: 2px;
+      }
+      .neo-theme-toggle-btn:active,
+      .neo-bug-report-btn:active {
         opacity: 1;
         transform: translate(1px, 1px);
         box-shadow: none;
@@ -240,7 +304,8 @@
         color: #0C0C0C;
         border-color: #FFDE00;
       }
-      .neo-theme-toggle-btn.is-obscured {
+      .neo-theme-toggle-btn.is-obscured,
+      .neo-bug-report-btn.is-obscured {
         opacity: 0;
         pointer-events: none;
       }
@@ -252,15 +317,34 @@
         display: inline-block;
         flex-shrink: 0;
       }
+      .neo-bug-pre {
+        margin: 0;
+        padding: 10px;
+        max-height: 210px;
+        overflow: auto;
+        border: 2px solid var(--black);
+        background: var(--paper-soft);
+        color: var(--black);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.72rem;
+        line-height: 1.45;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
       @media (max-width: 600px) {
-        .neo-theme-toggle-btn {
+        .neo-theme-toggle-btn,
+        .neo-bug-report-btn {
           height: 30px;
           padding: 0 8px;
           font-size: 0.66rem;
         }
+        .neo-bug-report-btn {
+          bottom: calc(max(14px, env(safe-area-inset-bottom)) + var(--theme-offset-bottom) + 38px);
+        }
       }
       @media print {
-        .neo-theme-toggle-btn { display: none !important; }
+        .neo-theme-toggle-btn,
+        .neo-bug-report-btn { display: none !important; }
       }
     `;
     document.head.appendChild(style);
@@ -277,13 +361,14 @@
 
   function syncThemeToggleLayout() {
     const btn = document.getElementById('neoThemeToggleBtn');
-    if (!btn) return;
+    const bugBtn = document.getElementById('neoBugReportBtn');
+    if (!btn && !bugBtn) return;
 
     const maint = document.getElementById('maintenanceOverlay');
     const loading = document.getElementById('loadingOverlay');
     const maintActive = !!(maint && !maint.classList.contains('is-hidden'));
     const loadingActive = !!(loading && loading.classList.contains('is-active'));
-    btn.classList.toggle('is-obscured', maintActive || loadingActive);
+    const obscured = maintActive || loadingActive;
 
     const adminBtn = document.querySelector('.admin-corner-btn');
     let offset = 0;
@@ -293,7 +378,216 @@
         offset = Math.round(rect.height + 8);
       }
     }
-    btn.style.setProperty('--theme-offset-bottom', `${offset}px`);
+
+    if (btn) {
+      btn.classList.toggle('is-obscured', obscured);
+      btn.style.setProperty('--theme-offset-bottom', `${offset}px`);
+    }
+    if (bugBtn) {
+      bugBtn.classList.toggle('is-obscured', obscured);
+      bugBtn.style.setProperty('--theme-offset-bottom', `${offset}px`);
+    }
+  }
+
+  function buildBugContextSnapshot(userNote = '') {
+    const s = getSession();
+    const user = s && s.user ? s.user : null;
+    const activeModals = Array.from(document.querySelectorAll('.modal-backdrop.is-open')).map(el => el.id || '(unnamed)');
+    const nav = global.navigator || {};
+    const conn = nav.connection || nav.mozConnection || nav.webkitConnection || null;
+    return {
+      reportedAt: new Date().toISOString(),
+      recipient: CONFIG.BUG_REPORT_EMAIL,
+      pageUrl: global.location ? global.location.href : '',
+      referrer: document.referrer || '',
+      title: document.title || '',
+      commitSha: localStorage.getItem(CONFIG.SHA_KEY) || '',
+      rulesVersion: global.RULES_VERSION || CONFIG.RULES_VERSION,
+      themeMode: getThemeMode(),
+      isMobileEnv: isMobileEnv(),
+      online: typeof nav.onLine === 'boolean' ? nav.onLine : true,
+      connectionType: conn ? (conn.effectiveType || conn.type || '') : '',
+      viewport: `${global.innerWidth}x${global.innerHeight}`,
+      screen: `${screen.width}x${screen.height}x${screen.colorDepth}`,
+      dpr: global.devicePixelRatio || 1,
+      language: nav.language || '',
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || '',
+      userAgent: nav.userAgent || '',
+      hasSession: !!(s && s.token),
+      userRole: user ? String(user.role || 'user') : 'guest',
+      userIdMasked: user && user.userId ? `${String(user.userId).slice(0, 2)}***` : '',
+      activeModals,
+      loadingCounter,
+      deviceToken: getOrCreateDeviceToken(),
+      userNote: String(userNote || '').trim(),
+      recentLogs: recentBugLogs.slice(-MAX_BUG_LOGS)
+    };
+  }
+
+  function formatBugReportText(snap) {
+    const logsText = (snap.recentLogs || []).length
+      ? snap.recentLogs.map(l => `- [${l.at}] (${l.kind}) ${l.message}${l.meta ? ` @ ${l.meta}` : ''}`).join('\n')
+      : '(기록된 오류 로그 없음)';
+    return [
+      `수신: ${snap.recipient}`,
+      `발생 시각: ${snap.reportedAt}`,
+      `페이지: ${snap.pageUrl}`,
+      `제목: ${snap.title}`,
+      `커밋 SHA: ${snap.commitSha || '-'} / 규정: ${snap.rulesVersion}`,
+      `테마: ${snap.themeMode} / 환경: ${snap.isMobileEnv ? 'mobile' : 'desktop'} / 온라인: ${snap.online} (${snap.connectionType || '-'})`,
+      `화면: ${snap.viewport} (screen ${snap.screen}, dpr ${snap.dpr})`,
+      `세션: ${snap.hasSession ? `있음 (${snap.userRole}, ${snap.userIdMasked || '-'})` : '없음'}`,
+      `활성 모달: ${snap.activeModals.length ? snap.activeModals.join(', ') : '없음'} / 로딩카운터: ${snap.loadingCounter}`,
+      `기기 토큰: ${snap.deviceToken}`,
+      `UA: ${snap.userAgent}`,
+      '',
+      '[사용자 설명]',
+      snap.userNote || '(미입력)',
+      '',
+      '[최근 오류/콘솔 로그]',
+      logsText
+    ].join('\n');
+  }
+
+  function openMailtoBugReport(snap) {
+    const subject = encodeURIComponent(`[Imyong_Room 오류신고] ${snap.title || '페이지'} (${snap.reportedAt.slice(0, 16)})`);
+    const body = encodeURIComponent(formatBugReportText(snap).slice(0, 6000));
+    global.location.href = `mailto:${encodeURIComponent(CONFIG.BUG_REPORT_EMAIL)}?subject=${subject}&body=${body}`;
+  }
+
+  async function sendBugReportToGas(snap) {
+    if (!CONFIG.BUG_REPORT_GAS_URL) return { ok: false, reason: 'NO_ENDPOINT' };
+    try {
+      const res = await fetch(CONFIG.BUG_REPORT_GAS_URL, {
+        method: 'POST',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: CONFIG.BUG_REPORT_ACTION,
+          to: CONFIG.BUG_REPORT_EMAIL,
+          snapshot: snap,
+          formattedText: formatBugReportText(snap)
+        })
+      });
+      const text = await res.text();
+      try {
+        const json = JSON.parse(text);
+        return json && json.ok ? { ok: true } : { ok: false, reason: (json && json.error) || 'GAS_ERR' };
+      } catch (_) {
+        return { ok: res.ok, reason: 'NON_JSON' };
+      }
+    } catch (_) {
+      return { ok: false, reason: 'NETWORK' };
+    }
+  }
+
+  function ensureBugReportModal() {
+    if (document.getElementById('neoBugReportModal')) return;
+    const md = document.createElement('div');
+    md.id = 'neoBugReportModal';
+    md.className = 'modal-backdrop';
+    md.style.zIndex = '26000';
+    md.innerHTML = `
+      <div class="modal-card" style="max-width:560px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:var(--border-md);padding-bottom:8px;">
+          <strong>오류 신고 (${escapeHtml(CONFIG.BUG_REPORT_EMAIL)})</strong>
+          <button type="button" class="btn red sm" onclick="App.closeModal('neoBugReportModal')">닫기</button>
+        </div>
+        <div class="field">
+          <label for="neoBugNoteInput">어떤 동작 중 오류가 발생했나요?</label>
+          <textarea id="neoBugNoteInput" rows="3" placeholder="예: 예약 확정 후 목록에 반영되지 않음, QR 버튼 무반응 등"></textarea>
+        </div>
+        <div class="field">
+          <label for="neoBugSnapshotPre">자동 수집된 현재 상황 (토큰·비밀번호 제외)</label>
+          <pre id="neoBugSnapshotPre" class="neo-bug-pre"></pre>
+        </div>
+        <div id="neoBugStatusBox" class="feedback-box"></div>
+        <div class="row-actions" style="justify-content:flex-end;">
+          <button type="button" class="btn white sm" id="neoBugCopyBtn">내용 복사</button>
+          <button type="button" class="btn black sm" id="neoBugMailtoBtn">메일 앱 열기</button>
+          <button type="button" class="btn red sm" id="neoBugSendBtn">자동 전송</button>
+        </div>
+      </div>`;
+    document.body.appendChild(md);
+
+    document.getElementById('neoBugCopyBtn').addEventListener('click', async () => {
+      const note = document.getElementById('neoBugNoteInput').value;
+      const text = formatBugReportText(buildBugContextSnapshot(note));
+      const box = document.getElementById('neoBugStatusBox');
+      try {
+        await navigator.clipboard.writeText(text);
+        box.className = 'feedback-box is-show is-ok';
+        box.textContent = '신고 내용을 클립보드에 복사했습니다.';
+      } catch (_) {
+        box.className = 'feedback-box is-show is-error';
+        box.textContent = '클립보드 복사에 실패했습니다. 위 텍스트를 직접 선택해 복사해 주세요.';
+      }
+    });
+
+    document.getElementById('neoBugMailtoBtn').addEventListener('click', () => {
+      const note = document.getElementById('neoBugNoteInput').value;
+      openMailtoBugReport(buildBugContextSnapshot(note));
+    });
+
+    document.getElementById('neoBugSendBtn').addEventListener('click', async () => {
+      const note = document.getElementById('neoBugNoteInput').value;
+      const snap = buildBugContextSnapshot(note);
+      const box = document.getElementById('neoBugStatusBox');
+      const sendBtn = document.getElementById('neoBugSendBtn');
+      sendBtn.disabled = true;
+      box.className = 'feedback-box is-show is-ok';
+      box.textContent = `${CONFIG.BUG_REPORT_EMAIL}로 전송을 시도하는 중입니다...`;
+
+      const res = await sendBugReportToGas(snap);
+      sendBtn.disabled = false;
+      if (res.ok) {
+        box.className = 'feedback-box is-show is-ok';
+        box.textContent = '자동 메일 전송이 접수되었습니다.';
+        return;
+      }
+      box.className = 'feedback-box is-show is-error';
+      box.textContent = '자동 전송 엔드포인트가 미설정되었거나 실패했습니다. 메일 앱으로 전환합니다.';
+      openMailtoBugReport(snap);
+    });
+  }
+
+  function openBugReportModal(prefillNote = '') {
+    ensureThemeStyles();
+    ensureBugReportModal();
+    const noteEl = document.getElementById('neoBugNoteInput');
+    const preEl = document.getElementById('neoBugSnapshotPre');
+    const boxEl = document.getElementById('neoBugStatusBox');
+    if (prefillNote && noteEl) noteEl.value = prefillNote;
+    if (boxEl) {
+      boxEl.className = 'feedback-box';
+      boxEl.textContent = '';
+    }
+    const refreshSnap = () => {
+      if (preEl) preEl.textContent = formatBugReportText(buildBugContextSnapshot(noteEl ? noteEl.value : ''));
+    };
+    refreshSnap();
+    if (noteEl && !noteEl.dataset.boundSnap) {
+      noteEl.dataset.boundSnap = '1';
+      noteEl.addEventListener('input', refreshSnap);
+    }
+    openModal('neoBugReportModal');
+  }
+
+  function ensureBugReportButton() {
+    if (!document.body) return;
+    ensureThemeStyles();
+    let btn = document.getElementById('neoBugReportBtn');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'neoBugReportBtn';
+      btn.className = 'neo-bug-report-btn';
+      btn.textContent = 'BUG';
+      btn.title = `현재 상황 기록 후 ${CONFIG.BUG_REPORT_EMAIL}로 오류 신고`;
+      btn.addEventListener('click', () => openBugReportModal());
+      document.body.appendChild(btn);
+    }
+    syncThemeToggleLayout();
   }
 
   function applyThemeMode(mode, persist = true) {
@@ -327,6 +621,7 @@
       btn.addEventListener('click', () => toggleThemeMode());
       document.body.appendChild(btn);
     }
+    ensureBugReportButton();
     syncThemeToggleButton(getThemeMode());
     syncThemeToggleLayout();
 
@@ -575,13 +870,20 @@
       });
       const text = await res.text();
       let json;
-      try { json = JSON.parse(text); } catch (_) { return { ok: false, error: '서버 응답 형식 오류' }; }
+      try { json = JSON.parse(text); } catch (_) {
+        pushBugLog('api.parse', '서버 응답 형식 오류', payload.action || '');
+        return { ok: false, error: '서버 응답 형식 오류' };
+      }
+      if (json && json.ok === false) {
+        pushBugLog('api.error', json.error || '요청 실패', payload.action || '');
+      }
       if (handleAuthError && json && json.authError) {
         clearSession();
         window.location.replace('index.html?expired=1');
       }
       return json;
     } catch (_) {
+      pushBugLog('api.network', '네트워크 오류', payload.action || '');
       return { ok: false, error: '네트워크 오류가 발생했습니다.' };
     } finally {
       if (loadingMessage) hideLoading();
@@ -1047,6 +1349,7 @@
     };
   }
 
+  bindBugTelemetry();
   applyThemeMode(getThemeMode(), true);
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', ensureThemeToggleButton, { once: true });
@@ -1066,6 +1369,7 @@
   global.App = {
     CONFIG, TIME_SLOTS, END_SLOTS,
     getThemeMode, setThemeMode, toggleThemeMode, applyThemeMode, ensureThemeToggleButton, syncThemeToggleLayout,
+    ensureBugReportButton, openBugReportModal, buildBugContextSnapshot, formatBugReportText,
     escapeHtml, toMin, minsToHhmm, todayIso, addDaysIso, getDayOfWeek, nowMinutes, currentBlockHhmm,
     getCurrentAndNextTimeSlots, isReservationEnded, sleep,
     ensureSharedUI, openModal, closeModal, showLoading, hideLoading, showSystemAlert,
