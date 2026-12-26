@@ -392,10 +392,14 @@
       .neo-ext-fab {
         --theme-offset-bottom: 0px;
         position: fixed;
-        right: max(14px, env(safe-area-inset-right));
+        left: auto !important;
+        right: max(14px, env(safe-area-inset-right)) !important;
+        width: auto !important;
+        max-width: calc(100vw - 28px);
         z-index: 99990;
         display: inline-flex;
         align-items: center;
+        justify-content: center;
         gap: 5px;
         height: 34px;
         padding: 0 10px;
@@ -407,7 +411,8 @@
         font-weight: 900;
         letter-spacing: 0.05em;
         line-height: 1;
-        opacity: 0.58;
+        white-space: nowrap;
+        opacity: 0.72;
         cursor: pointer;
         transition: opacity 0.14s ease, transform 0.09s ease, box-shadow 0.09s ease, background-color 0.1s ease, color 0.1s ease;
       }
@@ -499,8 +504,8 @@
       .neo-bug-report-btn.is-obscured,
       .neo-kaeru-toggle-btn.is-obscured,
       .neo-ext-fab.is-obscured {
-        opacity: 0;
-        pointer-events: none;
+        opacity: 0 !important;
+        pointer-events: none !important;
       }
       .neo-theme-swatch {
         width: 8px;
@@ -541,6 +546,61 @@
         padding-top: 4px;
         border-top: 1px dashed var(--black);
       }
+      /* 일반 모드 크게 보기 (주소창 가리지는 않음) */
+      .neo-focus-overlay {
+        position: fixed;
+        inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+        z-index: 26500;
+        display: none;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 20px;
+        background: var(--bg, #F5F5F0);
+        color: var(--black, #0C0C0C);
+        border: 4px solid var(--black, #0C0C0C);
+        box-sizing: border-box;
+      }
+      .neo-focus-overlay.is-open {
+        display: flex;
+      }
+      .neo-focus-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        border-bottom: 3px solid var(--black, #0C0C0C);
+        padding-bottom: 10px;
+        font-weight: 900;
+        font-size: 1rem;
+      }
+      .neo-focus-center {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 24px;
+        min-height: 0;
+      }
+      .neo-focus-digits {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: clamp(3.6rem, 16vw, 10.5rem);
+        font-weight: 900;
+        line-height: 1;
+        letter-spacing: 0.04em;
+        text-align: center;
+      }
+      .neo-focus-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px;
+      }
+      .neo-focus-laps {
+        width: min(560px, 100%);
+        max-height: 18vh;
+        margin: 0;
+      }
       @media (max-width: 600px) {
         .neo-theme-toggle-btn,
         .neo-bug-report-btn,
@@ -564,7 +624,8 @@
         .neo-theme-toggle-btn,
         .neo-bug-report-btn,
         .neo-kaeru-toggle-btn,
-        .neo-ext-fab { display: none !important; }
+        .neo-ext-fab,
+        .neo-focus-overlay { display: none !important; }
       }
     `;
     document.head.appendChild(style);
@@ -588,9 +649,11 @@
 
     const maint = document.getElementById('maintenanceOverlay');
     const loading = document.getElementById('loadingOverlay');
+    const openModalEl = document.querySelector('.modal-backdrop.is-open');
+    const focusOverlayEl = document.querySelector('.neo-focus-overlay.is-open');
     const maintActive = !!(maint && !maint.classList.contains('is-hidden'));
     const loadingActive = !!(loading && loading.classList.contains('is-active'));
-    const obscured = maintActive || loadingActive;
+    const obscured = maintActive || loadingActive || !!openModalEl || !!focusOverlayEl;
 
     const adminBtn = document.querySelector('.admin-corner-btn');
     let offset = 0;
@@ -1115,8 +1178,16 @@
     syncThemeToggleLayout();
   }
 
-  function openModal(id) { const el = document.getElementById(id); if (el) el.classList.add('is-open'); }
-  function closeModal(id) { const el = document.getElementById(id); if (el) el.classList.remove('is-open'); }
+  function openModal(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.add('is-open');
+    syncThemeToggleLayout();
+  }
+  function closeModal(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('is-open');
+    syncThemeToggleLayout();
+  }
 
   function showLoading(msg = '서버와 통신 중입니다...') {
     ensureSharedUI();
@@ -1698,7 +1769,7 @@
     };
   }
 
-  /* ───── 확장 유틸: STUDY TOOLS (타이머·스톱워치·메모) + 별도 퇴실 체크/영수증 팝업 ───── */
+  /* ───── 확장 유틸: STUDY TOOLS + 일반 모드 크게 보기(⌐¬) + 별도 퇴실 체크/영수증 팝업 ───── */
   const CHECKOUT_ITEMS = [
     { key: 'power', label: '콘센트·멀티탭 정리' },
     { key: 'board', label: '화이트보드 지움' },
@@ -1785,6 +1856,7 @@
   let neoStopwatchElapsedMs = 0;
   let neoStopwatchStartMs = 0;
   let neoStopwatchLaps = [];
+  let activeFocusMode = null; // 'timer' | 'stopwatch' | null
   let activeCheckoutReservation = null;
 
   function formatTimer(sec) {
@@ -1801,16 +1873,92 @@
     return `${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}.${String(cs).padStart(2, '0')}`;
   }
 
-  function renderStopwatchLaps() {
-    const list = document.getElementById('neoStopwatchLaps');
-    if (!list) return;
-    if (!neoStopwatchLaps.length) {
-      list.innerHTML = '<li>랩 기록 없음</li>';
-      return;
+  function syncClockDisplays() {
+    const tText = formatTimer(neoTimerSec);
+    const swText = formatStopwatch(getCurrentStopwatchMs());
+    const tEl = document.getElementById('neoTimerDisplay');
+    const swEl = document.getElementById('neoStopwatchDisplay');
+    if (tEl) tEl.textContent = tText;
+    if (swEl) swEl.textContent = swText;
+
+    const focusDigits = document.getElementById('neoFocusDigits');
+    if (focusDigits && activeFocusMode) {
+      focusDigits.textContent = activeFocusMode === 'timer' ? tText : swText;
     }
-    list.innerHTML = neoStopwatchLaps
-      .map((lap, i) => `<li>LAP ${neoStopwatchLaps.length - i} · ${escapeHtml(lap.split)} (누적 ${escapeHtml(lap.total)})</li>`)
-      .join('');
+  }
+
+  function renderStopwatchLaps() {
+    const html = neoStopwatchLaps.length
+      ? neoStopwatchLaps
+          .map((lap, i) => `<li>LAP ${neoStopwatchLaps.length - i} · ${escapeHtml(lap.split)} (누적 ${escapeHtml(lap.total)})</li>`)
+          .join('')
+      : '<li>랩 기록 없음</li>';
+    const list = document.getElementById('neoStopwatchLaps');
+    if (list) list.innerHTML = html;
+    const focusList = document.getElementById('neoFocusLaps');
+    if (focusList) {
+      focusList.style.display = activeFocusMode === 'stopwatch' ? 'block' : 'none';
+      focusList.innerHTML = html;
+    }
+  }
+
+  function ensureFocusClockOverlay() {
+    if (document.getElementById('neoFocusClockOverlay')) return;
+    const ov = document.createElement('div');
+    ov.id = 'neoFocusClockOverlay';
+    ov.className = 'neo-focus-overlay';
+    ov.setAttribute('role', 'dialog');
+    ov.setAttribute('aria-modal', 'true');
+    ov.innerHTML = `
+      <div class="neo-focus-top">
+        <span id="neoFocusTitle">크게 보기</span>
+        <button type="button" class="btn red sm" onclick="App.closeFocusClock()">⌐¬ 닫기</button>
+      </div>
+      <div class="neo-focus-center">
+        <div id="neoFocusDigits" class="neo-focus-digits">02:30</div>
+        <div id="neoFocusActions" class="neo-focus-actions"></div>
+        <ul id="neoFocusLaps" class="neo-lap-list neo-focus-laps" style="display:none;"></ul>
+      </div>
+      <div style="font-size:0.75rem;font-weight:800;text-align:center;opacity:0.78;">일반 모드 크게 보기 (주소창 유지)</div>`;
+    document.body.appendChild(ov);
+  }
+
+  function openFocusClock(mode) {
+    ensureThemeStyles();
+    ensureFocusClockOverlay();
+    activeFocusMode = mode === 'stopwatch' ? 'stopwatch' : 'timer';
+
+    const titleEl = document.getElementById('neoFocusTitle');
+    const actionsEl = document.getElementById('neoFocusActions');
+    if (titleEl) {
+      titleEl.textContent = activeFocusMode === 'timer' ? '타이머 크게 보기' : '스톱워치 크게 보기';
+    }
+    if (actionsEl) {
+      actionsEl.innerHTML = activeFocusMode === 'timer'
+        ? `
+          <button type="button" class="btn white" onclick="App.setQuickTimer(150)">2분 30초</button>
+          <button type="button" class="btn white" onclick="App.setQuickTimer(600)">10분</button>
+          <button type="button" class="btn black" onclick="App.toggleQuickTimer()">시작/정지</button>
+        `
+        : `
+          <button type="button" class="btn black" onclick="App.toggleQuickStopwatch()">시작/정지</button>
+          <button type="button" class="btn yellow" onclick="App.lapQuickStopwatch()">랩</button>
+          <button type="button" class="btn white" onclick="App.resetQuickStopwatch()">초기화</button>
+        `;
+    }
+
+    syncClockDisplays();
+    renderStopwatchLaps();
+    const ov = document.getElementById('neoFocusClockOverlay');
+    if (ov) ov.classList.add('is-open');
+    syncThemeToggleLayout();
+  }
+
+  function closeFocusClock() {
+    activeFocusMode = null;
+    const ov = document.getElementById('neoFocusClockOverlay');
+    if (ov) ov.classList.remove('is-open');
+    syncThemeToggleLayout();
   }
 
   function openQuickToolsModal() {
@@ -1822,7 +1970,7 @@
       md.className = 'modal-backdrop';
       md.style.zIndex = '25500';
       md.innerHTML = `
-        <div class="modal-card" style="max-width:500px;">
+        <div class="modal-card" style="max-width:520px;">
           <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:var(--border-md);padding-bottom:8px;">
             <strong>STUDY TOOLS</strong>
             <button type="button" class="btn red sm" onclick="App.closeModal('neoQuickToolsModal')">닫기</button>
@@ -1835,6 +1983,7 @@
                 <button type="button" class="btn white sm" onclick="App.setQuickTimer(150)">2분 30초</button>
                 <button type="button" class="btn white sm" onclick="App.setQuickTimer(600)">10분</button>
                 <button type="button" class="btn black sm" onclick="App.toggleQuickTimer()">시작/정지</button>
+                <button type="button" class="btn yellow sm" title="크게 보기 (일반 모드)" aria-label="타이머 크게 보기" onclick="App.openFocusClock('timer')">⌐¬</button>
               </div>
             </div>
           </div>
@@ -1846,6 +1995,7 @@
                 <button type="button" class="btn black sm" onclick="App.toggleQuickStopwatch()">시작/정지</button>
                 <button type="button" class="btn yellow sm" onclick="App.lapQuickStopwatch()">랩</button>
                 <button type="button" class="btn white sm" onclick="App.resetQuickStopwatch()">초기화</button>
+                <button type="button" class="btn yellow sm" title="크게 보기 (일반 모드)" aria-label="스톱워치 크게 보기" onclick="App.openFocusClock('stopwatch')">⌐¬</button>
               </div>
             </div>
             <ul id="neoStopwatchLaps" class="neo-lap-list"></ul>
@@ -1871,10 +2021,7 @@
       }
     }
 
-    const timerEl = document.getElementById('neoTimerDisplay');
-    if (timerEl) timerEl.textContent = formatTimer(neoTimerSec);
-    const swEl = document.getElementById('neoStopwatchDisplay');
-    if (swEl) swEl.textContent = formatStopwatch(getCurrentStopwatchMs());
+    syncClockDisplays();
     renderStopwatchLaps();
 
     const memoEl = document.getElementById('neoStudyMemoInput');
@@ -1888,8 +2035,7 @@
   function setQuickTimer(sec) {
     if (neoTimerHandle) { clearInterval(neoTimerHandle); neoTimerHandle = null; }
     neoTimerSec = Math.max(0, Number(sec) || 0);
-    const el = document.getElementById('neoTimerDisplay');
-    if (el) el.textContent = formatTimer(neoTimerSec);
+    syncClockDisplays();
   }
   function toggleQuickTimer() {
     if (neoTimerHandle) {
@@ -1899,8 +2045,7 @@
     }
     neoTimerHandle = setInterval(() => {
       neoTimerSec = Math.max(0, neoTimerSec - 1);
-      const el = document.getElementById('neoTimerDisplay');
-      if (el) el.textContent = formatTimer(neoTimerSec);
+      syncClockDisplays();
       if (neoTimerSec === 0) {
         clearInterval(neoTimerHandle);
         neoTimerHandle = null;
@@ -1918,14 +2063,12 @@
       neoStopwatchElapsedMs = getCurrentStopwatchMs();
       clearInterval(neoStopwatchHandle);
       neoStopwatchHandle = null;
-      const el = document.getElementById('neoStopwatchDisplay');
-      if (el) el.textContent = formatStopwatch(neoStopwatchElapsedMs);
+      syncClockDisplays();
       return;
     }
     neoStopwatchStartMs = Date.now();
     neoStopwatchHandle = setInterval(() => {
-      const el = document.getElementById('neoStopwatchDisplay');
-      if (el) el.textContent = formatStopwatch(getCurrentStopwatchMs());
+      syncClockDisplays();
     }, 50);
   }
   function lapQuickStopwatch() {
@@ -1944,8 +2087,7 @@
     neoStopwatchElapsedMs = 0;
     neoStopwatchStartMs = 0;
     neoStopwatchLaps = [];
-    const el = document.getElementById('neoStopwatchDisplay');
-    if (el) el.textContent = formatStopwatch(0);
+    syncClockDisplays();
     renderStopwatchLaps();
   }
   function clearStudyMemo() {
@@ -2139,7 +2281,7 @@
     getThemeMode, setThemeMode, toggleThemeMode, applyThemeMode, ensureThemeToggleButton, syncThemeToggleLayout,
     isKaeruMode: () => kaeruModeEnabled, toggleKaeruMode, ensureKaeruToggleButton,
     ensureBugReportButton, openBugReportModal, openFeedbackModal, openBugReportFromAlert, buildBugContextSnapshot, formatBugReportText,
-    openQuickToolsModal, setQuickTimer, toggleQuickTimer,
+    openQuickToolsModal, openFocusClock, closeFocusClock, setQuickTimer, toggleQuickTimer,
     toggleQuickStopwatch, lapQuickStopwatch, resetQuickStopwatch, clearStudyMemo,
     isCheckoutPassWindow, openCheckoutPassModal, copyPassReceipt,
     saveQuickCheckout, simulateRoomConflict, buildPassReceiptText,
