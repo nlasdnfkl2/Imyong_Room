@@ -800,11 +800,11 @@
             <input type="text" class="hp-trap" id="loginHpTrap" tabindex="-1" autocomplete="off" aria-hidden="true">
             <div class="field">
               <label for="loginUserId">이름 (또는 아이디)</label>
-              <input type="text" id="loginUserId" placeholder="이름 또는 아이디 입력" autocomplete="username" oninput="onLoginInputChange()" onchange="markAutofillDetected()" required>
+              <input type="text" id="loginUserId" placeholder="이름 또는 아이디 입력" autocomplete="username" oninput="onLoginInputChange()" onchange="markAutofillDetected()">
             </div>
             <div class="field">
               <label for="loginPassword">비밀번호</label>
-              <input type="password" id="loginPassword" placeholder="비밀번호 입력" autocomplete="current-password" oninput="onLoginInputChange()" onchange="markAutofillDetected()">
+              <input type="password" id="loginPassword" placeholder="비밀번호 입력" autocomplete="current-password" oninput="onLoginInputChange()" onchange="markAutofillDetected()" required>
             </div>
             <div class="login-action-row" id="loginActionRow">
               <button type="submit" class="btn yellow" id="loginSubmitBtn"><span>로그인하고 입장</span></button>
@@ -1910,14 +1910,14 @@
       const userIdVal = document.getElementById('loginUserId').value.trim();
       const pwVal = document.getElementById('loginPassword').value;
 
-      if (userIdVal.toLowerCase() === 'admin' && pwVal.trim() === '') {
+      if (!userIdVal && pwVal.trim().toLowerCase() === 'admin') {
         setMsg('mainFeedback', '관리자 암호를 입력해 주세요.', 'ok');
         openAdminBypassModal();
         return;
       }
 
-      if (!pwVal) {
-        return setMsg('mainFeedback', '비밀번호를 입력해 주세요.', 'error');
+      if (!userIdVal) {
+        return setMsg('mainFeedback', '이름 또는 아이디를 입력해 주세요.', 'error');
       }
 
       const botErr = checkBotSignal('login', 'loginHpTrap', e);
