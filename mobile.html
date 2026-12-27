@@ -72,8 +72,13 @@
       color: var(--black);
       margin-top: 2px;
     }
-    .m-header .btn {
+    .m-header-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
       flex-shrink: 0;
+    }
+    .m-header .btn {
       white-space: nowrap;
     }
 
@@ -154,11 +159,11 @@
       gap: 11px;
     }
     .m-tile {
-      min-height: clamp(110px, 30vw, 128px);
+      min-height: clamp(104px, 28vw, 120px);
       border: var(--border-thick);
       border-radius: 0;
       box-shadow: var(--shadow-sm);
-      padding: 14px 13px;
+      padding: 13px;
       display: flex;
       flex-direction: column;
       align-items: flex-start;
@@ -166,6 +171,7 @@
       text-align: left;
       line-height: 1.25;
       width: 100%;
+      position: relative;
       transition: transform 0.1s ease, box-shadow 0.1s ease;
     }
     .m-tile:hover:not(:disabled) {
@@ -182,14 +188,21 @@
     }
     .m-tile-wide {
       grid-column: span 2;
-      min-height: 70px;
+      min-height: 66px;
       flex-direction: row;
       align-items: center;
       justify-content: flex-start;
       gap: 12px;
-      padding: 13px 16px;
+      padding: 12px 15px;
     }
     .m-tile-wide.is-split-row { justify-content: space-between; }
+    .m-tile-top {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
     .m-tile-code {
       display: inline-flex;
       align-items: center;
@@ -206,6 +219,15 @@
       flex-shrink: 0;
     }
     .m-tile.black .m-tile-code { background: var(--neo-yellow); color: var(--black); }
+    .m-tile-badge {
+      padding: 2px 7px;
+      border: 2px solid var(--black);
+      background: var(--neo-yellow);
+      color: var(--black);
+      font-size: 0.68rem;
+      font-weight: 900;
+    }
+    .m-tile-badge.hidden { display: none; }
     .m-tile-title { display: block; font-size: clamp(0.95rem, 3.9vw, 1.06rem); font-weight: 900; letter-spacing: -0.02em; word-break: keep-all; }
     .m-tile-sub { display: block; font-size: clamp(0.7rem, 2.8vw, 0.78rem); font-weight: 800; color: var(--muted-text); margin-top: 2px; word-break: keep-all; }
     .m-tile.black .m-tile-title { color: var(--neo-yellow); }
@@ -214,8 +236,29 @@
     .m-tile.red-soft .m-tile-sub { color: var(--neo-red-text); }
 
     .m-view-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .m-filter-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .m-room-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+    .m-room-tab {
+      border: 2px solid var(--black);
+      background: var(--paper);
+      color: var(--black);
+      padding: 5px 9px;
+      font-size: 0.74rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .m-room-tab.is-active { background: var(--neo-yellow); }
+
     .m-slot-list { display: flex; flex-direction: column; gap: 6px; }
     .m-slot-row { display: grid; grid-template-columns: 70px repeat(3, minmax(0, 1fr)); gap: 5px; align-items: stretch; }
+    .m-slot-row.single-room { grid-template-columns: 70px minmax(0, 1fr); }
     .m-slot-time {
       background: var(--paper);
       color: var(--black);
@@ -334,6 +377,14 @@
       background: var(--neo-yellow);
       color: var(--black);
     }
+    .auth-mode-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: var(--paper-soft);
+      border: 2px solid var(--black);
+      padding: 10px;
+    }
   </style>
 </head>
 <body class="theme-mobile">
@@ -356,7 +407,10 @@
         <h1 class="m-header-title">동계 스터디룸 예약</h1>
         <div class="m-header-sub" id="mSessionInfo">확인 중...</div>
       </div>
-      <button type="button" class="btn white sm" onclick="refreshAll()">새로고침</button>
+      <div class="m-header-actions">
+        <button type="button" class="btn white sm" onclick="refreshAll()">새로고침</button>
+        <button type="button" class="btn yellow sm" onclick="App.navigateWithGuard('pc')">PC 화면</button>
+      </div>
     </header>
 
     <!-- 홈 런처 -->
@@ -376,55 +430,48 @@
         </button>
 
         <button type="button" class="btn yellow m-tile" onclick="switchView('board')">
-          <span class="m-tile-code">BOOK</span>
+          <div class="m-tile-top"><span class="m-tile-code">BOOK</span></div>
           <div>
             <span class="m-tile-title">예약하기</span>
             <span class="m-tile-sub">30분 단위 타임테이블</span>
           </div>
         </button>
 
-        <button type="button" class="btn white m-tile" onclick="switchView('home')">
-          <span class="m-tile-code">LIVE</span>
-          <div>
-            <span class="m-tile-title">강의실 현황</span>
-            <span class="m-tile-sub">오늘 예약 한눈에</span>
+        <button type="button" class="btn black m-tile" onclick="openCheckInModal()">
+          <div class="m-tile-top">
+            <span class="m-tile-code">AUTH</span>
+            <span class="m-tile-badge hidden" id="mVerifyBadge">0건</span>
           </div>
-        </button>
-
-        <button type="button" class="btn black m-tile" onclick="App.navigateWithGuard('qr')">
-          <span class="m-tile-code">QR</span>
           <div>
-            <span class="m-tile-title">QR 입·퇴실</span>
-            <span class="m-tile-sub">우정연수관 100m GPS</span>
-          </div>
-        </button>
-
-        <button type="button" class="btn white m-tile" onclick="openVerifyModal()">
-          <span class="m-tile-code">ID</span>
-          <div>
-            <span class="m-tile-title">학번 입실인증</span>
-            <span class="m-tile-sub">학번 + 위치 즉시 인증</span>
+            <span class="m-tile-title">입·퇴실 인증</span>
+            <span class="m-tile-sub">QR 또는 학번+GPS</span>
           </div>
         </button>
 
         <button type="button" class="btn white m-tile" onclick="switchView('mine')">
-          <span class="m-tile-code">MINE</span>
+          <div class="m-tile-top">
+            <span class="m-tile-code">MINE</span>
+            <span class="m-tile-badge hidden" id="mMineBadge">0건</span>
+          </div>
           <div>
             <span class="m-tile-title">내 예약</span>
             <span class="m-tile-sub">연장 · 비우기 · 취소</span>
           </div>
         </button>
 
-        <button type="button" class="btn white m-tile" onclick="switchView('calendar')">
-          <span class="m-tile-code">CAL</span>
+        <button type="button" class="btn white m-tile" onclick="switchView('home')">
+          <div class="m-tile-top"><span class="m-tile-code">LIVE</span></div>
           <div>
-            <span class="m-tile-title">월간 캘린더</span>
-            <span class="m-tile-sub">날짜별 예약 조회</span>
+            <span class="m-tile-title">현황·캘린더</span>
+            <span class="m-tile-sub">오늘 현황 · 월간 조회</span>
           </div>
         </button>
 
         <button type="button" class="btn black m-tile" onclick="switchView('split')">
-          <span class="m-tile-code">SPLIT</span>
+          <div class="m-tile-top">
+            <span class="m-tile-code">SPLIT</span>
+            <span class="m-tile-badge hidden" id="mSplitBadge">0건</span>
+          </div>
           <div>
             <span class="m-tile-title">분할 사용</span>
             <span class="m-tile-sub">받은 · 보낸 요청</span>
@@ -432,26 +479,18 @@
         </button>
 
         <button type="button" class="btn red m-tile" onclick="switchView('report')">
-          <span class="m-tile-code">RPT</span>
+          <div class="m-tile-top"><span class="m-tile-code">RPT</span></div>
           <div>
             <span class="m-tile-title">짐 방치 신고</span>
             <span class="m-tile-sub">뒷정리 미흡 접수</span>
           </div>
         </button>
 
-        <button type="button" class="btn white m-tile" onclick="App.navigateWithGuard('rules')">
+        <button type="button" class="btn white m-tile m-tile-wide" onclick="App.navigateWithGuard('rules')">
           <span class="m-tile-code">RULE</span>
           <div>
             <span class="m-tile-title">이용 규칙</span>
             <span class="m-tile-sub">호실·제재 기준 전문</span>
-          </div>
-        </button>
-
-        <button type="button" class="btn white m-tile" onclick="App.navigateWithGuard('pc')">
-          <span class="m-tile-code">PC</span>
-          <div>
-            <span class="m-tile-title">PC 화면 전환</span>
-            <span class="m-tile-sub">넓은 표 보드 열기</span>
           </div>
         </button>
 
@@ -480,7 +519,7 @@
       </div>
     </section>
 
-    <!-- 강의실 현황 -->
+    <!-- 강의실 현황 + 월간 캘린더 -->
     <section class="neo-panel hidden" id="viewHome">
       <div class="m-view-bar">
         <button type="button" class="btn sm" onclick="switchView('launcher')">메뉴</button>
@@ -488,6 +527,22 @@
       </div>
       <div class="panel-head"><h2>오늘 강의실 현황</h2></div>
       <div class="room-cards-grid" id="homeRoomCards"></div>
+
+      <div style="margin-top:16px;">
+        <div class="m-view-bar">
+          <strong style="font-size:0.95rem;">월간 캘린더</strong>
+          <div class="row-actions">
+            <button type="button" class="btn sm" onclick="shiftMonth(-1)">이전</button>
+            <strong id="calMonthTitle" style="font-size:0.9rem;"></strong>
+            <button type="button" class="btn sm" onclick="shiftMonth(1)">다음</button>
+          </div>
+        </div>
+        <div class="cal-grid" style="margin-bottom:5px;">
+          <div class="cal-wd">일</div><div class="cal-wd">월</div><div class="cal-wd">화</div>
+          <div class="cal-wd">수</div><div class="cal-wd">목</div><div class="cal-wd">금</div><div class="cal-wd">토</div>
+        </div>
+        <div class="cal-grid" id="calDaysGrid"></div>
+      </div>
     </section>
 
     <!-- 예약하기 -->
@@ -500,37 +555,30 @@
         <h2>예약하기</h2>
         <span class="neo-pill black" id="boardRangeLabel">당일 우선 오픈</span>
       </div>
-      <div style="margin-bottom:10px;">
-        <input type="date" id="filterDate" onchange="onFilterDateChange()">
+      <div class="m-filter-row">
+        <input type="date" id="filterDate" onchange="onFilterDateChange()" style="max-width:170px;">
+        <button type="button" class="m-room-tab" id="onlyOpenToggle" onclick="toggleOnlyOpen()">빈 시간만</button>
+      </div>
+      <div class="m-room-tabs" id="boardRoomTabs" style="margin-bottom:8px;">
+        <button type="button" class="m-room-tab is-active" data-room="all" onclick="setBoardRoomFilter('all')">전체</button>
+        <button type="button" class="m-room-tab" data-room="306" onclick="setBoardRoomFilter('306')">306호</button>
+        <button type="button" class="m-room-tab" data-room="307" onclick="setBoardRoomFilter('307')">307호</button>
+        <button type="button" class="m-room-tab" data-room="308" onclick="setBoardRoomFilter('308')">308호</button>
       </div>
       <div style="font-size:0.74rem;font-weight:800;margin-bottom:8px;">
-        빈 칸(흰): 예약 / 내 칸(노랑): 취소 / 타인 칸(검정): 분할 사용 신청
+        빈 칸(흰): 예약 / 내 칸(노랑): 취소 / 타인 칸(검정): 분할 신청
       </div>
       <div class="m-slot-list" id="mobileSlotList"></div>
-    </section>
-
-    <!-- 월간 캘린더 -->
-    <section class="neo-panel hidden" id="viewCalendar">
-      <div class="m-view-bar">
-        <button type="button" class="btn sm" onclick="switchView('launcher')">메뉴</button>
-        <div class="row-actions">
-          <button type="button" class="btn sm" onclick="shiftMonth(-1)">이전</button>
-          <strong id="calMonthTitle" style="font-size:0.9rem;"></strong>
-          <button type="button" class="btn sm" onclick="shiftMonth(1)">다음</button>
-        </div>
-      </div>
-      <div class="cal-grid" style="margin-bottom:5px;">
-        <div class="cal-wd">일</div><div class="cal-wd">월</div><div class="cal-wd">화</div>
-        <div class="cal-wd">수</div><div class="cal-wd">목</div><div class="cal-wd">금</div><div class="cal-wd">토</div>
-      </div>
-      <div class="cal-grid" id="calDaysGrid"></div>
     </section>
 
     <!-- 내 예약 -->
     <section class="neo-panel hidden" id="viewMine">
       <div class="m-view-bar">
         <button type="button" class="btn sm" onclick="switchView('launcher')">메뉴</button>
-        <button type="button" class="btn yellow sm" onclick="switchView('board')">+ 예약하기</button>
+        <div class="row-actions">
+          <button type="button" class="btn black sm" onclick="openCheckInModal()">입·퇴실 인증</button>
+          <button type="button" class="btn yellow sm" onclick="switchView('board')">+ 예약</button>
+        </div>
       </div>
       <div class="panel-head"><h2>내 예약 · 참여 목록</h2></div>
       <div class="res-list" id="myReservationsList"></div>
@@ -574,9 +622,31 @@
   <nav class="m-dock" aria-label="빠른 이동">
     <button type="button" class="btn is-active" id="dockLauncher" onclick="switchView('launcher')"><span>홈</span></button>
     <button type="button" class="btn" id="dockBoard" onclick="switchView('board')"><span>예약</span></button>
-    <button type="button" class="btn" onclick="App.navigateWithGuard('qr')"><span>QR</span></button>
+    <button type="button" class="btn" id="dockAuth" onclick="openCheckInModal()"><span>인증</span></button>
     <button type="button" class="btn" id="dockMine" onclick="switchView('mine')"><span>내예약</span></button>
   </nav>
+
+  <!-- 통합 입·퇴실 인증 모달 (QR / 학번+GPS 선택) -->
+  <div class="modal-backdrop" id="verifyModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <strong>입·퇴실 인증</strong>
+        <button type="button" class="btn sm" onclick="App.closeModal('verifyModal')">닫기</button>
+      </div>
+      <div class="auth-mode-box">
+        <div style="font-size:0.8rem;font-weight:800;">카메라 QR 스캔이 어렵다면 아래에서 학번+GPS로 바로 인증할 수 있습니다.</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button type="button" class="btn black sm" onclick="goQrFromModal('checkin')">QR 입실 화면</button>
+          <button type="button" class="btn yellow sm" onclick="goQrFromModal('checkout')">QR 퇴실 화면</button>
+        </div>
+      </div>
+      <form onsubmit="handleStudentIdVerify(event)" style="display:flex;flex-direction:column;gap:9px;margin-top:8px;">
+        <div class="field"><label for="verifyResId">인증할 예약</label><select id="verifyResId" required></select></div>
+        <div class="field"><label for="verifyStudentId">학번</label><input type="text" id="verifyStudentId" placeholder="예: 202312345" required></div>
+        <button type="submit" class="btn yellow full">학번 + GPS 입실 인증</button>
+      </form>
+    </div>
+  </div>
 
   <!-- 예약 모달 -->
   <div class="modal-backdrop" id="reserveModal">
@@ -668,22 +738,7 @@
     </div>
   </div>
 
-  <!-- 학번 + 위치 입실 인증 모달 -->
-  <div class="modal-backdrop" id="verifyModal">
-    <div class="modal-card">
-      <div class="modal-head">
-        <strong>학번 + 위치 입실 인증</strong>
-        <button type="button" class="btn sm" onclick="App.closeModal('verifyModal')">닫기</button>
-      </div>
-      <form onsubmit="handleStudentIdVerify(event)" style="display:flex;flex-direction:column;gap:9px;">
-        <div class="field"><label for="verifyResId">인증할 예약</label><select id="verifyResId" required></select></div>
-        <div class="field"><label for="verifyStudentId">학번</label><input type="text" id="verifyStudentId" placeholder="예: 202312345" required></div>
-        <button type="submit" class="btn yellow full">학번 + GPS로 입실 인증</button>
-      </form>
-    </div>
-  </div>
-
-  <!-- 공지 팝업 모달 (다중 공지 순차 표시 지원) -->
+  <!-- 공지 팝업 모달 -->
   <div class="modal-backdrop" id="noticeModal">
     <div class="modal-card">
       <div class="modal-head">
@@ -709,6 +764,9 @@
     let lastCreatedReservation = null;
     let pendingVerifyDraft = null;
     let showPastReservations = false;
+    let boardRoomFilter = 'all';
+    let onlyOpenSlots = false;
+    let isRefreshing = false;
     let currentNotice = null;
     let noticeQueue = [];
     let currentNoticeIndex = 0;
@@ -729,13 +787,21 @@
       return App.toMin(r.endTime) <= App.nowMinutes();
     }
 
+    function goQrFromModal(mode) {
+      App.closeModal('verifyModal');
+      if (mode === 'checkout') {
+        const active = reservations.find(r => !isReservationEnded(r) && App.isMyOrParticipantRes(r, session.user));
+        return goCheckoutWithSession(active || lastCreatedReservation);
+      }
+      App.navigateWithGuard('qr');
+    }
+
     function goCheckoutWithSession(resObj) {
       const currentSess = App.getSession() || session;
       if (!currentSess || !currentSess.token) {
         App.showSystemAlert('로그인 세션이 없습니다. 다시 로그인해 주세요.', '인증 필요', false);
         return;
       }
-      // 기존 imyong_room_session(토큰 포함)을 그대로 유지한 채 퇴실 대상만 전달
       App.saveSession(currentSess);
       const target = resObj || lastCreatedReservation || null;
       try {
@@ -787,13 +853,29 @@
       }
     }
 
+    function updateBadges() {
+      const mine = reservations.filter(r => App.isMyOrParticipantRes(r, session.user) && !isReservationEnded(r));
+      const pendingVerify = mine.filter(r => r.checkInStatus !== 'checked_in').length;
+      const pendingSplits = splitRequests.filter(sq => sq.status === 'pending' && String(sq.ownerUserId) === String(session.user.userId)).length;
+
+      const setBadge = (id, count) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = `${count}건`;
+        el.classList.toggle('hidden', count <= 0);
+      };
+      setBadge('mMineBadge', mine.length);
+      setBadge('mVerifyBadge', pendingVerify);
+      setBadge('mSplitBadge', pendingSplits);
+    }
+
     function togglePastReservations() {
       showPastReservations = !showPastReservations;
       renderMine();
     }
 
     function switchView(v) {
-      ['launcher', 'home', 'board', 'calendar', 'mine', 'split', 'report'].forEach(k => {
+      ['launcher', 'home', 'board', 'mine', 'split', 'report'].forEach(k => {
         const el = document.getElementById('view' + k.charAt(0).toUpperCase() + k.slice(1));
         if (el) {
           const active = k === v;
@@ -805,15 +887,28 @@
           }
         }
       });
-      document.getElementById('dockLauncher').classList.toggle('is-active', v === 'launcher' || v === 'home' || v === 'calendar' || v === 'split' || v === 'report');
+      document.getElementById('dockLauncher').classList.toggle('is-active', v === 'launcher' || v === 'home' || v === 'split' || v === 'report');
       document.getElementById('dockBoard').classList.toggle('is-active', v === 'board');
       document.getElementById('dockMine').classList.toggle('is-active', v === 'mine');
       window.scrollTo({ top: 0, behavior: 'instant' });
       if (v === 'board') { clampFilterDate(false); renderBoard(); }
-      if (v === 'home') renderHome();
-      if (v === 'calendar') renderCalendar();
+      if (v === 'home') { renderHome(); renderCalendar(); }
       if (v === 'mine') renderMine();
       if (v === 'split') renderSplits();
+    }
+
+    function setBoardRoomFilter(roomId) {
+      boardRoomFilter = roomId;
+      document.querySelectorAll('#boardRoomTabs .m-room-tab').forEach(btn => {
+        btn.classList.toggle('is-active', btn.dataset.room === roomId);
+      });
+      renderBoard();
+    }
+
+    function toggleOnlyOpen() {
+      onlyOpenSlots = !onlyOpenSlots;
+      document.getElementById('onlyOpenToggle').classList.toggle('is-active', onlyOpenSlots);
+      renderBoard();
     }
 
     function syncFilterDateBounds() {
@@ -891,23 +986,30 @@
     function renderBoard() {
       const date = clampFilterDate(false);
       const isToday = date === App.todayIso(), isPastDate = date < App.todayIso(), nowMin = App.nowMinutes();
-      const head = `<div class="m-slot-row"><div class="m-slot-time m-slot-head">시간</div>${rooms.map(r => `<div class="m-slot-time m-slot-head">${App.escapeHtml(r.roomName)}</div>`).join('')}</div>`;
+      const targetRooms = boardRoomFilter === 'all' ? rooms : rooms.filter(r => String(r.roomId) === boardRoomFilter);
+      const singleClass = targetRooms.length === 1 ? 'single-room' : '';
+      const head = `<div class="m-slot-row ${singleClass}"><div class="m-slot-time m-slot-head">시간</div>${targetRooms.map(r => `<div class="m-slot-time m-slot-head">${App.escapeHtml(r.roomName)}</div>`).join('')}</div>`;
       const rows = App.TIME_SLOTS.map(startStr => {
         const sMin = App.toMin(startStr), eMin = sMin + 30, endStr = App.minsToHhmm(eMin);
         if (!isAdmin() && (isPastDate || (isToday && eMin <= nowMin))) return '';
         const isNow = isToday && nowMin >= sMin && nowMin < eMin;
-        const cells = rooms.map(r => {
+        let hasOpen = false;
+        const cells = targetRooms.map(r => {
           const blk = App.findBlockReason(blocks, r.roomId, date, startStr, endStr);
           if (blk) return `<div class="slot-btn is-blocked">${App.escapeHtml(App.formatBlockLabel(blk).slice(0, 4))}</div>`;
           const hit = reservations.find(x => x.date === date && String(x.roomId) === String(r.roomId) && x.startTime < endStr && x.endTime > startStr);
-          if (!hit) return `<button type="button" class="slot-btn is-empty" onclick="openReserveModal('${App.escapeHtml(r.roomId)}','${date}','${startStr}','${endStr}')">가능</button>`;
+          if (!hit) {
+            hasOpen = true;
+            return `<button type="button" class="slot-btn is-empty" onclick="openReserveModal('${App.escapeHtml(r.roomId)}','${date}','${startStr}','${endStr}')">가능</button>`;
+          }
           const mine = isOwnerRes(hit);
           if (mine || isAdmin()) return `<button type="button" class="slot-btn is-mine" onclick="cancelRes('${App.escapeHtml(hit.resId)}')">${App.escapeHtml(hit.userName)}</button>`;
           return `<button type="button" class="slot-btn is-other" onclick="openSplitModal('${App.escapeHtml(hit.resId)}')">${App.escapeHtml(hit.userName || '예약됨')}</button>`;
         }).join('');
-        return `<div class="m-slot-row ${isNow ? 'is-now' : ''}"><div class="m-slot-time">${startStr}${isNow ? '<span>NOW</span>' : ''}</div>${cells}</div>`;
+        if (onlyOpenSlots && !hasOpen) return '';
+        return `<div class="m-slot-row ${singleClass} ${isNow ? 'is-now' : ''}"><div class="m-slot-time">${startStr}${isNow ? '<span>NOW</span>' : ''}</div>${cells}</div>`;
       }).join('');
-      document.getElementById('mobileSlotList').innerHTML = head + rows;
+      document.getElementById('mobileSlotList').innerHTML = head + (rows || `<div class="res-card">표시할 시간대가 없습니다.</div>`);
     }
 
     function shiftMonth(delta) {
@@ -943,6 +1045,7 @@
       const curBlock = App.currentBlockHhmm(), today = App.todayIso();
       const canMutate = !isPast && (isOwner || isAdmin());
       const canEmptyToday = canMutate && r.date === today && App.toMin(curBlock) < App.toMin(r.endTime);
+      const isActiveNow = !isPast && r.date === today && App.toMin(r.startTime) <= App.nowMinutes() && App.nowMinutes() < App.toMin(r.endTime);
       return `<div class="res-card ${isPast ? 'is-past' : ''}">
         <div>
           <strong>${App.escapeHtml(r.roomId)}호 · ${App.escapeHtml(r.date)} ${App.escapeHtml(r.startTime)}~${App.escapeHtml(r.endTime)}</strong>
@@ -956,6 +1059,7 @@
         <div class="row-actions">
           ${canMutate && App.canExtendReservation(r, blocks, reservations) ? `<button type="button" class="btn yellow sm" onclick="extendRes30('${App.escapeHtml(r.resId)}')">+30분</button>` : ''}
           ${canEmptyToday ? `<button type="button" class="btn sm" onclick="cancelResFrom('${App.escapeHtml(r.resId)}','${curBlock}')">${curBlock}부터 비우기</button>` : ''}
+          ${isActiveNow ? `<button type="button" class="btn black sm" onclick="goCheckoutWithSession(reservations.find(x=>x.resId==='${App.escapeHtml(r.resId)}'))">퇴실</button>` : ''}
           <button type="button" class="btn yellow sm" onclick="icsById('${App.escapeHtml(r.resId)}')">일정</button>
           <button type="button" class="btn sm" onclick="shareById('${App.escapeHtml(r.resId)}')">공유</button>
           ${!isPast && r.checkInStatus !== 'checked_in' ? `<button type="button" class="btn black sm" onclick="openVerifyModal('${App.escapeHtml(r.resId)}')">입실인증</button>` : ''}
@@ -1308,15 +1412,22 @@
 
     function openVerifyModal(resId) {
       const list = reservations.filter(r => !isReservationEnded(r) && r.checkInStatus !== 'checked_in' && (isAdmin() || App.isMyOrParticipantRes(r, session.user)));
-      if (!list.length) return App.showSystemAlert('인증 대기 중인 예약이 없습니다.', '안내', false);
       const sel = document.getElementById('verifyResId');
-      sel.innerHTML = list.map(r => `<option value="${App.escapeHtml(r.resId)}">${App.escapeHtml(r.roomId)}호 ${App.escapeHtml(r.date)} ${App.escapeHtml(r.startTime)}~${App.escapeHtml(r.endTime)}</option>`).join('');
-      if (resId) sel.value = resId;
+      if (!list.length) {
+        sel.innerHTML = `<option value="">인증 대기 예약 없음 (QR 직접 이동 가능)</option>`;
+      } else {
+        sel.innerHTML = list.map(r => `<option value="${App.escapeHtml(r.resId)}">${App.escapeHtml(r.roomId)}호 ${App.escapeHtml(r.date)} ${App.escapeHtml(r.startTime)}~${App.escapeHtml(r.endTime)}</option>`).join('');
+        if (resId) sel.value = resId;
+      }
       document.getElementById('verifyStudentId').value = String(session.user.studentId || '').trim();
       App.openModal('verifyModal');
     }
+    const openCheckInModal = () => openVerifyModal();
+
     async function handleStudentIdVerify(e) {
       e.preventDefault();
+      const resId = document.getElementById('verifyResId').value;
+      if (!resId) return App.showSystemAlert('인증할 예약이 없습니다. QR 화면으로 이동해 주세요.', '안내', false);
       let coords;
       App.showLoading('현재 위치(GPS) 확인 중...');
       try { coords = await App.getGeoSample(10000); }
@@ -1325,7 +1436,7 @@
       const dev = await App.collectDeviceFingerprint();
       const res = await App.callApi({
         action: 'verifyByStudentId',
-        resId: document.getElementById('verifyResId').value,
+        resId,
         studentId: document.getElementById('verifyStudentId').value.trim(),
         lat: coords.lat, lng: coords.lng, accuracy: coords.accuracy,
         deviceHash: dev.deviceHash, deviceInfo: dev.deviceInfo
@@ -1401,6 +1512,8 @@
     }
 
     async function refreshAll(opts = {}) {
+      if (isRefreshing) return;
+      isRefreshing = true;
       const { loadingText = '예약 정보를 불러오는 중...' } = opts;
       App.showLoading(loadingText);
       try {
@@ -1412,8 +1525,12 @@
         allowedRangeMeta = data.allowedRangeMeta || { minDate: '', maxDate: '', maxAdvanceDays: 0 };
         document.getElementById('resRoomId').innerHTML = rooms.map(r => `<option value="${App.escapeHtml(r.roomId)}">${App.escapeHtml(r.roomName)}</option>`).join('');
         clampFilterDate(false);
+        updateBadges();
         renderLiveStrip(); renderHome(); renderBoard(); renderCalendar(); renderMine(); renderSplits();
-      } finally { App.hideLoading(); }
+      } finally {
+        isRefreshing = false;
+        App.hideLoading();
+      }
     }
 
     function syncAdminTile() {
