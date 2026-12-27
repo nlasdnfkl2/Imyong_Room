@@ -683,7 +683,7 @@
     </div>
   </div>
 
-  <!-- 공지 팝업 모달 -->
+  <!-- 공지 팝업 모달 (다중 공지 순차 표시 지원) -->
   <div class="modal-backdrop" id="noticeModal">
     <div class="modal-card">
       <div class="modal-head">
@@ -695,7 +695,7 @@
       <div id="noticeModalBody" style="background:var(--paper-soft);border:2px solid var(--black);border-radius:0;padding:12px;font-size:0.88rem;font-weight:700;white-space:pre-line;"></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
         <button type="button" class="btn yellow" onclick="hideNoticeToday()">오늘 안 보기</button>
-        <button type="button" class="btn white" onclick="App.closeModal('noticeModal')">닫기</button>
+        <button type="button" class="btn white" id="noticeModalCloseBtn" onclick="closeNoticeOrNext()">닫기</button>
       </div>
     </div>
   </div>
@@ -709,6 +709,9 @@
     let lastCreatedReservation = null;
     let pendingVerifyDraft = null;
     let showPastReservations = false;
+    let currentNotice = null;
+    let noticeQueue = [];
+    let currentNoticeIndex = 0;
 
     const PENDING_CHECKOUT_KEY = 'imyong_pending_checkout';
 
@@ -1333,20 +1336,68 @@
       await refreshAll();
     }
 
-    async function checkNotice() {
-      const res = await App.callApi({ action: 'getActiveNotice' }, '', { includeToken: false });
-      if (!res || !res.ok || !res.notice) return;
-      const n = res.notice;
-      if (!n.active || (!n.title && !n.body) || !App.isNoticeWithinPeriod(n)) return;
-      if (localStorage.getItem(App.CONFIG.NOTICE_HIDE_KEY) === App.todayIso()) return;
-      document.getElementById('noticeModalTitle').textContent = n.title || '전체 공지';
+    function getNoticeDismissKey(notice) {
+      const id = String(
+        (notice && notice.noticeId) ||
+        `${(notice && notice.title) || ''}|${(notice && notice.startDate) || ''}|${(notice && notice.endDate) || ''}`
+      ).trim();
+      return `${App.CONFIG.NOTICE_HIDE_KEY}_${App.todayIso()}_${encodeURIComponent(id)}`;
+    }
+
+    function renderNoticeModalAt(index) {
+      if (!noticeQueue.length || index >= noticeQueue.length) {
+        App.closeModal('noticeModal');
+        return;
+      }
+      currentNoticeIndex = index;
+      const n = noticeQueue[index];
+      currentNotice = n;
+      const hasMore = index + 1 < noticeQueue.length;
+      const suffix = noticeQueue.length > 1 ? ` (${index + 1}/${noticeQueue.length})` : '';
+      document.getElementById('noticeModalTitle').textContent = (n.title || '전체 공지') + suffix;
       document.getElementById('noticeModalPeriod').textContent = App.formatNoticePeriodText(n);
       document.getElementById('noticeModalBody').textContent = n.body || '';
+      const closeBtn = document.getElementById('noticeModalCloseBtn');
+      if (closeBtn) closeBtn.textContent = hasMore ? '다음 공지' : '닫기';
       App.openModal('noticeModal');
     }
+
+    function closeNoticeOrNext() {
+      if (currentNoticeIndex + 1 < noticeQueue.length) {
+        renderNoticeModalAt(currentNoticeIndex + 1);
+      } else {
+        App.closeModal('noticeModal');
+      }
+    }
+
+    async function checkNotice() {
+      const res = await App.callApi({ action: 'getActiveNotice' }, '', { includeToken: false });
+      if (!res || !res.ok) return;
+
+      const rawList = Array.isArray(res.notices) && res.notices.length
+        ? res.notices
+        : (res.notice ? [res.notice] : []);
+
+      const today = App.todayIso();
+      if (localStorage.getItem(App.CONFIG.NOTICE_HIDE_KEY) === today) return;
+
+      noticeQueue = rawList.filter(n =>
+        n &&
+        n.active &&
+        (n.title || n.body) &&
+        App.isNoticeWithinPeriod(n, today) &&
+        localStorage.getItem(getNoticeDismissKey(n)) !== '1'
+      );
+
+      if (!noticeQueue.length) return;
+      renderNoticeModalAt(0);
+    }
+
     function hideNoticeToday() {
-      localStorage.setItem(App.CONFIG.NOTICE_HIDE_KEY, App.todayIso());
-      App.closeModal('noticeModal');
+      if (currentNotice) {
+        localStorage.setItem(getNoticeDismissKey(currentNotice), '1');
+      }
+      closeNoticeOrNext();
     }
 
     async function refreshAll(opts = {}) {
