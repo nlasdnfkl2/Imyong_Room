@@ -184,7 +184,7 @@
     }
     .admin-table th {
       background-color: var(--neo-yellow-soft);
-      background-image: radial-gradient(rgba(17, 17, 17, 0.09) 1px, transparent 1px);
+      background-image: radial-gradient(rgba(17, 17, 17, 0.09) 1px, transparent 1.1px);
       background-size: 10px 10px;
       font-weight: 900;
       white-space: nowrap;
@@ -219,17 +219,26 @@
     .tag-chip.admin { background: var(--black); color: var(--neo-yellow); }
     .tag-chip.muted { background: var(--paper-soft); color: var(--muted-text); }
 
-    /* 공지 미리보기 */
+    /* 다중 공지 목록 & 폼 */
+    .notice-list-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
     .saved-notice-card {
       background: var(--paper);
       border: var(--border-md);
       border-radius: 0;
       box-shadow: var(--shadow-sm);
       padding: 14px;
-      margin-bottom: 14px;
       display: flex;
       flex-direction: column;
       gap: 8px;
+    }
+    .saved-notice-card.is-editing {
+      background: var(--neo-yellow-soft);
+      box-shadow: var(--shadow-md);
     }
     .saved-notice-body {
       font-size: 0.86rem;
@@ -550,10 +559,20 @@
         </div>
       </div>
 
-      <!-- 5. 전체 공지 팝업 -->
+      <!-- 5. 전체 공지 팝업 (다중 관리) -->
       <div class="admin-pane hidden" id="admPaneNotice">
-        <div id="savedNoticePreview"></div>
+        <h3 class="admin-section-title">
+          <span>등록된 공지 목록</span>
+          <span class="tag-chip muted" id="noticeListCountBadge">0건</span>
+        </h3>
+        <div id="savedNoticePreview" class="notice-list-stack"></div>
+
+        <h3 class="admin-section-title">
+          <span id="noticeFormHeading">새 공지 추가</span>
+          <button type="button" class="btn white sm hidden" id="cancelNoticeEditBtn" onclick="resetNoticeForm()">수정 취소</button>
+        </h3>
         <form class="notice-form-box" onsubmit="adminSaveNotice(event)">
+          <input type="hidden" id="admNoticeId" value="">
           <div class="field">
             <label for="admNoticeTitle">공지 제목</label>
             <input type="text" id="admNoticeTitle" placeholder="예: 동계 스터디룸 이용 안내" required>
@@ -573,13 +592,12 @@
             </div>
           </div>
           <label style="font-size:0.84rem;font-weight:900;display:flex;align-items:center;gap:8px;cursor:pointer;">
-            <input type="checkbox" id="admNoticeActive" style="width:auto;">
+            <input type="checkbox" id="admNoticeActive" style="width:auto;" checked>
             활성화 (체크 시 로그인 후 사용자 팝업 노출)
           </label>
           <div class="row-actions">
-            <button type="submit" class="btn yellow" id="admSaveNoticeBtn">공지 저장 / 수정 반영</button>
+            <button type="submit" class="btn yellow" id="admSaveNoticeBtn">+ 새 공지 추가</button>
             <button type="button" class="btn white" onclick="resetNoticeForm()">입력 초기화</button>
-            <button type="button" class="btn red" onclick="adminDeleteNotice()">저장된 공지 삭제</button>
           </div>
         </form>
       </div>
@@ -670,7 +688,8 @@
     let adminUsers = [];
     let adminCleanupLogs = [];
     let adminRuleConsents = [];
-    let currentNotice = { title: '', body: '', active: false, startDate: '', endDate: '' };
+    let noticesList = [];
+    let editingNoticeId = '';
 
     function escapeHtml(str) {
       if (window.App && typeof App.escapeHtml === 'function') return App.escapeHtml(str);
@@ -1287,6 +1306,30 @@
         : '<tr><td colspan="3" style="text-align:center;color:var(--muted-text);">동의 기록이 없습니다.</td></tr>';
     }
 
+    function normalizeNoticeItem(raw, idx = 0) {
+      const n = raw && typeof raw === 'object' ? raw : {};
+      const title = String(n.title || '').trim();
+      const body = String(n.body || '').trim();
+      const startDate = String(n.startDate || '').trim();
+      const endDate = String(n.endDate || '').trim();
+      const active = !!n.active;
+      const noticeId = String(n.noticeId || n.id || (title || body ? `NTC_${idx + 1}` : '')).trim();
+      return { noticeId, title, body, startDate, endDate, active };
+    }
+
+    function parseNoticesResponse(nRes) {
+      if (!nRes || !nRes.ok) return [];
+      if (Array.isArray(nRes.notices)) {
+        return nRes.notices
+          .map((item, idx) => normalizeNoticeItem(item, idx))
+          .filter(n => n.title || n.body);
+      }
+      if (nRes.notice && (nRes.notice.title || nRes.notice.body)) {
+        return [normalizeNoticeItem(nRes.notice, 0)];
+      }
+      return [];
+    }
+
     function getNoticeStatusInfo(notice) {
       if (window.App && typeof App.getNoticeStatusInfo === 'function') {
         const info = App.getNoticeStatusInfo(notice);
@@ -1313,44 +1356,81 @@
       return '노출 기간: 상시 노출';
     }
 
-    function renderSavedNoticePreview() {
-      const box = document.getElementById('savedNoticePreview');
-      const n = currentNotice || {};
-      const status = getNoticeStatusInfo(n);
-      if (!n.title && !n.body) {
-        box.innerHTML = `<div class="saved-notice-card"><strong>저장된 공지가 없습니다.</strong><span style="font-size:0.8rem;color:var(--muted-text);">아래 폼에 제목과 내용을 입력해 공지를 등록해 주세요.</span></div>`;
-        return;
+    function syncNoticeFormMode() {
+      const heading = document.getElementById('noticeFormHeading');
+      const submitBtn = document.getElementById('admSaveNoticeBtn');
+      const cancelBtn = document.getElementById('cancelNoticeEditBtn');
+      if (editingNoticeId) {
+        heading.textContent = `공지 수정 (${editingNoticeId})`;
+        submitBtn.textContent = '선택 공지 수정 반영';
+        cancelBtn.classList.remove('hidden');
+      } else {
+        heading.textContent = '새 공지 추가';
+        submitBtn.textContent = '+ 새 공지 추가';
+        cancelBtn.classList.add('hidden');
       }
-      box.innerHTML = `
-        <div class="saved-notice-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-            <strong>저장된 공지: ${escapeHtml(n.title || '(제목 없음)')}</strong>
-            <span class="tag-chip ${status.chipClass}">${escapeHtml(status.label)}</span>
-          </div>
-          <div style="font-size:0.78rem;font-weight:800;color:var(--muted-text);">${escapeHtml(formatNoticePeriodText(n))}</div>
-          <div class="saved-notice-body">${escapeHtml(n.body || '')}</div>
-          <div class="row-actions">
-            <button type="button" class="btn yellow sm" onclick="loadNoticeToForm()">이 공지 수정하기</button>
-            <button type="button" class="btn red-soft sm" onclick="adminDeleteNotice()">저장된 공지 삭제</button>
-          </div>
-        </div>`;
     }
 
-    function loadNoticeToForm() {
-      const n = currentNotice || {};
+    function renderSavedNoticePreview() {
+      const box = document.getElementById('savedNoticePreview');
+      const badge = document.getElementById('noticeListCountBadge');
+      const list = Array.isArray(noticesList) ? noticesList : [];
+      badge.textContent = `${list.length}건`;
+
+      if (!list.length) {
+        box.innerHTML = `<div class="saved-notice-card"><strong>등록된 공지가 없습니다.</strong><span style="font-size:0.8rem;color:var(--muted-text);">아래 폼에서 공지를 여러 개 추가해 각각 관리할 수 있습니다.</span></div>`;
+        return;
+      }
+
+      box.innerHTML = list.map((n, idx) => {
+        const nid = String(n.noticeId || `NTC_${idx + 1}`);
+        const status = getNoticeStatusInfo(n);
+        const isEditing = editingNoticeId && editingNoticeId === nid;
+        return `
+          <div class="saved-notice-card ${isEditing ? 'is-editing' : ''}">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div>
+                <strong>${escapeHtml(n.title || '(제목 없음)')}</strong>
+                <span class="mini-id">${escapeHtml(nid)}</span>
+              </div>
+              <span class="tag-chip ${status.chipClass}">${escapeHtml(status.label)}</span>
+            </div>
+            <div style="font-size:0.78rem;font-weight:800;color:var(--muted-text);">${escapeHtml(formatNoticePeriodText(n))}</div>
+            <div class="saved-notice-body">${escapeHtml(n.body || '')}</div>
+            <div class="row-actions">
+              <button type="button" class="btn yellow sm" onclick="loadNoticeToForm('${escJs(nid)}')">수정</button>
+              <button type="button" class="btn ${n.active ? 'white' : 'black'} sm" onclick="adminToggleNoticeActive('${escJs(nid)}')">${n.active ? '비활성화' : '활성화'}</button>
+              <button type="button" class="btn red-soft sm" onclick="adminDeleteNotice('${escJs(nid)}')">삭제</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function loadNoticeToForm(noticeId) {
+      const n = noticesList.find(item => String(item.noticeId) === String(noticeId));
+      if (!n) return;
+      editingNoticeId = String(n.noticeId);
+      document.getElementById('admNoticeId').value = editingNoticeId;
       document.getElementById('admNoticeTitle').value = n.title || '';
       document.getElementById('admNoticeBody').value = n.body || '';
       document.getElementById('admNoticeStartDate').value = n.startDate || '';
       document.getElementById('admNoticeEndDate').value = n.endDate || '';
       document.getElementById('admNoticeActive').checked = !!n.active;
+      syncNoticeFormMode();
+      renderSavedNoticePreview();
+      document.getElementById('noticeFormHeading').scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
     function resetNoticeForm() {
+      editingNoticeId = '';
+      document.getElementById('admNoticeId').value = '';
       document.getElementById('admNoticeTitle').value = '';
       document.getElementById('admNoticeBody').value = '';
       document.getElementById('admNoticeStartDate').value = '';
       document.getElementById('admNoticeEndDate').value = '';
-      document.getElementById('admNoticeActive').checked = false;
+      document.getElementById('admNoticeActive').checked = true;
+      syncNoticeFormMode();
+      renderSavedNoticePreview();
     }
 
     async function adminSaveNotice(e) {
@@ -1364,37 +1444,83 @@
       if (startDate && endDate && endDate < startDate) {
         return showSystemAlert('노출 종료일은 시작일보다 빠를 수 없습니다.', '기간 설정 오류', false);
       }
+
+      const noticeId = editingNoticeId || `NTC_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const nextItem = { noticeId, title, body, startDate, endDate, active };
+      const nextList = editingNoticeId
+        ? noticesList.map(item => (String(item.noticeId) === editingNoticeId ? nextItem : item))
+        : [nextItem, ...noticesList];
+
       const btn = document.getElementById('admSaveNoticeBtn');
       btn.disabled = true;
       try {
-        const res = await callApi({ action: 'adminSaveNotice', title, body, startDate, endDate, active }, '공지 저장 중...');
+        const res = await callApi({
+          action: 'adminSaveNotice',
+          noticeId,
+          title,
+          body,
+          startDate,
+          endDate,
+          active,
+          notices: nextList
+        }, '공지 저장 중...');
         if (!res || !res.ok) return showSystemAlert((res && res.error) || '공지 저장에 실패했습니다.');
 
-        currentNotice = { title, body, startDate, endDate, active };
+        noticesList = Array.isArray(res.notices) && res.notices.length
+          ? res.notices.map((item, idx) => normalizeNoticeItem(item, idx))
+          : nextList;
         localStorage.removeItem(NOTICE_HIDE_KEY);
-        renderSavedNoticePreview();
-        showSystemAlert('전체 공지가 저장되었습니다.', '저장 완료', false);
+        resetNoticeForm();
+        showSystemAlert(editingNoticeId ? '선택한 공지가 수정되었습니다.' : '새 공지가 추가되었습니다.', '저장 완료', false);
       } finally {
         btn.disabled = false;
       }
     }
 
-    async function adminDeleteNotice() {
-      if (!currentNotice || (!currentNotice.title && !currentNotice.body)) {
-        return showSystemAlert('삭제할 저장된 공지가 없습니다.', '안내', false);
-      }
-      if (!confirm('저장된 전체 공지를 삭제할까요?')) return;
+    async function adminToggleNoticeActive(noticeId) {
+      const target = noticesList.find(item => String(item.noticeId) === String(noticeId));
+      if (!target) return;
+      const nextActive = !target.active;
+      const nextList = noticesList.map(item =>
+        String(item.noticeId) === String(noticeId) ? Object.assign({}, item, { active: nextActive }) : item
+      );
+
       const res = await callApi({
         action: 'adminSaveNotice',
-        title: '', body: '', startDate: '', endDate: '', active: false
+        noticeId: target.noticeId,
+        title: target.title,
+        body: target.body,
+        startDate: target.startDate,
+        endDate: target.endDate,
+        active: nextActive,
+        notices: nextList
+      }, nextActive ? '공지 활성화 중...' : '공지 비활성화 중...');
+      if (!res || !res.ok) return showSystemAlert((res && res.error) || '공지 상태 변경에 실패했습니다.');
+
+      noticesList = nextList;
+      localStorage.removeItem(NOTICE_HIDE_KEY);
+      renderSavedNoticePreview();
+    }
+
+    async function adminDeleteNotice(noticeId) {
+      const target = noticesList.find(item => String(item.noticeId) === String(noticeId));
+      if (!target) return;
+      if (!confirm(`[${target.title || noticeId}] 공지를 삭제할까요?`)) return;
+
+      const nextList = noticesList.filter(item => String(item.noticeId) !== String(noticeId));
+      const res = await callApi({
+        action: 'adminSaveNotice',
+        noticeId: target.noticeId,
+        deleteNotice: true,
+        notices: nextList
       }, '공지 삭제 중...');
       if (!res || !res.ok) return showSystemAlert((res && res.error) || '공지 삭제에 실패했습니다.');
 
-      currentNotice = { title: '', body: '', startDate: '', endDate: '', active: false };
+      noticesList = nextList;
+      if (editingNoticeId === String(noticeId)) resetNoticeForm();
+      else renderSavedNoticePreview();
       localStorage.removeItem(NOTICE_HIDE_KEY);
-      resetNoticeForm();
-      renderSavedNoticePreview();
-      showSystemAlert('저장된 공지가 삭제되었습니다.', '삭제 완료', false);
+      showSystemAlert('선택한 공지가 삭제되었습니다.', '삭제 완료', false);
     }
 
     async function loadAllAdminData(msg = '관리자 데이터를 불러오는 중...') {
@@ -1415,11 +1541,9 @@
         if (bRes && bRes.ok) blocks = bRes.blocks || [];
         if (resRes && resRes.ok) reservations = resRes.reservations || [];
         if (uRes && uRes.ok) adminUsers = uRes.users || [];
-        if (nRes && nRes.ok && nRes.notice) {
-          currentNotice = nRes.notice;
-          loadNoticeToForm();
-        } else {
-          currentNotice = { title: '', body: '', active: false, startDate: '', endDate: '' };
+        noticesList = parseNoticesResponse(nRes);
+        if (editingNoticeId && !noticesList.some(item => String(item.noticeId) === editingNoticeId)) {
+          editingNoticeId = '';
         }
         adminCleanupLogs = (cRes && cRes.ok && cRes.logs) ? cRes.logs : [];
         adminRuleConsents = (cnRes && cnRes.ok && cnRes.consents) ? cnRes.consents : [];
@@ -1430,6 +1554,7 @@
         renderAdminRes();
         renderAdminBlocks();
         renderAdminReports();
+        syncNoticeFormMode();
         renderSavedNoticePreview();
         document.getElementById('lastSyncLabel').textContent = `동기화 ${nowTimeStr()}`;
       } finally {
