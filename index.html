@@ -800,11 +800,11 @@
             <input type="text" class="hp-trap" id="loginHpTrap" tabindex="-1" autocomplete="off" aria-hidden="true">
             <div class="field">
               <label for="loginUserId">이름 (또는 아이디)</label>
-              <input type="text" id="loginUserId" placeholder="이름 또는 아이디 입력 (admin은 비밀번호 없이 가능)" autocomplete="username" oninput="onLoginInputChange()" onchange="markAutofillDetected()" required>
+              <input type="text" id="loginUserId" placeholder="이름 또는 아이디 입력" autocomplete="username" oninput="onLoginInputChange()" onchange="markAutofillDetected()" required>
             </div>
             <div class="field">
               <label for="loginPassword">비밀번호</label>
-              <input type="password" id="loginPassword" placeholder="비밀번호 입력 (admin 빈칸 시 관리자 암호 창)" autocomplete="current-password" oninput="onLoginInputChange()" onchange="markAutofillDetected()">
+              <input type="password" id="loginPassword" placeholder="비밀번호 입력" autocomplete="current-password" oninput="onLoginInputChange()" onchange="markAutofillDetected()">
             </div>
             <div class="login-action-row" id="loginActionRow">
               <button type="submit" class="btn yellow" id="loginSubmitBtn"><span>로그인하고 입장</span></button>
@@ -818,7 +818,7 @@
             본인은 여러 기기에서 이용 가능하며, 이미 다른 계정에 등록된 기기로 로그인/인증할 경우 보안 경고가 표시됩니다.
           </div>
           <form onsubmit="handleRegister(event)" style="display:flex;flex-direction:column;gap:9px;">
-            <div class="field"><label for="regUserId">아이디</label><input type="text" id="regUserId" placeholder="예: hong2024" required></div>
+            <div class="field"><label for="regUserId">아이디</label><input type="text" id="regUserId" placeholder="예: hong2024" pattern="^(?![Aa][Dd][Mm][Ii][Nn]$).+" title="admin 아이디는 가입할 수 없습니다." required></div>
             <div class="field"><label for="regName">실명</label><input type="text" id="regName" placeholder="예: 홍길동" required></div>
             <div class="field"><label for="regPassword">비밀번호 (4자 이상 · 1234 불가)</label><input type="password" id="regPassword" minlength="4" required></div>
             <div class="field"><label for="regPasswordConfirm">비밀번호 확인</label><input type="password" id="regPasswordConfirm" minlength="4" required></div>
@@ -1974,6 +1974,15 @@
 
     async function handleRegister(e) {
       e.preventDefault();
+      const userIdInput = document.getElementById('regUserId');
+      const userId = userIdInput.value.trim();
+      if (userId.toLowerCase() === 'admin') {
+        userIdInput.setCustomValidity('admin 아이디는 가입할 수 없습니다.');
+        userIdInput.reportValidity();
+        return setMsg('mainFeedback', 'admin 아이디로는 회원가입할 수 없습니다.', 'error');
+      }
+      userIdInput.setCustomValidity('');
+
       const pw = document.getElementById('regPassword').value.trim();
       if (pw !== document.getElementById('regPasswordConfirm').value.trim()) {
         return setMsg('mainFeedback', '비밀번호가 일치하지 않습니다.', 'error');
@@ -1986,7 +1995,7 @@
           const dev = await collectDeviceFingerprint();
           return callApi({
             action: 'register',
-            userId: document.getElementById('regUserId').value.trim(),
+            userId,
             name: document.getElementById('regName').value.trim(),
             password: pw,
             birthDate: document.getElementById('regBirthDate').value,
@@ -2122,6 +2131,10 @@
     }
 
     (function checkAuto() {
+      const regUserIdEl = document.getElementById('regUserId');
+      if (regUserIdEl) {
+        regUserIdEl.addEventListener('input', () => regUserIdEl.setCustomValidity(''));
+      }
       updateEnvChip();
       bindAutofillListeners();
       window.addEventListener('resize', updateEnvChip);
