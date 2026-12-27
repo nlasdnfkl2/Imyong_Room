@@ -548,7 +548,7 @@
     </div>
   </div>
 
-  <!-- 전체 공지 모달 -->
+  <!-- 전체 공지 모달 (다중 공지 순차 표시 지원) -->
   <div class="modal-backdrop" id="noticeModal">
     <div class="modal-card">
       <div class="modal-head" style="flex-direction:column;align-items:flex-start;">
@@ -558,7 +558,7 @@
       <div id="noticeModalBody" class="notice-box"></div>
       <div class="form-row-2">
         <button type="button" class="btn yellow" onclick="hideNoticeToday()">오늘 더 이상 보지 않기</button>
-        <button type="button" class="btn white" onclick="closeModal('noticeModal')">닫기</button>
+        <button type="button" class="btn white" id="noticeModalCloseBtn" onclick="closeNoticeOrNext()">닫기</button>
       </div>
     </div>
   </div>
@@ -639,6 +639,8 @@
     let reservations = [];
     let splitRequests = [];
     let currentNotice = { title: '', body: '', active: false, startDate: '', endDate: '' };
+    let noticeQueue = [];
+    let currentNoticeIndex = 0;
     let allowedRangeMeta = { minDate: '', maxDate: '', maxAdvanceDays: 0 };
     let calYear = new Date().getFullYear();
     let calMonth = new Date().getMonth();
@@ -2060,22 +2062,65 @@
       return '노출 기간: 상시 노출';
     }
 
-    async function checkAndShowNotice() {
-      const res = await callApi({ action: 'getActiveNotice' }, '');
-      if (!res || !res.ok || !res.notice) return;
-      currentNotice = res.notice;
-      if (!currentNotice.active || (!currentNotice.title && !currentNotice.body)) return;
-      if (!isNoticeWithinPeriod(currentNotice, todayIso())) return;
-      if (localStorage.getItem(NOTICE_HIDE_KEY) === todayIso()) return;
-      document.getElementById('noticeModalTitle').textContent = currentNotice.title || '전체 공지';
-      document.getElementById('noticeModalPeriod').textContent = formatNoticePeriodText(currentNotice);
-      document.getElementById('noticeModalBody').textContent = currentNotice.body || '';
+    function getNoticeDismissKey(notice) {
+      const id = String((notice && notice.noticeId) || `${(notice && notice.title) || ''}|${(notice && notice.startDate) || ''}|${(notice && notice.endDate) || ''}`).trim();
+      return `${NOTICE_HIDE_KEY}_${todayIso()}_${encodeURIComponent(id)}`;
+    }
+
+    function renderNoticeModalAt(index) {
+      if (!noticeQueue.length || index >= noticeQueue.length) {
+        closeModal('noticeModal');
+        return;
+      }
+      currentNoticeIndex = index;
+      const n = noticeQueue[index];
+      currentNotice = n;
+      const hasMore = index + 1 < noticeQueue.length;
+      const suffix = noticeQueue.length > 1 ? ` (${index + 1}/${noticeQueue.length})` : '';
+      document.getElementById('noticeModalTitle').textContent = (n.title || '전체 공지') + suffix;
+      document.getElementById('noticeModalPeriod').textContent = formatNoticePeriodText(n);
+      document.getElementById('noticeModalBody').textContent = n.body || '';
+      const closeBtn = document.getElementById('noticeModalCloseBtn');
+      if (closeBtn) closeBtn.textContent = hasMore ? '다음 공지' : '닫기';
       openModal('noticeModal');
     }
 
+    function closeNoticeOrNext() {
+      if (currentNoticeIndex + 1 < noticeQueue.length) {
+        renderNoticeModalAt(currentNoticeIndex + 1);
+      } else {
+        closeModal('noticeModal');
+      }
+    }
+
+    async function checkAndShowNotice() {
+      const res = await callApi({ action: 'getActiveNotice' }, '');
+      if (!res || !res.ok) return;
+
+      const rawList = Array.isArray(res.notices) && res.notices.length
+        ? res.notices
+        : (res.notice ? [res.notice] : []);
+
+      const today = todayIso();
+      if (localStorage.getItem(NOTICE_HIDE_KEY) === today) return;
+
+      noticeQueue = rawList.filter(n =>
+        n &&
+        n.active &&
+        (n.title || n.body) &&
+        isNoticeWithinPeriod(n, today) &&
+        localStorage.getItem(getNoticeDismissKey(n)) !== '1'
+      );
+
+      if (!noticeQueue.length) return;
+      renderNoticeModalAt(0);
+    }
+
     function hideNoticeToday() {
-      localStorage.setItem(NOTICE_HIDE_KEY, todayIso());
-      closeModal('noticeModal');
+      if (currentNotice) {
+        localStorage.setItem(getNoticeDismissKey(currentNotice), '1');
+      }
+      closeNoticeOrNext();
     }
 
     async function refreshAll(msg = '예약 정보를 불러오는 중입니다...') {
