@@ -277,6 +277,20 @@
       font-weight: 900;
       cursor: pointer;
     }
+    .auth-mode-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: var(--paper-soft);
+      border: 2px solid var(--black);
+      border-radius: 0;
+      padding: 10px;
+      font-size: 0.8rem;
+      font-weight: 800;
+    }
+    .cal-section { margin-top: 22px; }
     .today-res-item.is-continuous,
     .slot-btn.is-continuous,
     .res-card.is-continuous {
@@ -318,11 +332,10 @@
         <p class="topbar-sub" id="sessionInfoText">확인 중...</p>
       </div>
       <div class="row-actions">
-        <button type="button" class="btn sm is-active" id="navHomeBtn" onclick="switchView('home')">강의실 현황</button>
+        <button type="button" class="btn sm is-active" id="navHomeBtn" onclick="switchView('home')">현황·캘린더</button>
         <button type="button" class="btn sm" id="navBoardBtn" onclick="switchView('board')">예약하기</button>
-        <button type="button" class="btn sm" id="navCalBtn" onclick="switchView('calendar')">캘린더</button>
         <button type="button" class="btn sm" id="navMineBtn" onclick="switchView('mine')">내 예약</button>
-        <button type="button" class="btn sm white" onclick="navigateTarget('mobile')">모바일용</button>
+        <button type="button" class="btn sm black" onclick="openVerifyModal()">입·퇴실 인증</button>
         <button type="button" class="btn sm black hidden" id="navAdminBtn" disabled aria-disabled="true" onclick="navigateTarget('admin')">
           <svg class="admin-vec-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <rect x="2" y="2" width="12" height="12" stroke="currentColor" stroke-width="1.8"/>
@@ -331,23 +344,38 @@
           </svg>
           <span>ADM</span>
         </button>
-        <button type="button" class="btn sm black" onclick="openVerifyModal()">학번+위치 인증</button>
         <button type="button" class="btn sm white" onclick="refreshAll()">새로고침</button>
         <button type="button" class="btn sm red-soft" onclick="logoutSession()">로그아웃</button>
       </div>
     </header>
 
-    <!-- 1. 강의실 현황 -->
+    <!-- 1. 현황 & 월간 캘린더 -->
     <section class="neo-panel" id="viewHome">
       <div class="panel-head">
         <h2>강의실 현황 &amp; 오늘 예약 (<span id="homeTodayLabel"></span>)</h2>
         <div class="row-actions">
-          <a class="btn sm white" href="rules.html">이용 규칙</a>
-          <button type="button" class="btn sm white" onclick="openPrivacyPolicyModal(false)">개인정보 고지</button>
+          <button type="button" class="btn sm white" onclick="openPrivacyPolicyModal(false)">규정·고지</button>
+          <button type="button" class="btn sm white" onclick="navigateTarget('mobile')">모바일</button>
           <button type="button" class="btn sm yellow" onclick="switchView('board')">예약하러 가기</button>
         </div>
       </div>
       <div class="room-cards-grid" id="homeRoomCards"></div>
+
+      <div class="cal-section">
+        <div class="panel-head">
+          <h2>월간 예약 캘린더</h2>
+          <div class="row-actions">
+            <button type="button" class="btn sm white" onclick="shiftMonth(-1)">이전</button>
+            <strong id="calMonthTitle" style="min-width:100px;text-align:center;"></strong>
+            <button type="button" class="btn sm white" onclick="shiftMonth(1)">다음</button>
+          </div>
+        </div>
+        <div class="cal-grid" style="margin-bottom:5px;">
+          <div class="cal-wd">일</div><div class="cal-wd">월</div><div class="cal-wd">화</div>
+          <div class="cal-wd">수</div><div class="cal-wd">목</div><div class="cal-wd">금</div><div class="cal-wd">토</div>
+        </div>
+        <div class="cal-grid" id="calDaysGrid"></div>
+      </div>
     </section>
 
     <!-- 2. 예약하기 -->
@@ -367,28 +395,14 @@
       </div>
     </section>
 
-    <!-- 3. 캘린더 -->
-    <section class="neo-panel hidden" id="viewCalendar">
-      <div class="panel-head">
-        <h2>월간 예약 캘린더</h2>
-        <div class="row-actions">
-          <button type="button" class="btn sm white" onclick="shiftMonth(-1)">이전</button>
-          <strong id="calMonthTitle" style="min-width:100px;text-align:center;"></strong>
-          <button type="button" class="btn sm white" onclick="shiftMonth(1)">다음</button>
-        </div>
-      </div>
-      <div class="cal-grid" style="margin-bottom:5px;">
-        <div class="cal-wd">일</div><div class="cal-wd">월</div><div class="cal-wd">화</div>
-        <div class="cal-wd">수</div><div class="cal-wd">목</div><div class="cal-wd">금</div><div class="cal-wd">토</div>
-      </div>
-      <div class="cal-grid" id="calDaysGrid"></div>
-    </section>
-
-    <!-- 4. 내 예약 & 분할 요청 & 신고 -->
+    <!-- 3. 내 예약 & 분할 요청 & 신고 -->
     <section class="neo-panel hidden" id="viewMine">
       <div class="panel-head">
         <h2>내 예약 및 참여 중인 예약 목록</h2>
-        <button type="button" class="btn sm yellow" onclick="switchView('board')">+ 예약하기</button>
+        <div class="row-actions">
+          <button type="button" class="btn sm black" onclick="openVerifyModal()">입·퇴실 인증</button>
+          <button type="button" class="btn sm yellow" onclick="switchView('board')">+ 예약하기</button>
+        </div>
       </div>
       <div class="res-list" id="myReservationsList"></div>
       <div class="past-toggle-bar">
@@ -418,7 +432,10 @@
     <div class="modal-card" style="max-width:520px;">
       <div class="modal-head">
         <strong id="privacyModalTitle">이용규정 및 개인정보 처리방침</strong>
-        <button type="button" class="btn sm white hidden" id="privacyModalCloseBtn" onclick="closeModal('privacyRulesModal')">닫기</button>
+        <div class="row-actions">
+          <a class="btn sm yellow" href="rules.html" target="_blank" rel="noopener">전문 보기</a>
+          <button type="button" class="btn sm white hidden" id="privacyModalCloseBtn" onclick="closeModal('privacyRulesModal')">닫기</button>
+        </div>
       </div>
       <div>
         <div class="privacy-meta-line" id="privacyRulesMeta">rules.html 요약본을 불러오는 중입니다...</div>
@@ -530,15 +547,22 @@
     </div>
   </div>
 
-  <!-- 학번 + 위치 입실 인증 모달 -->
+  <!-- 통합 입·퇴실 인증 모달 (QR 이동 + 학번/GPS) -->
   <div class="modal-backdrop" id="verifyModal">
     <div class="modal-card">
       <div class="modal-head">
-        <strong>입실 인증 (학번 + 현재 GPS 위치)</strong>
+        <strong>입·퇴실 인증 (QR · 학번 + GPS)</strong>
         <button type="button" class="btn sm white" onclick="closeModal('verifyModal')">닫기</button>
       </div>
+      <div class="auth-mode-box">
+        <span>QR 스캐너 화면으로 바로 이동:</span>
+        <div class="row-actions">
+          <button type="button" class="btn black sm" onclick="goQrFromModal('checkin')">QR 입실</button>
+          <button type="button" class="btn yellow sm" onclick="goQrFromModal('checkout')">QR 퇴실</button>
+        </div>
+      </div>
       <div class="share-status" style="display:block;">
-        시작 시간 <strong>30분 전 ~ 30분 후</strong> 사이에만 인증 가능합니다.
+        시작 시간 <strong>30분 전 ~ 30분 후</strong> 사이에만 학번·위치 인증이 가능합니다.
       </div>
       <form class="modal-form" onsubmit="handleStudentIdVerify(event)">
         <div class="field"><label for="verifyResId">인증할 예약 선택</label><select id="verifyResId" required></select></div>
@@ -645,6 +669,7 @@
     let calYear = new Date().getFullYear();
     let calMonth = new Date().getMonth();
     let loadingCounter = 0;
+    let isRefreshing = false;
     let lastCreatedReservation = null;
     let pendingVerifyDraft = null;
     let showPastReservations = false;
@@ -680,6 +705,15 @@
       url.searchParams.set('checkout', '1');
       if (target && target.resId) url.searchParams.set('resId', String(target.resId));
       window.location.assign(url.toString());
+    }
+
+    function goQrFromModal(mode) {
+      closeModal('verifyModal');
+      if (mode === 'checkout') {
+        const active = reservations.find(r => !isReservationEnded(r) && isMyOrParticipantRes(r));
+        return goCheckoutWithSession(active || lastCreatedReservation);
+      }
+      navigateTarget('qr');
     }
 
     function dismissCheckoutBanner() {
@@ -754,6 +788,7 @@
         return;
       }
       if (target === 'mobile') window.location.href = 'mobile.html';
+      if (target === 'qr') window.location.href = 'qr.html';
       if (target === 'admin' && isAdmin()) window.location.href = 'admin.html';
     }
 
@@ -1420,14 +1455,14 @@
         String(item.date) === String(draft.date) &&
         String(item.startTime) === String(draft.startTime) &&
         String(item.endTime) === String(draft.endTime) &&
-        (item.isOwner === true || (!item.isMasked && String(item.userId) === String(session.user.userId)))
+        isReservationOwner(item)
       );
     }
 
     async function verifyReservationPersisted(draft, resId, retries = 2) {
       for (let attempt = 0; attempt <= retries; attempt++) {
         if (attempt > 0) await new Promise(r => setTimeout(r, 800));
-        await refreshAll('예약 반영 여부 검증 중...');
+        await refreshAll('예약 반영 여부 검증 중...', { force: true });
         const found = reservations.find(r => matchesCreatedDraft(r, draft, resId));
         if (found) return found;
       }
@@ -1507,21 +1542,29 @@
       }
     }
 
-    function getContinuousSet(list) {
+    function getContinuousSet() {
       return new Set();
     }
 
     function switchView(v) {
-      ['home', 'board', 'calendar', 'mine'].forEach(k => {
+      ['home', 'board', 'mine'].forEach(k => {
         const btn = document.getElementById('nav' + k.charAt(0).toUpperCase() + k.slice(1) + 'Btn');
         const sec = document.getElementById('view' + k.charAt(0).toUpperCase() + k.slice(1));
         if (btn) btn.classList.toggle('is-active', k === v);
         if (sec) sec.classList.toggle('hidden', k !== v);
       });
-      if (v === 'home') renderHomeDashboard();
-      if (v === 'board') { clampFilterDate(false); renderTimetable(); }
-      if (v === 'calendar') renderCalendar();
-      if (v === 'mine') { renderMyReservations(); renderSplitRequests(); }
+      if (v === 'home') {
+        renderHomeDashboard();
+        renderCalendar();
+      }
+      if (v === 'board') {
+        clampFilterDate(false);
+        renderTimetable();
+      }
+      if (v === 'mine') {
+        renderMyReservations();
+        renderSplitRequests();
+      }
     }
 
     function renderHomeDashboard() {
@@ -1697,6 +1740,7 @@
       const today = todayIso();
       const canMutate = !isPast && (isOwner || isAdmin());
       const canEmptyToday = canMutate && r.date === today && toMin(curBlock) < toMin(r.endTime);
+      const isActiveNow = !isPast && r.date === today && toMin(r.startTime) <= nowMinutes() && nowMinutes() < toMin(r.endTime);
       return `
         <div class="res-card ${contSet.has(r.resId) ? 'is-continuous' : ''} ${isPast ? 'is-past' : ''}">
           <div>
@@ -1713,6 +1757,7 @@
           <div class="row-actions">
             ${canMutate && canExtendReservation(r) ? `<button type="button" class="btn yellow sm" onclick="extendRes30('${escapeHtml(r.resId)}')">30분 연장</button>` : ''}
             ${canEmptyToday ? `<button type="button" class="btn sm" onclick="cancelResFromTime('${escapeHtml(r.resId)}','${curBlock}')">${curBlock}부터 비우기</button>` : ''}
+            ${isActiveNow ? `<button type="button" class="btn black sm" onclick="goCheckoutWithSession(reservations.find(x=>x.resId==='${escapeHtml(r.resId)}'))">퇴실</button>` : ''}
             <button type="button" class="btn yellow sm" onclick="triggerIcsByResId('${escapeHtml(r.resId)}')">일정 저장</button>
             <button type="button" class="btn sm" onclick="triggerShareByResId('${escapeHtml(r.resId)}')">공유</button>
             ${!isPast && r.checkInStatus !== 'checked_in' ? `<button type="button" class="btn black sm" onclick="openVerifyModal('${escapeHtml(r.resId)}')">입실 인증</button>` : ''}
@@ -1783,7 +1828,7 @@
       if (!r || isReservationEnded(r)) return showSystemAlert('종료 시간이 지난 예약은 연장할 수 없습니다.', '연장 불가', false);
       const res = await callApi({ action: 'extendReservation', resId }, '30분 연장 처리 중...');
       if (!res || !res.ok) return showSystemAlert((res && res.error) || '연장할 수 없습니다.');
-      await refreshAll('예약 현황을 갱신하는 중...');
+      await refreshAll('예약 현황을 갱신하는 중...', { force: true });
       showSystemAlert(res.message || '30분 연장되었습니다.', '연장 완료', false);
     }
 
@@ -1796,7 +1841,7 @@
       if (!confirm(`${cancelAtTime} 블록부터 뒤쪽 예약을 비울까요?`)) return;
       const res = await callApi({ action: 'cancelReservation', resId, partial: true, cancelAtTime }, '중간 시간대 취소 중...');
       if (!res || !res.ok) return showSystemAlert((res && res.error) || '취소에 실패했습니다.');
-      await refreshAll('예약 현황을 갱신하는 중...');
+      await refreshAll('예약 현황을 갱신하는 중...', { force: true });
       showSystemAlert(res.message || `${cancelAtTime} 블록부터 비워졌습니다.`, '취소 완료', false);
     }
 
@@ -1954,7 +1999,7 @@
       if (!confirm('이 예약을 취소할까요?')) return;
       const res = await callApi({ action: 'cancelReservation', resId }, '예약을 취소하는 중입니다...');
       if (!res || !res.ok) return showSystemAlert((res && res.error) || '취소에 실패했습니다.');
-      await refreshAll('예약 현황을 갱신하는 중입니다...');
+      await refreshAll('예약 현황을 갱신하는 중입니다...', { force: true });
     }
 
     function openSplitModal(resId) {
@@ -1978,13 +2023,13 @@
       if (!res || !res.ok) return showSystemAlert((res && res.error) || '분할 사용 신청에 실패했습니다.');
       closeModal('splitModal');
       showSystemAlert('분할 사용 신청을 보냈습니다.', '신청 완료', false);
-      await refreshAll();
+      await refreshAll('예약 현황을 갱신하는 중...', { force: true });
     }
 
     async function respondSplit(splitId, decision) {
       const res = await callApi({ action: 'respondSplitRoom', splitId, decision }, '처리 중...');
       if (!res || !res.ok) return showSystemAlert((res && res.error) || '처리에 실패했습니다.');
-      await refreshAll();
+      await refreshAll('예약 현황을 갱신하는 중...', { force: true });
     }
 
     function getCurrentPositionPromise() {
@@ -2001,10 +2046,11 @@
     function openVerifyModal(resId) {
       const mine = reservations.filter(r => !isReservationEnded(r) && r.checkInStatus !== 'checked_in' && (isAdmin() || isMyOrParticipantRes(r)));
       const sel = document.getElementById('verifyResId');
-      if (!mine.length) return showSystemAlert('인증 대기 중인 예약이 없습니다.', '안내', false);
-      sel.innerHTML = mine.map(r =>
-        `<option value="${escapeHtml(r.resId)}">${escapeHtml(r.roomId)}호 · ${escapeHtml(r.date)} ${escapeHtml(r.startTime)}~${escapeHtml(r.endTime)} (${escapeHtml(r.userName || '예약자')})</option>`
-      ).join('');
+      sel.innerHTML = mine.length
+        ? mine.map(r =>
+            `<option value="${escapeHtml(r.resId)}">${escapeHtml(r.roomId)}호 · ${escapeHtml(r.date)} ${escapeHtml(r.startTime)}~${escapeHtml(r.endTime)} (${escapeHtml(r.userName || '예약자')})</option>`
+          ).join('')
+        : `<option value="">인증 대기 예약 없음 (QR 직접 이동 가능)</option>`;
       if (resId) sel.value = resId;
       document.getElementById('verifyStudentId').value = String(session.user.studentId || '').trim();
       openModal('verifyModal');
@@ -2012,6 +2058,8 @@
 
     async function handleStudentIdVerify(e) {
       e.preventDefault();
+      const resId = document.getElementById('verifyResId').value;
+      if (!resId) return showSystemAlert('인증할 예약이 없습니다. QR 화면으로 이동해 주세요.', '안내', false);
       let coords;
       showLoading('현재 위치(GPS)를 확인하는 중...');
       try {
@@ -2025,7 +2073,7 @@
       const dev = await collectDeviceFingerprint();
       const res = await callApi({
         action: 'verifyByStudentId',
-        resId: document.getElementById('verifyResId').value,
+        resId,
         studentId: document.getElementById('verifyStudentId').value.trim(),
         lat: coords.lat,
         lng: coords.lng,
@@ -2038,7 +2086,7 @@
       if (res.ok) {
         closeModal('verifyModal');
         showSystemAlert(res.message || '학번 + 위치 입실 인증이 완료되었습니다.', '인증 완료', false);
-        await refreshAll();
+        await refreshAll('예약 현황을 갱신하는 중...', { force: true });
       } else {
         showSystemAlert(res.error || '인증에 실패했습니다.', '입실 인증 실패');
       }
@@ -2123,7 +2171,9 @@
       closeNoticeOrNext();
     }
 
-    async function refreshAll(msg = '예약 정보를 불러오는 중입니다...') {
+    async function refreshAll(msg = '예약 정보를 불러오는 중입니다...', opts = {}) {
+      if (isRefreshing && !opts.force) return;
+      isRefreshing = true;
       showLoading(msg);
       try {
         const [rRes, bRes, resRes, sRes] = await Promise.all([
@@ -2149,11 +2199,12 @@
         if (sRes && sRes.ok) splitRequests = sRes.requests || [];
         clampFilterDate(false);
         renderHomeDashboard();
-        renderTimetable();
         renderCalendar();
+        renderTimetable();
         renderMyReservations();
         renderSplitRequests();
       } finally {
+        isRefreshing = false;
         hideLoading();
       }
     }
