@@ -238,7 +238,7 @@
       display: inline-flex;
       align-items: center;
       width: max-content;
-      animation: policyMarqueeLeft 15s linear infinite;
+      animation: policyMarqueeLeft 16s linear infinite;
       will-change: transform;
     }
     .policy-banner:hover .policy-marquee-track,
@@ -417,16 +417,6 @@
     .login-action-row .btn:active:not(:disabled) {
       transform: translate(2px, 2px);
       box-shadow: none;
-    }
-
-    .inline-note {
-      font-size: 0.78rem;
-      font-weight: 800;
-      line-height: 1.5;
-      background: var(--paper-soft);
-      border: 2px solid var(--black);
-      border-radius: 0;
-      padding: 9px 11px;
     }
 
     .guard-banner {
@@ -726,14 +716,14 @@
       <span class="maint-badge" id="maintBadge">SYSTEM MAINTENANCE</span>
       <div class="maint-spinner" id="maintSpinner"></div>
       <h2 class="maint-title">시스템 점검 중입니다</h2>
-      <p class="maint-desc">보다 안정적인 스터디룸 예약 및 QR 인증 서비스를 위해<br>현재 시스템 업데이트와 점검을 진행하고 있습니다.</p>
+      <p class="maint-desc">동계 스터디룸 예약 및 QR 인증 시스템 점검 중입니다.</p>
       <div class="maint-reason-box" id="maintReasonBox">
         <span class="maint-reason-label">점검 사유</span>
         <p class="maint-reason-text" id="maintReasonText"></p>
       </div>
-      <div class="maint-info-box">대상: 동계 스터디룸 예약 (306 · 307 · 308호)<br>점검이 완료되는 대로 정상 이용이 가능합니다.</div>
+      <div class="maint-info-box">대상: 306 · 307 · 308호 · 완료 후 정상 이용 가능</div>
       <button type="button" class="btn yellow full" id="spawnFrogBtn" style="z-index:100002;" onclick="spawnSpinningFrog()">
-        <span>대신 돌아가는 개구리 이모지는 어때요?</span>
+        <span>돌아가는 개구리 보기</span>
       </button>
     </div>
   </div>
@@ -753,15 +743,15 @@
           <span class="policy-warn-tag">WARN</span>
           <div class="policy-marquee-viewport">
             <div class="policy-marquee-track">
-              <span class="policy-marquee-copy">전체 학년 이용 · 다기기 가능(타 기기 경고) · 도용·독점·갈등 시 전원 일괄 정지</span>
-              <span class="policy-marquee-copy" aria-hidden="true">전체 학년 이용 · 다기기 가능(타 기기 경고) · 도용·독점·갈등 시 전원 일괄 정지</span>
+              <span class="policy-marquee-copy">전 학년 이용 · 위반 시 전원 정지</span>
+              <span class="policy-marquee-copy" aria-hidden="true">전 학년 이용 · 위반 시 전원 정지</span>
             </div>
           </div>
         </div>
 
         <div class="rules-link-bar">
-          <span>이용 전 동계 스터디룸 규칙을 확인해 주세요.</span>
-          <a class="rules-link-btn" href="rules.html"><span>이용 규칙 전문 보기</span></a>
+          <span>이용 규칙 확인</span>
+          <a class="rules-link-btn" href="rules.html"><span>전문 보기</span></a>
         </div>
 
         <div class="saved-session-bar hidden" id="quickSessionBar">
@@ -799,7 +789,7 @@
           <form onsubmit="handleLogin(event)" style="display:flex;flex-direction:column;gap:11px;">
             <input type="text" class="hp-trap" id="loginHpTrap" tabindex="-1" autocomplete="off" aria-hidden="true">
             <div class="field">
-              <label for="loginUserId">이름 (또는 아이디)</label>
+              <label for="loginUserId">이름 또는 아이디</label>
               <input type="text" id="loginUserId" placeholder="이름 또는 아이디 입력" autocomplete="username" oninput="onLoginInputChange()" onchange="markAutofillDetected()">
             </div>
             <div class="field">
@@ -814,9 +804,6 @@
         </div>
 
         <div id="paneRegister" class="auth-pane pane-anim hidden">
-          <div class="inline-note">
-            본인은 여러 기기에서 이용 가능하며, 이미 다른 계정에 등록된 기기로 로그인/인증할 경우 보안 경고가 표시됩니다.
-          </div>
           <form onsubmit="handleRegister(event)" style="display:flex;flex-direction:column;gap:9px;">
             <div class="field"><label for="regUserId">아이디</label><input type="text" id="regUserId" placeholder="예: hong2024" pattern="^(?![Aa][Dd][Mm][Ii][Nn]$).+" title="admin 아이디는 가입할 수 없습니다." required></div>
             <div class="field"><label for="regName">실명</label><input type="text" id="regName" placeholder="예: 홍길동" required></div>
@@ -824,16 +811,13 @@
             <div class="field"><label for="regPasswordConfirm">비밀번호 확인</label><input type="password" id="regPasswordConfirm" minlength="4" required></div>
             <div class="field"><label for="regBirthDate">생년월일</label><input type="date" id="regBirthDate" required></div>
             <div class="field"><label for="regStudentId">학번</label><input type="text" id="regStudentId" placeholder="예: 202412345" required></div>
-            <div class="field"><label for="regQuestion">커스텀 질문 (본인 확인용)</label><input type="text" id="regQuestion" placeholder="예: 가장 좋아하는 음식은?" required></div>
-            <div class="field"><label for="regAnswer">커스텀 질문 답변</label><input type="text" id="regAnswer" placeholder="비밀번호 찾기 시 사용할 답변" required></div>
+            <div class="field"><label for="regQuestion">본인 확인 질문</label><input type="text" id="regQuestion" placeholder="예: 가장 좋아하는 음식은?" required></div>
+            <div class="field"><label for="regAnswer">답변</label><input type="text" id="regAnswer" placeholder="비밀번호 찾기용 답변" required></div>
             <button type="submit" class="btn yellow full" id="regSubmitBtn"><span>회원가입하고 입장</span></button>
           </form>
         </div>
 
         <div id="paneReset" class="auth-pane pane-anim hidden">
-          <div class="inline-note">
-            초기 설정 또는 회원가입을 마친 계정만 이용할 수 있습니다.
-          </div>
           <div class="field">
             <label for="resetUserId">이름 또는 아이디</label>
             <div style="display:grid;grid-template-columns:1fr auto;gap:7px;">
@@ -844,11 +828,11 @@
 
           <form id="resetStep2Form" class="reset-step2-form hidden" onsubmit="handleResetPassword(event)">
             <div class="field">
-              <label for="resetMethod">확인 방법 1가지 선택</label>
+              <label for="resetMethod">확인 방법</label>
               <select id="resetMethod" onchange="updateResetMethodUI()">
-                <option value="birth">생년월일로 확인</option>
-                <option value="studentId">학번으로 확인</option>
-                <option value="question">커스텀 질문으로 확인</option>
+                <option value="birth">생년월일</option>
+                <option value="studentId">학번</option>
+                <option value="question">본인 확인 질문</option>
               </select>
             </div>
             <div class="field" id="resetQuestionLabelBox" style="display:none;background:var(--neo-yellow-soft);border:2px solid var(--black);border-radius:0;padding:8px 10px;font-size:0.82rem;font-weight:900;"></div>
@@ -920,19 +904,19 @@
   <div class="modal-backdrop" id="rulesConsentModal" style="z-index: 100004;">
     <div class="modal-card">
       <div class="modal-head">
-        <strong style="font-size:1.05rem;">이용 규칙 확인 및 동의</strong>
-        <a class="rules-link-btn" href="rules.html" target="_blank" rel="noopener noreferrer"><span>새 창으로 전문 보기</span></a>
+        <strong style="font-size:1.05rem;">이용 규칙 동의</strong>
+        <a class="rules-link-btn" href="rules.html" target="_blank" rel="noopener noreferrer"><span>전문 보기</span></a>
       </div>
       <div>
-        <div class="consent-meta" id="rulesConsentMeta">rules.html 요약본을 불러오는 중입니다...</div>
+        <div class="consent-meta" id="rulesConsentMeta">규정 요약 불러오는 중...</div>
         <div class="consent-summary" id="rulesConsentSummaryBox"></div>
       </div>
       <label class="consent-check" for="rulesAgreeCheckbox">
         <input type="checkbox" id="rulesAgreeCheckbox" onchange="syncConsentSubmitBtn()">
-        <span>위 동계 스터디룸 이용규정 및 개인정보 처리방침 요약본을 확인했으며 이에 동의합니다.</span>
+        <span>이용규정 및 개인정보 처리방침에 동의합니다.</span>
       </label>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-        <button type="button" class="btn red" onclick="declineRulesConsent()"><span>동의하지 않음 (로그아웃)</span></button>
+        <button type="button" class="btn red" onclick="declineRulesConsent()"><span>동의 안 함</span></button>
         <button type="button" class="btn yellow" id="rulesAgreeSubmitBtn" disabled onclick="confirmRulesConsent()"><span>동의하고 입장</span></button>
       </div>
     </div>
@@ -941,10 +925,7 @@
   <div class="modal-backdrop" id="onboardingModal" style="z-index: 100004;">
     <div class="modal-card">
       <div class="modal-head">
-        <strong style="font-size:1.05rem;">최초 접속 필수 설정</strong>
-      </div>
-      <div style="background:var(--neo-yellow-soft);border:2px solid var(--black);border-radius:0;padding:9px 11px;font-size:0.8rem;font-weight:800;">
-        비밀번호 변경, 생일, 학번, 커스텀 질문·답변을 모두 등록해야 입장할 수 있습니다.
+        <strong style="font-size:1.05rem;">최초 접속 설정</strong>
       </div>
       <div class="feedback-box" id="onbFeedback"></div>
       <form onsubmit="handleCompleteOnboarding(event)" style="display:flex;flex-direction:column;gap:9px;">
@@ -952,9 +933,9 @@
         <div class="field"><label for="onbNewPwConfirm">새 비밀번호 확인</label><input type="password" id="onbNewPwConfirm" minlength="4" required></div>
         <div class="field"><label for="onbBirthDate">생년월일</label><input type="date" id="onbBirthDate" required></div>
         <div class="field"><label for="onbStudentId">학번</label><input type="text" id="onbStudentId" placeholder="예: 202312345" required></div>
-        <div class="field"><label for="onbQuestion">커스텀 질문 (본인 확인용)</label><input type="text" id="onbQuestion" placeholder="예: 가장 좋아하는 음식은?" required></div>
-        <div class="field"><label for="onbAnswer">커스텀 질문 답변</label><input type="text" id="onbAnswer" placeholder="비밀번호 찾기 시 사용할 답변" required></div>
-        <button type="submit" class="btn yellow full" id="onbSubmitBtn"><span>등록 완료하고 입장</span></button>
+        <div class="field"><label for="onbQuestion">본인 확인 질문</label><input type="text" id="onbQuestion" placeholder="예: 가장 좋아하는 음식은?" required></div>
+        <div class="field"><label for="onbAnswer">답변</label><input type="text" id="onbAnswer" placeholder="비밀번호 찾기용 답변" required></div>
+        <button type="submit" class="btn yellow full" id="onbSubmitBtn"><span>등록하고 입장</span></button>
       </form>
     </div>
   </div>
@@ -962,11 +943,8 @@
   <div class="modal-backdrop" id="adminBypassModal" style="z-index: 100005;">
     <div class="modal-card" style="max-width:360px;">
       <div class="modal-head">
-        <strong style="font-size:1.02rem;">관리자 모드 진입</strong>
+        <strong style="font-size:1.02rem;">관리자 모드</strong>
         <button type="button" class="btn sm white" onclick="closeAdminBypassModal()"><span>닫기</span></button>
-      </div>
-      <div class="inline-note">
-        관리자 모드 암호를 입력하면 관리자 콘솔로 입장합니다. 자동화 봇 신호만 제한되며 일반 로그인 실패는 잠금되지 않습니다.
       </div>
       <div class="guard-banner" id="adminGuardBanner" role="alert" aria-live="polite"></div>
       <div class="feedback-box" id="adminBypassFeedback"></div>
@@ -974,9 +952,9 @@
         <input type="text" class="hp-trap" id="adminHpTrap" tabindex="-1" autocomplete="off" aria-hidden="true">
         <div class="field">
           <label for="adminBypassPw">관리자 암호</label>
-          <input type="password" id="adminBypassPw" placeholder="관리자 암호 입력" required>
+          <input type="password" id="adminBypassPw" placeholder="암호 입력" required>
         </div>
-        <button type="submit" class="btn yellow full" id="adminBypassSubmitBtn"><span>관리자 모드 입장</span></button>
+        <button type="submit" class="btn yellow full" id="adminBypassSubmitBtn"><span>입장</span></button>
       </form>
     </div>
   </div>
@@ -1133,11 +1111,11 @@
 
     function checkBotSignal(channel, trapInputId, e) {
       if (e && e.isTrusted === false) {
-        return '자동화 이벤트가 감지되어 요청이 차단되었습니다.';
+        return '요청을 처리할 수 없습니다.';
       }
       const trapVal = String(document.getElementById(trapInputId)?.value || '').trim();
       if (trapVal) {
-        return '자동화 입력이 감지되어 요청이 차단되었습니다.';
+        return '요청을 처리할 수 없습니다.';
       }
       const now = Date.now();
       if (channel === 'login' && isPasswordAutofilled()) {
@@ -1145,7 +1123,7 @@
         return '';
       }
       if (now - lastSubmitAt[channel] < BOT_BURST_GAP_MS) {
-        return '요청 간격이 너무 짧습니다. 잠시 후 다시 시도해 주세요.';
+        return '잠시 후 다시 시도해 주세요.';
       }
       lastSubmitAt[channel] = now;
       return '';
@@ -1177,7 +1155,7 @@
       if (el) {
         if (state.remainingSec > 0) {
           el.className = 'guard-banner is-show';
-          el.textContent = `관리자 암호 반복 실패로 ${state.remainingSec}초 대기 중입니다.`;
+          el.textContent = `${state.remainingSec}초 후 다시 시도해 주세요.`;
           if (shouldShake) pulseShake(el);
         } else {
           el.className = 'guard-banner';
@@ -1668,7 +1646,7 @@
       pendingSession = null;
       clearSavedSession();
       closeModal('rulesConsentModal');
-      setMsg('mainFeedback', '이용 규칙에 동의해야 스터디룸 예약 시스템을 이용할 수 있습니다.', 'error');
+      setMsg('mainFeedback', '이용 규칙에 동의해야 이용할 수 있습니다.', 'error');
     }
 
     function getOrCreateDeviceToken() {
@@ -1722,7 +1700,7 @@
       const guard = getAdminGuardState();
       if (guard.remainingSec > 0) {
         refreshAdminGuardUi(true);
-        return setMsg('adminBypassFeedback', `자동화 방지 대기 중입니다. (${guard.remainingSec}초)`, 'error');
+        return setMsg('adminBypassFeedback', `${guard.remainingSec}초 후 다시 시도해 주세요.`, 'error');
       }
 
       const botErr = checkBotSignal('admin', 'adminHpTrap', e);
@@ -1732,10 +1710,10 @@
 
       btn.dataset.busy = '1';
       btn.disabled = true;
-      setMsg('adminBypassFeedback', '관리자 암호 확인 중...', 'ok');
+      setMsg('adminBypassFeedback', '확인 중...', 'ok');
 
       try {
-        const res = await withLoading('관리자 암호를 확인하는 중...', async () => {
+        const res = await withLoading('관리자 암호 확인 중...', async () => {
           const dev = await collectDeviceFingerprint();
           return callApi({
             action: 'adminKeyLogin',
@@ -1867,14 +1845,14 @@
       }
       const btn = document.getElementById('autoLoginBtn');
       btn.disabled = true;
-      setMsg('mainFeedback', '세션 확인 및 자동 로그인 중...', 'ok');
+      setMsg('mainFeedback', '세션 확인 중...', 'ok');
       try {
-        const v = await withLoading('자동 로그인 세션을 확인하는 중...', () =>
+        const v = await withLoading('세션 확인 중...', () =>
           callApi({ action: 'verifySession', token: verifiedSession.token })
         );
         if (!v || !v.ok || !v.valid) {
           clearSavedSession();
-          return setMsg('mainFeedback', '저장된 세션이 만료되었습니다. 다시 로그인해 주세요.', 'error');
+          return setMsg('mainFeedback', '세션이 만료되었습니다. 다시 로그인해 주세요.', 'error');
         }
         const userObj = Object.assign({}, v.user || verifiedSession.user || {}, {
           rulesVersion: String(v.rulesVersion || (v.user && v.user.rulesVersion) || '').trim()
@@ -1899,7 +1877,7 @@
           true
         );
       } catch (_) {
-        setMsg('mainFeedback', '네트워크 오류로 자동 로그인하지 못했습니다.', 'error');
+        setMsg('mainFeedback', '네트워크 오류가 발생했습니다.', 'error');
       } finally {
         btn.disabled = false;
       }
@@ -1929,9 +1907,9 @@
 
       btn.dataset.busy = '1';
       btn.disabled = true;
-      setMsg('mainFeedback', '로그인 확인 중...', 'ok');
+      setMsg('mainFeedback', '로그인 중...', 'ok');
       try {
-        const res = await withLoading('로그인 정보를 확인하는 중...', async () => {
+        const res = await withLoading('로그인 확인 중...', async () => {
           const dev = await collectDeviceFingerprint();
           return callApi({
             action: 'login',
@@ -1979,7 +1957,7 @@
       if (userId.toLowerCase() === 'admin') {
         userIdInput.setCustomValidity('admin 아이디는 가입할 수 없습니다.');
         userIdInput.reportValidity();
-        return setMsg('mainFeedback', 'admin 아이디로는 회원가입할 수 없습니다.', 'error');
+        return setMsg('mainFeedback', 'admin 아이디로는 가입할 수 없습니다.', 'error');
       }
       userIdInput.setCustomValidity('');
 
@@ -1989,9 +1967,9 @@
       }
       const btn = document.getElementById('regSubmitBtn');
       btn.disabled = true;
-      setMsg('mainFeedback', '회원가입 처리 중...', 'ok');
+      setMsg('mainFeedback', '가입 처리 중...', 'ok');
       try {
-        const res = await withLoading('회원가입을 처리하는 중...', async () => {
+        const res = await withLoading('회원가입 처리 중...', async () => {
           const dev = await collectDeviceFingerprint();
           return callApi({
             action: 'register',
@@ -2029,9 +2007,9 @@
       }
       const btn = document.getElementById('onbSubmitBtn');
       btn.disabled = true;
-      setMsg('onbFeedback', '설정 저장 중...', 'ok');
+      setMsg('onbFeedback', '저장 중...', 'ok');
       try {
-        const res = await withLoading('최초 설정을 저장하는 중...', () =>
+        const res = await withLoading('설정 저장 중...', () =>
           callApi({
             action: 'completeFirstSetup',
             token: pendingSession.token,
@@ -2062,9 +2040,9 @@
     async function lookupSecurityQuestion() {
       const userId = document.getElementById('resetUserId').value.trim();
       if (!userId) return setMsg('mainFeedback', '이름 또는 아이디를 입력해 주세요.', 'error');
-      setMsg('mainFeedback', '계정 조회 중...', 'ok');
+      setMsg('mainFeedback', '조회 중...', 'ok');
       try {
-        const res = await withLoading('계정을 조회하는 중...', () =>
+        const res = await withLoading('계정 조회 중...', () =>
           callApi({ action: 'getSecurityQuestion', userId })
         );
         if (!res || !res.ok) {
@@ -2074,7 +2052,7 @@
         foundQuestionText = res.securityQuestion;
         document.getElementById('resetStep2Form').classList.remove('hidden');
         updateResetMethodUI();
-        setMsg('mainFeedback', `${res.name} 계정이 확인되었습니다. 아래에서 1가지 방법으로 인증해 주세요.`, 'ok');
+        setMsg('mainFeedback', `${res.name} 계정이 확인되었습니다.`, 'ok');
       } catch (_) {
         setMsg('mainFeedback', '네트워크 오류가 발생했습니다.', 'error');
       }
@@ -2098,7 +2076,7 @@
       } else {
         qBox.style.display = 'block';
         qBox.textContent = `Q. ${foundQuestionText}`;
-        ansLabel.textContent = '커스텀 질문 답변';
+        ansLabel.textContent = '답변';
         ansInput.type = 'text';
         ansInput.placeholder = '답변 입력';
       }
@@ -2109,9 +2087,9 @@
       e.preventDefault();
       const btn = document.getElementById('resetSubmitBtn');
       btn.disabled = true;
-      setMsg('mainFeedback', '비밀번호 재설정 중...', 'ok');
+      setMsg('mainFeedback', '재설정 중...', 'ok');
       try {
-        const res = await withLoading('비밀번호를 재설정하는 중...', () =>
+        const res = await withLoading('비밀번호 재설정 중...', () =>
           callApi({
             action: 'resetPasswordByRecovery',
             userId: document.getElementById('resetUserId').value.trim(),
@@ -2121,7 +2099,7 @@
           })
         );
         if (!res || !res.ok) return setMsg('mainFeedback', (res && res.error) || '재설정 실패', 'error');
-        setMsg('mainFeedback', '비밀번호가 변경되었습니다. 새 비밀번호로 로그인해 주세요.', 'ok');
+        setMsg('mainFeedback', '비밀번호가 변경되었습니다.', 'ok');
         switchAuthTab('login');
       } catch (_) {
         setMsg('mainFeedback', '네트워크 오류가 발생했습니다.', 'error');
@@ -2168,12 +2146,12 @@
 
       if (params.get('logout') === '1') {
         clearSavedSession();
-        setMsg('mainFeedback', '안전하게 로그아웃되었습니다.', 'ok');
+        setMsg('mainFeedback', '로그아웃되었습니다.', 'ok');
         return;
       }
       if (params.get('expired') === '1') {
         clearSavedSession();
-        setMsg('mainFeedback', '세션이 만료되었습니다. 다시 로그인해 주세요.', 'error');
+        setMsg('mainFeedback', '세션이 만료되었습니다.', 'error');
         return;
       }
 
@@ -2182,7 +2160,7 @@
         if (s && s.token) {
           const showTimer = setTimeout(() => {
             if (window.App && typeof App.showLoading === 'function') {
-              App.showLoading('자동 로그인 조건을 확인하는 중...');
+              App.showLoading('세션 확인 중...');
             }
           }, 180);
           canUseStrictAutoLogin(s)
