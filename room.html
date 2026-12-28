@@ -344,7 +344,7 @@
           </svg>
           <span>ADM</span>
         </button>
-        <button type="button" class="btn sm white" onclick="refreshAll()">새로고침</button>
+        <button type="button" class="btn sm white" onclick="refreshAll('예약 정보를 새로고치는 중...', { force: true })">새로고침</button>
         <button type="button" class="btn sm red-soft" onclick="logoutSession()">로그아웃</button>
       </div>
     </header>
@@ -656,6 +656,7 @@
     let session = null;
     let verifiedRole = '';
     let verifiedRulesVersion = '';
+    let verifiedRulesAgreed = false;
     let activeRulesData = null;
     let backgroundRulesPromise = null;
     let rooms = [];
@@ -766,20 +767,42 @@
         .replace(/'/g, '&#39;');
     }
 
+    function sanitizeSummaryHtml_(rawHtml) {
+      const doc = new DOMParser().parseFromString(String(rawHtml || ''), 'text/html');
+      doc.querySelectorAll('script, iframe, object, embed, link, meta, style').forEach(el => el.remove());
+      doc.querySelectorAll('*').forEach(el => {
+        Array.from(el.attributes).forEach(attr => {
+          const name = attr.name.toLowerCase();
+          const val = String(attr.value || '').trim().toLowerCase();
+          if (name.startsWith('on') || ((name === 'href' || name === 'src') && val.startsWith('javascript:'))) {
+            el.removeAttribute(attr.name);
+          }
+        });
+      });
+      return doc.body.innerHTML;
+    }
+
     function openModal(id) {
-      if (window.App && typeof App.openModal === 'function') {
-        App.openModal(id);
-      }
       const el = document.getElementById(id);
       if (el) el.classList.add('is-open');
     }
 
     function closeModal(id) {
-      if (window.App && typeof App.closeModal === 'function') {
-        App.closeModal(id);
-      }
       const el = document.getElementById(id);
       if (el) el.classList.remove('is-open');
+    }
+
+    function bindBackdropClose() {
+      document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
+        backdrop.addEventListener('click', (e) => {
+          if (e.target !== backdrop) return;
+          if (backdrop.id === 'privacyRulesModal') {
+            const closeBtn = document.getElementById('privacyModalCloseBtn');
+            if (!closeBtn || closeBtn.classList.contains('hidden')) return;
+          }
+          backdrop.classList.remove('is-open');
+        });
+      });
     }
 
     function navigateTarget(target) {
@@ -817,7 +840,12 @@
         const raw = localStorage.getItem(RULES_SNAPSHOT_KEY);
         if (!raw) return null;
         const parsed = JSON.parse(raw);
-        return parsed && parsed.version ? parsed : null;
+        if (!parsed || !parsed.version) return null;
+        return {
+          version: String(parsed.version),
+          effectiveDate: String(parsed.effectiveDate || ''),
+          summaryHtml: sanitizeSummaryHtml_(parsed.summaryHtml || '')
+        };
       } catch (_) {
         return null;
       }
@@ -828,7 +856,7 @@
         localStorage.setItem(RULES_SNAPSHOT_KEY, JSON.stringify({
           version: data.version,
           effectiveDate: data.effectiveDate || '',
-          summaryHtml: data.summaryHtml || '',
+          summaryHtml: sanitizeSummaryHtml_(data.summaryHtml || ''),
           fetchedAt: Date.now()
         }));
       } catch (_) {}
@@ -859,7 +887,7 @@
           const nextData = {
             version,
             effectiveDate,
-            summaryHtml: (summaryList || summarySection).outerHTML
+            summaryHtml: sanitizeSummaryHtml_((summaryList || summarySection).outerHTML)
           };
           activeRulesData = nextData;
           writeCachedRulesSnapshot(nextData);
@@ -955,40 +983,52 @@
         return showSystemAlert('요약본 및 전문 내용에 체크해 주세요.', '동의 확인', false);
       }
       const data = await loadRulesSummaryFromRulesHtml(false);
-      if (!data || !data.version) {
+      const version = (data && data.version) || verifiedRulesVersion || '';
+      if (!version) {
         return showSystemAlert('최신 규정 버전을 확인할 수 없습니다. 새로고침 후 다시 시도해 주세요.', '오류');
       }
 
       const uid = session && session.user ? session.user.userId : '';
-      verifiedRulesVersion = data.version;
-      try { if (uid) localStorage.setItem(getRulesConsentKey(uid, data.version), '1'); } catch (_) {}
+      verifiedRulesVersion = version;
+      verifiedRulesAgreed = true;
+      try { if (uid) localStorage.setItem(getRulesConsentKey(uid, version), '1'); } catch (_) {}
       if (session) {
-        session.rulesVersion = data.version;
+        session.rulesVersion = version;
         session.rulesAgreed = true;
         persistSession(session);
       }
-      flushConsentInBackground(uid, data.version);
+      flushConsentInBackground(uid, version);
       closeModal('privacyRulesModal');
-      showSystemAlert(`규정(${data.version}) 동의가 완료되었습니다.`, '완료', false);
+      showSystemAlert(`규정(${version}) 동의가 완료되었습니다.`, '완료', false);
     }
 
     async function checkPrivacyRulesConsent() {
       if (isAdmin()) return;
       const data = await refreshRulesInBackground();
-      if (!data || !data.version) return;
-
+      const activeVer = (data && data.version) || '';
       const uid = session && session.user ? session.user.userId : '';
+
       let localAgreed = false;
-      try { localAgreed = uid ? localStorage.getItem(getRulesConsentKey(uid, data.version)) === '1' : false; } catch (_) {}
-      const agreed = verifiedRulesVersion === data.version || localAgreed;
+      try {
+        if (uid && activeVer) {
+          localAgreed = localStorage.getItem(getRulesConsentKey(uid, activeVer)) === '1';
+        }
+      } catch (_) {}
+
+      const serverAgreedSameVer = Boolean(
+        verifiedRulesAgreed &&
+        (!activeVer || !verifiedRulesVersion || verifiedRulesVersion === activeVer)
+      );
+      const agreed = serverAgreedSameVer || localAgreed;
 
       if (session) {
-        session.rulesVersion = agreed ? data.version : verifiedRulesVersion;
+        session.rulesVersion = agreed ? (activeVer || verifiedRulesVersion) : verifiedRulesVersion;
         session.rulesAgreed = agreed;
         persistSession(session);
       }
 
       if (agreed) return;
+      if (!activeVer) return;
       await openPrivacyPolicyModal(true);
     }
 
@@ -1459,10 +1499,22 @@
       );
     }
 
+    async function reloadReservationsOnly(dateStr = '') {
+      const res = await callApi({ action: 'listReservations', date: dateStr }, '');
+      if (res && res.ok) {
+        reservations = res.reservations || [];
+        renderHomeDashboard();
+        renderCalendar();
+        renderTimetable();
+        renderMyReservations();
+      }
+      return reservations;
+    }
+
     async function verifyReservationPersisted(draft, resId, retries = 2) {
       for (let attempt = 0; attempt <= retries; attempt++) {
         if (attempt > 0) await new Promise(r => setTimeout(r, 800));
-        await refreshAll('예약 반영 여부 검증 중...', { force: true });
+        await reloadReservationsOnly('');
         const found = reservations.find(r => matchesCreatedDraft(r, draft, resId));
         if (found) return found;
       }
@@ -1517,19 +1569,22 @@
       if (useLoader) showLoading(loadingMessage);
       try {
         const bodyObj = Object.assign({ token: session ? session.token : '' }, payload);
-        let json = null;
         if (window.App && typeof App.callApi === 'function') {
-          json = await App.callApi(bodyObj);
+          const json = await App.callApi(bodyObj);
+          if (json && json.authError) {
+            localStorage.removeItem(SESSION_KEY);
+            window.location.replace('index.html?expired=1');
+          }
+          return json;
         }
-        if (!json || (!json.ok && !json.authError && json.error === '네트워크 오류가 발생했습니다.')) {
-          const res = await fetch(GAS_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify(bodyObj)
-          });
-          const text = await res.text();
-          try { json = JSON.parse(text); } catch (_) { return json || { ok: false, error: '서버 응답 형식 오류' }; }
-        }
+        const res = await fetch(GAS_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(bodyObj)
+        });
+        const text = await res.text();
+        let json;
+        try { json = JSON.parse(text); } catch (_) { return { ok: false, error: '서버 응답 형식 오류' }; }
         if (json && json.authError) {
           localStorage.removeItem(SESSION_KEY);
           window.location.replace('index.html?expired=1');
@@ -2150,8 +2205,6 @@
         : (res.notice ? [res.notice] : []);
 
       const today = todayIso();
-      if (localStorage.getItem(NOTICE_HIDE_KEY) === today) return;
-
       noticeQueue = rawList.filter(n =>
         n &&
         n.active &&
@@ -2211,6 +2264,7 @@
 
     (async function init() {
       attachAdminGuard();
+      bindBackdropClose();
       const _qrParams = new URLSearchParams(window.location.search);
       const _isQuick = _qrParams.get('quick') === '1';
       const _isCheckoutReturn = _qrParams.get('checkout') === '1';
@@ -2231,9 +2285,12 @@
         return window.location.replace('index.html?expired=1');
       }
       verifiedRulesVersion = String(v.rulesVersion || '').trim();
+      verifiedRulesAgreed = Boolean(v.rulesAgreed);
       if (v.user) {
         session.user = v.user;
         verifiedRole = String(v.user.role || 'member');
+        session.rulesVersion = verifiedRulesVersion;
+        session.rulesAgreed = verifiedRulesAgreed;
         persistSession(session);
       } else {
         verifiedRole = 'member';
