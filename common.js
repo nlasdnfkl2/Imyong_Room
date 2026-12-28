@@ -43,6 +43,7 @@
   let deferredInstallPrompt = null;
   let installedListenerBound = false;
   let themeLayoutObserver = null;
+  let isApplyingKaeruDom = false;
   let bugListenersBound = false;
   let lastSystemAlertContext = { title: '', message: '' };
   const recentBugLogs = [];
@@ -109,59 +110,72 @@
   }
 
   function applyKaeruToDom() {
-    if (!document.body) return;
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    let node;
-    while ((node = walker.nextNode())) {
-      if (isKaeruSkipNode(node)) continue;
-      if (!kaeruTextNodeOriginals.has(node)) {
-        kaeruTextNodeOriginals.set(node, node.nodeValue);
-      }
-      const orig = kaeruTextNodeOriginals.get(node);
-      if (orig && orig.trim()) {
-        node.nodeValue = repeatKaeruByLength(orig);
-      }
-    }
-
-    const allEls = document.body.querySelectorAll('*');
-    for (let i = 0; i < allEls.length; i++) {
-      const el = allEls[i];
-      if (el.id === 'neoKaeruToggleBtn' || el.closest('#neoKaeruToggleBtn, svg')) continue;
-      const attrs = ['title', 'aria-label', 'placeholder'];
-      let saved = kaeruAttrOriginals.get(el);
-      for (let j = 0; j < attrs.length; j++) {
-        const attr = attrs[j];
-        if (!el.hasAttribute(attr)) continue;
-        const cur = el.getAttribute(attr);
-        if (!saved) saved = {};
-        if (!(attr in saved)) saved[attr] = cur;
-        if (saved[attr] && saved[attr].trim()) {
-          el.setAttribute(attr, repeatKaeruByLength(saved[attr]));
+    if (!document.body || isApplyingKaeruDom) return;
+    isApplyingKaeruDom = true;
+    try {
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      let node;
+      while ((node = walker.nextNode())) {
+        if (isKaeruSkipNode(node)) continue;
+        if (!kaeruTextNodeOriginals.has(node)) {
+          kaeruTextNodeOriginals.set(node, node.nodeValue);
+        }
+        const orig = kaeruTextNodeOriginals.get(node);
+        if (orig && orig.trim()) {
+          const nextVal = repeatKaeruByLength(orig);
+          if (node.nodeValue !== nextVal) node.nodeValue = nextVal;
         }
       }
-      if (saved) {
-        kaeruAttrOriginals.set(el, saved);
-        kaeruTrackedElements.add(el);
+
+      const allEls = document.body.querySelectorAll('*');
+      for (let i = 0; i < allEls.length; i++) {
+        const el = allEls[i];
+        if (el.id === 'neoKaeruToggleBtn' || el.closest('#neoKaeruToggleBtn, svg')) continue;
+        const attrs = ['title', 'aria-label', 'placeholder'];
+        let saved = kaeruAttrOriginals.get(el);
+        for (let j = 0; j < attrs.length; j++) {
+          const attr = attrs[j];
+          if (!el.hasAttribute(attr)) continue;
+          const cur = el.getAttribute(attr);
+          if (!saved) saved = {};
+          if (!(attr in saved)) saved[attr] = cur;
+          if (saved[attr] && saved[attr].trim()) {
+            const nextAttr = repeatKaeruByLength(saved[attr]);
+            if (cur !== nextAttr) el.setAttribute(attr, nextAttr);
+          }
+        }
+        if (saved) {
+          kaeruAttrOriginals.set(el, saved);
+          kaeruTrackedElements.add(el);
+        }
       }
+    } finally {
+      isApplyingKaeruDom = false;
     }
   }
 
   function restoreKaeruFromDom() {
     if (!document.body) return;
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    let node;
-    while ((node = walker.nextNode())) {
-      if (kaeruTextNodeOriginals.has(node)) {
-        node.nodeValue = kaeruTextNodeOriginals.get(node);
+    isApplyingKaeruDom = true;
+    try {
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      let node;
+      while ((node = walker.nextNode())) {
+        if (kaeruTextNodeOriginals.has(node)) {
+          const orig = kaeruTextNodeOriginals.get(node);
+          if (node.nodeValue !== orig) node.nodeValue = orig;
+        }
       }
-    }
-    kaeruTrackedElements.forEach((el) => {
-      const saved = kaeruAttrOriginals.get(el);
-      if (!saved) return;
-      Object.keys(saved).forEach((attr) => {
-        el.setAttribute(attr, saved[attr]);
+      kaeruTrackedElements.forEach((el) => {
+        const saved = kaeruAttrOriginals.get(el);
+        if (!saved) return;
+        Object.keys(saved).forEach((attr) => {
+          if (el.getAttribute(attr) !== saved[attr]) el.setAttribute(attr, saved[attr]);
+        });
       });
-    });
+    } finally {
+      isApplyingKaeruDom = false;
+    }
   }
 
   function syncKaeruToggleButton() {
@@ -340,7 +354,7 @@
       html.neo-dark body.theme-admin,
       html.neo-dark body.theme-login {
         background-color: var(--bg);
-        color: var(--paper-soft);
+        color: var(--black);
         background-image: radial-gradient(rgba(255, 222, 0, 0.14) 1px, transparent 1px);
       }
       html.neo-dark .neo-topbar,
@@ -566,7 +580,6 @@
         padding-top: 4px;
         border-top: 1px dashed var(--black);
       }
-      /* 일반 모드 크게 보기 (주소창 가리지는 않음) */
       .neo-focus-overlay {
         position: fixed;
         inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
@@ -1065,7 +1078,7 @@
     if (!themeLayoutObserver && typeof MutationObserver !== 'undefined') {
       themeLayoutObserver = new MutationObserver(() => {
         syncThemeToggleLayout();
-        if (kaeruModeEnabled) applyKaeruToDom();
+        if (kaeruModeEnabled && !isApplyingKaeruDom) applyKaeruToDom();
       });
       themeLayoutObserver.observe(document.body, {
         attributes: true,
@@ -1113,9 +1126,10 @@
       localStorage.setItem(CONFIG.SHA_KEY, remoteVer);
       return;
     }
-    if (prevVer !== remoteVer && sessionStorage.getItem(CONFIG.RELOAD_GUARD_KEY) !== remoteVer) {
+    const guardKey = `${prevVer}->${remoteVer}`;
+    if (prevVer !== remoteVer && sessionStorage.getItem(CONFIG.RELOAD_GUARD_KEY) !== guardKey) {
       localStorage.setItem(CONFIG.SHA_KEY, remoteVer);
-      sessionStorage.setItem(CONFIG.RELOAD_GUARD_KEY, remoteVer);
+      sessionStorage.setItem(CONFIG.RELOAD_GUARD_KEY, guardKey);
       await clearBrowserCaches();
       const url = new URL(window.location.href);
       url.searchParams.set('v', remoteVer);
@@ -1865,7 +1879,6 @@
     ].join('\n');
   }
 
-  /* 이용 시간 ~ 퇴실 1시간 후 이내 판정 */
   function isCheckoutPassWindow(r, opts = {}) {
     if (opts && opts.manualCheckout) return true;
     if (!r || !r.date || !r.startTime || !r.endTime) return false;
@@ -1898,7 +1911,7 @@
   let neoStopwatchElapsedMs = 0;
   let neoStopwatchStartMs = 0;
   let neoStopwatchLaps = [];
-  let activeFocusMode = null; // 'timer' | 'stopwatch' | null
+  let activeFocusMode = null;
   let activeCheckoutReservation = null;
 
   function formatTimer(sec) {
@@ -2288,16 +2301,25 @@
 
   // 개굴모드 활성 중 복사 시 원문으로 자동 복원
   document.addEventListener('copy', (ev) => {
-    if (!kaeruModeEnabled) return;
+    if (!kaeruModeEnabled || !ev.clipboardData) return;
     const sel = window.getSelection();
     if (!sel || !sel.rangeCount) return;
-    const node = sel.anchorNode;
-    if (node && kaeruTextNodeOriginals.has(node)) {
-      const orig = kaeruTextNodeOriginals.get(node);
-      if (orig && ev.clipboardData) {
-        ev.clipboardData.setData('text/plain', orig);
-        ev.preventDefault();
-      }
+    const range = sel.getRangeAt(0);
+    const container = range.commonAncestorContainer;
+    const texts = [];
+    const walker = document.createTreeWalker(
+      container.nodeType === 1 ? container : (container.parentNode || document.body),
+      NodeFilter.SHOW_TEXT
+    );
+    let node;
+    while ((node = walker.nextNode())) {
+      if (!range.intersectsNode(node)) continue;
+      texts.push(kaeruTextNodeOriginals.has(node) ? kaeruTextNodeOriginals.get(node) : node.nodeValue);
+    }
+    const restored = texts.join('');
+    if (restored) {
+      ev.clipboardData.setData('text/plain', restored);
+      ev.preventDefault();
     }
   });
 
