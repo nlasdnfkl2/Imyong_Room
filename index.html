@@ -838,11 +838,11 @@
             <div class="field" id="resetQuestionLabelBox" style="display:none;background:var(--neo-yellow-soft);border:2px solid var(--black);border-radius:0;padding:8px 10px;font-size:0.82rem;font-weight:900;"></div>
             <div class="field">
               <label for="resetAnswer" id="resetAnswerLabel">생년월일</label>
-              <input type="date" id="resetAnswer" required>
+              <input type="date" id="resetAnswer">
             </div>
             <div class="field">
               <label for="resetNewPw">새 비밀번호 (4자 이상 · 1234 불가)</label>
-              <input type="password" id="resetNewPw" minlength="4" required>
+              <input type="password" id="resetNewPw" minlength="4">
             </div>
             <button type="submit" class="btn yellow full" id="resetSubmitBtn"><span>비밀번호 재설정</span></button>
           </form>
@@ -1181,13 +1181,19 @@
     }
 
     function openModal(id) {
-      if (window.App && typeof App.openModal === 'function') App.openModal(id);
+      if (window.App && typeof App.openModal === 'function') {
+        App.openModal(id);
+        return;
+      }
       const el = document.getElementById(id);
       if (el) el.classList.add('is-open');
     }
 
     function closeModal(id) {
-      if (window.App && typeof App.closeModal === 'function') App.closeModal(id);
+      if (window.App && typeof App.closeModal === 'function') {
+        App.closeModal(id);
+        return;
+      }
       const el = document.getElementById(id);
       if (el) el.classList.remove('is-open');
     }
@@ -1583,7 +1589,7 @@
       const metaEl = document.getElementById('rulesConsentMeta');
       const boxEl = document.getElementById('rulesConsentSummaryBox');
       if (metaEl) metaEl.textContent = `규정 버전: ${targetVersion}${rulesData.effectiveDate ? ` · 시행일: ${rulesData.effectiveDate}` : ''}`;
-      if (boxEl) boxEl.innerHTML = rulesData.summaryHtml || '<a href="rules.html" target="_blank" rel="noopener">이용규정 및 개인정보 처리방침 전문 보기</a>';
+      if (boxEl) boxEl.innerHTML = rulesData.summaryHtml || '<a href="rules.html" target="_blank" rel="noopener noreferrer">이용규정 및 개인정보 처리방침 전문 보기</a>';
 
       document.getElementById('maintenanceOverlay').classList.add('is-hidden');
       document.getElementById('rulesAgreeCheckbox').checked = false;
@@ -1812,6 +1818,13 @@
       el.textContent = msg;
     }
 
+    function syncResetFormRequired(isVisible) {
+      const ansInput = document.getElementById('resetAnswer');
+      const pwInput = document.getElementById('resetNewPw');
+      if (ansInput) ansInput.required = !!isVisible;
+      if (pwInput) pwInput.required = !!isVisible;
+    }
+
     function switchAuthTab(tab) {
       document.getElementById('tabLoginBtn').classList.toggle('is-active', tab === 'login');
       document.getElementById('tabRegisterBtn').classList.toggle('is-active', tab === 'register');
@@ -1827,6 +1840,11 @@
           el.classList.add('pane-anim');
         }
       });
+      if (tab !== 'reset') {
+        const step2 = document.getElementById('resetStep2Form');
+        if (step2) step2.classList.add('hidden');
+        syncResetFormRequired(false);
+      }
       if (tab === 'login') {
         autofillDetected = false;
         autofillHintAt = 0;
@@ -2047,10 +2065,12 @@
         );
         if (!res || !res.ok) {
           document.getElementById('resetStep2Form').classList.add('hidden');
+          syncResetFormRequired(false);
           return setMsg('mainFeedback', (res && res.error) || '조회 실패', 'error');
         }
         foundQuestionText = res.securityQuestion;
         document.getElementById('resetStep2Form').classList.remove('hidden');
+        syncResetFormRequired(true);
         updateResetMethodUI();
         setMsg('mainFeedback', `${res.name} 계정이 확인되었습니다.`, 'ok');
       } catch (_) {
@@ -2109,6 +2129,7 @@
     }
 
     (function checkAuto() {
+      syncResetFormRequired(false);
       const regUserIdEl = document.getElementById('regUserId');
       if (regUserIdEl) {
         regUserIdEl.addEventListener('input', () => regUserIdEl.setCustomValidity(''));
@@ -2144,22 +2165,26 @@
 
       refreshRulesInBackground();
 
-      if (params.get('logout') === '1') {
+      if (params.get('logout') === '1' || params.get('expired') === '1') {
+        const isExpired = params.get('expired') === '1';
         clearSavedSession();
-        setMsg('mainFeedback', '로그아웃되었습니다.', 'ok');
-        return;
-      }
-      if (params.get('expired') === '1') {
-        clearSavedSession();
-        setMsg('mainFeedback', '세션이 만료되었습니다.', 'error');
+        setMsg('mainFeedback', isExpired ? '세션이 만료되었습니다.' : '로그아웃되었습니다.', isExpired ? 'error' : 'ok');
+        try {
+          const cleanUrl = new URL(window.location.href);
+          cleanUrl.searchParams.delete('logout');
+          cleanUrl.searchParams.delete('expired');
+          window.history.replaceState({}, '', cleanUrl.toString());
+        } catch (_) {}
         return;
       }
 
       try {
         const s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
         if (s && s.token) {
+          let loadingShown = false;
           const showTimer = setTimeout(() => {
             if (window.App && typeof App.showLoading === 'function') {
+              loadingShown = true;
               App.showLoading('세션 확인 중...');
             }
           }, 180);
@@ -2177,7 +2202,7 @@
             })
             .finally(() => {
               clearTimeout(showTimer);
-              if (window.App && typeof App.hideLoading === 'function') {
+              if (loadingShown && window.App && typeof App.hideLoading === 'function') {
                 App.hideLoading();
               }
             });
