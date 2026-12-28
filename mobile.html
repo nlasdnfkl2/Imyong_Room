@@ -773,10 +773,29 @@
 
     const PENDING_CHECKOUT_KEY = 'imyong_pending_checkout';
 
-    const isAdmin = () => App.isAdminUser(session && session.user);
-    const isOwnerRes = (r) => typeof App.isReservationOwner === 'function'
-      ? App.isReservationOwner(r, session && session.user)
-      : !!(r && (r.isOwner === true || (!r.isMasked && String(r.userId) === String(session.user.userId))));
+    const currentUser = () => (session && session.user) ? session.user : null;
+    const isAdmin = () => App.isAdminUser(currentUser());
+    const normalizeRoom = (r) => String(r || '').replace(/호$/, '').replace(/^ROOM_/i, '').trim();
+    const isOwnerRes = (r) => {
+      const u = currentUser();
+      if (!r || !u) return false;
+      if (typeof App.isReservationOwner === 'function') return App.isReservationOwner(r, u);
+      return !!(r.isOwner === true || (!r.isMasked && String(r.userId || '') === String(u.userId || '')));
+    };
+    const isMyRes = (r) => {
+      const u = currentUser();
+      if (!r || !u) return false;
+      if (typeof App.isMyOrParticipantRes === 'function') return App.isMyOrParticipantRes(r, u);
+      return isOwnerRes(r);
+    };
+
+    function bindBackdropClose() {
+      document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
+        backdrop.addEventListener('click', (e) => {
+          if (e.target === backdrop) backdrop.classList.remove('is-open');
+        });
+      });
+    }
 
     function isReservationEnded(r) {
       if (typeof App.isReservationEnded === 'function') return App.isReservationEnded(r);
@@ -790,7 +809,7 @@
     function goQrFromModal(mode) {
       App.closeModal('verifyModal');
       if (mode === 'checkout') {
-        const active = reservations.find(r => !isReservationEnded(r) && App.isMyOrParticipantRes(r, session.user));
+        const active = reservations.find(r => !isReservationEnded(r) && isMyRes(r));
         return goCheckoutWithSession(active || lastCreatedReservation);
       }
       App.navigateWithGuard('qr');
@@ -854,9 +873,11 @@
     }
 
     function updateBadges() {
-      const mine = reservations.filter(r => App.isMyOrParticipantRes(r, session.user) && !isReservationEnded(r));
+      const u = currentUser();
+      const uid = u ? String(u.userId || '') : '';
+      const mine = reservations.filter(r => isMyRes(r) && !isReservationEnded(r));
       const pendingVerify = mine.filter(r => r.checkInStatus !== 'checked_in').length;
-      const pendingSplits = splitRequests.filter(sq => sq.status === 'pending' && String(sq.ownerUserId) === String(session.user.userId)).length;
+      const pendingSplits = splitRequests.filter(sq => sq.status === 'pending' && uid && String(sq.ownerUserId) === uid).length;
 
       const setBadge = (id, count) => {
         const el = document.getElementById(id);
@@ -1069,7 +1090,7 @@
     }
 
     function renderMine() {
-      const mine = reservations.filter(r => App.isMyOrParticipantRes(r, session.user));
+      const mine = reservations.filter(r => isMyRes(r));
       const activeList = mine
         .filter(r => !isReservationEnded(r))
         .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
@@ -1099,10 +1120,12 @@
     }
 
     function renderSplits() {
+      const u = currentUser();
+      const uid = u ? String(u.userId || '') : '';
       const wrap = document.getElementById('splitRequestsList');
       if (!splitRequests.length) { wrap.innerHTML = `<div class="res-card">분할 사용 요청 내역이 없습니다.</div>`; return; }
       wrap.innerHTML = splitRequests.map(sq => {
-        const isOwner = String(sq.ownerUserId) === String(session.user.userId);
+        const isOwner = uid && String(sq.ownerUserId) === uid;
         const st = sq.status === 'accepted' ? '수락됨' : (sq.status === 'rejected' ? '거절됨' : '대기 중');
         return `<div class="res-card">
           <div>
@@ -1141,7 +1164,8 @@
     }
 
     function openReserveModal(roomId, date, startTime, endTime) {
-      if (roomId) document.getElementById('resRoomId').value = String(roomId);
+      const normRoom = normalizeRoom(roomId);
+      if (normRoom) document.getElementById('resRoomId').value = normRoom;
       const inp = document.getElementById('resDate'), r = App.getAllowedDateRange(allowedRangeMeta, isAdmin());
       if (!isAdmin()) { inp.min = r.minDate; inp.max = r.maxDate; } else { inp.removeAttribute('min'); inp.removeAttribute('max'); }
       const rawDate = date || clampFilterDate(false);
@@ -1191,21 +1215,28 @@
     function matchesCreatedDraft(item, draft, resId) {
       if (!item || !draft) return false;
       if (resId && String(item.resId || '') === String(resId)) return true;
+      const u = currentUser();
+      const uid = u ? String(u.userId || '') : '';
       return (
         String(item.roomId) === String(draft.roomId) &&
         String(item.date) === String(draft.date) &&
         String(item.startTime) === String(draft.startTime) &&
         String(item.endTime) === String(draft.endTime) &&
-        (item.isOwner === true || (!item.isMasked && String(item.userId) === String(session.user.userId)))
+        (item.isOwner === true || (!item.isMasked && uid && String(item.userId) === uid))
       );
     }
 
     async function verifyReservationPersisted(draft, resId, retries = 2) {
       for (let attempt = 0; attempt <= retries; attempt++) {
         if (attempt > 0) await App.sleep(800);
-        await refreshAll({ silent: true, loadingText: '예약 반영 여부 검증 중...' });
+        const data = await App.fetchBoardData();
+        reservations = Array.isArray(data.reservations) ? data.reservations : reservations;
         const found = reservations.find(r => matchesCreatedDraft(r, draft, resId));
-        if (found) return found;
+        if (found) {
+          updateBadges();
+          renderLiveStrip(); renderHome(); renderBoard(); renderCalendar(); renderMine();
+          return found;
+        }
       }
       return null;
     }
@@ -1241,8 +1272,11 @@
 
     async function handleCreateReservation(e) {
       e.preventDefault();
+      const u = currentUser();
+      if (!u) return App.showSystemAlert('세션 정보를 확인할 수 없습니다.', '인증 오류', false);
+
       const selectedDate = document.getElementById('resDate').value;
-      const roomId = String(document.getElementById('resRoomId').value);
+      const roomId = normalizeRoom(document.getElementById('resRoomId').value);
       const startTime = document.getElementById('resStartTime').value;
       const endTime = document.getElementById('resEndTime').value;
       const memberCount = Number(document.getElementById('resMemberCount').value || 1);
@@ -1278,8 +1312,8 @@
         date: selectedDate,
         startTime,
         endTime,
-        userId: session.user.userId,
-        userName: session.user.name,
+        userId: u.userId,
+        userName: u.name,
         memberCount
       };
 
@@ -1411,7 +1445,8 @@
     }
 
     function openVerifyModal(resId) {
-      const list = reservations.filter(r => !isReservationEnded(r) && r.checkInStatus !== 'checked_in' && (isAdmin() || App.isMyOrParticipantRes(r, session.user)));
+      const u = currentUser();
+      const list = reservations.filter(r => !isReservationEnded(r) && r.checkInStatus !== 'checked_in' && (isAdmin() || isMyRes(r)));
       const sel = document.getElementById('verifyResId');
       if (!list.length) {
         sel.innerHTML = `<option value="">인증 대기 예약 없음 (QR 직접 이동 가능)</option>`;
@@ -1419,7 +1454,7 @@
         sel.innerHTML = list.map(r => `<option value="${App.escapeHtml(r.resId)}">${App.escapeHtml(r.roomId)}호 ${App.escapeHtml(r.date)} ${App.escapeHtml(r.startTime)}~${App.escapeHtml(r.endTime)}</option>`).join('');
         if (resId) sel.value = resId;
       }
-      document.getElementById('verifyStudentId').value = String(session.user.studentId || '').trim();
+      document.getElementById('verifyStudentId').value = u ? String(u.studentId || '').trim() : '';
       App.openModal('verifyModal');
     }
     const openCheckInModal = () => openVerifyModal();
@@ -1490,8 +1525,6 @@
         : (res.notice ? [res.notice] : []);
 
       const today = App.todayIso();
-      if (localStorage.getItem(App.CONFIG.NOTICE_HIDE_KEY) === today) return;
-
       noticeQueue = rawList.filter(n =>
         n &&
         n.active &&
@@ -1514,8 +1547,8 @@
     async function refreshAll(opts = {}) {
       if (isRefreshing) return;
       isRefreshing = true;
-      const { loadingText = '예약 정보를 불러오는 중...' } = opts;
-      App.showLoading(loadingText);
+      const { silent = false, loadingText = '예약 정보를 불러오는 중...' } = opts;
+      if (!silent) App.showLoading(loadingText);
       try {
         const data = await App.fetchBoardData();
         rooms = Array.isArray(data.rooms) ? data.rooms : [];
@@ -1529,7 +1562,7 @@
         renderLiveStrip(); renderHome(); renderBoard(); renderCalendar(); renderMine(); renderSplits();
       } finally {
         isRefreshing = false;
-        App.hideLoading();
+        if (!silent) App.hideLoading();
       }
     }
 
@@ -1544,6 +1577,7 @@
     }
 
     (async function init() {
+      bindBackdropClose();
       const p = new URLSearchParams(window.location.search);
       const isCheckoutReturn = p.get('checkout') === '1';
       const existingSess = App.getSession();
