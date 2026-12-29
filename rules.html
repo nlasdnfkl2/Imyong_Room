@@ -3,12 +3,15 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="rules-version" content="winter_2026_v4_privacy" />
-  <meta name="rules-effective-date" content="2026-12-27" />
+  <meta name="rules-version" content="winter_2026_v5_privacy" />
+  <meta name="rules-effective-date" content="2026-12-29" />
   <title>이용규정 및 개인정보 처리방침 // 동계 스터디룸 예약</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable.css" />
   <link rel="stylesheet" href="./style.css" />
   <style>
+    .page-wrap {
+      padding-bottom: 100px;
+    }
     .rules-topbar-title {
       margin: 0;
       font-size: 1.35rem;
@@ -207,20 +210,48 @@
       color: #0C0C0C;
       border-color: #FFDE00;
     }
+    html.neo-dark .rules-marquee,
+    html.neo-dark .callout-warn {
+      background-color: #2A1010;
+      color: #FECACA;
+      border-color: #EF4444;
+    }
     html.neo-dark .rules-marquee {
       box-shadow: 3px 3px 0 #FFDE00;
     }
 
+    @media (max-width: 768px) {
+      .rule-toc-card {
+        position: static;
+      }
+    }
+    @media (max-width: 600px) {
+      .page-wrap {
+        padding-bottom: 172px;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .rules-marquee-track {
+        animation: none;
+      }
+    }
     @media print {
       body {
         background: #FFFFFF !important;
         background-image: none !important;
         color: #000000 !important;
       }
+      .page-wrap {
+        padding-bottom: 0 !important;
+      }
       .rules-marquee,
       .rule-toc-card,
       .row-actions,
-      .neo-theme-toggle-btn {
+      .neo-theme-toggle-btn,
+      .neo-bug-report-btn,
+      .neo-kaeru-toggle-btn,
+      .neo-ext-fab,
+      .neo-focus-overlay {
         display: none !important;
       }
       .rule-section {
@@ -233,9 +264,9 @@
     }
   </style>
   <script>
-    const RULES_VERSION = 'winter_2026_v4_privacy';
-    const RULES_EFFECTIVE_DATE = '2026-12-27';
-    const RULES_EFFECTIVE_LABEL = '2026. 12. 27.';
+    const RULES_VERSION = 'winter_2026_v5_privacy';
+    const RULES_EFFECTIVE_DATE = '2026-12-29';
+    const RULES_EFFECTIVE_LABEL = '2026. 12. 29.';
     window.RULES_VERSION = RULES_VERSION;
     window.RULES_EFFECTIVE_DATE = RULES_EFFECTIVE_DATE;
     window.RULES_EFFECTIVE_LABEL = RULES_EFFECTIVE_LABEL;
@@ -247,12 +278,12 @@
     <header class="neo-topbar">
       <div>
         <h1 class="rules-topbar-title">동계 스터디룸 이용규정 및 개인정보 처리방침</h1>
-        <p class="rules-topbar-sub" id="rulesTopbarSub">306호 · 307호 · 308호 공통 안내 · 규정 버전: winter_2026_v4_privacy · 시행일: 2026. 12. 27.</p>
+        <p class="rules-topbar-sub" id="rulesTopbarSub">306호 · 307호 · 308호 공통 안내 · 규정 버전: winter_2026_v5_privacy · 시행일: 2026. 12. 29.</p>
       </div>
       <div class="row-actions">
         <a class="btn sm yellow" href="#room-consent-summary">요약본 이동</a>
         <button type="button" class="btn sm white" onclick="window.print()">인쇄 / 저장</button>
-        <button type="button" class="btn sm white" onclick="if (history.length > 1) { history.back(); } else { location.href = './room.html'; }">이전 화면</button>
+        <button type="button" class="btn sm white" id="rulesBackBtn">이전 화면</button>
       </div>
     </header>
 
@@ -282,6 +313,7 @@
         <ul class="rule-list">
           <li>본 서비스는 만 14세 이상 대학 구성원을 대상으로 하며, 만 14세 미만 아동의 개인정보는 수집하지 않습니다.</li>
           <li>대상 강의실은 우정연수관 306호, 307호, 308호이며 30분 단위(최대 3시간, 1일 최대 2회)로 예약 및 조회가 가능합니다.</li>
+          <li>일반 이용자는 당일 기준 기본 최대 2일 후까지 예약 가능하며(2026년 12월 23일 이전 당일 제한 종료 기준), 공휴일에는 정기 차단 규칙이 자동 해제됩니다.</li>
           <li>계절학기 운영 시간(307호) 및 교육대학원 정규 수업(308호)과 겹치는 시간대에는 예약이 제한됩니다.</li>
           <li>예약자는 본인 계정으로 신청해야 하며, 참여 스터디원 학번 등록 시 해당 당사자의 사전 동의를 받아야 합니다. 무단 등록·도용 및 계정 공유로 인한 책임은 입력한 예약자에게 있습니다.</li>
           <li>연속 예약 강조 표시(빨간 박스·배지)는 현재 화면에서 임시 비활성화되어 있으며, 중복·분할 조정이나 예외 허용 여부는 상황에 따라 관리자 재량으로 조정합니다.</li>
@@ -294,7 +326,8 @@
           <li>입실 인증은 예약 시작 <strong>30분 전 ~ 30분 후</strong> 사이에 학번 및 현재 GPS 위치(반경 100m 검증)로 완료해야 합니다.</li>
           <li>위치정보는 입실 인증 버튼 클릭 시 <strong>1회성</strong>으로만 수집되며, 백그라운드 추적은 수행하지 않습니다.</li>
           <li>중간 취소 또는 조기 퇴실 시 해당 시각이 포함된 <strong>30분 블록부터</strong> 즉시 비워지며, 종료 시간이 지난 예약은 취소·연장이 불가합니다.</li>
-          <li>사용을 마친 후에는 조명, 냉난방, 멀티탭, 책상 정리를 완료하고 짐 방치·뒷정리 미흡 시 신고가 접수될 수 있습니다.</li>
+          <li>이용 시간 시작~퇴실 후 1시간 이내(또는 수동 퇴실 시) 퇴실 체크리스트(콘센트·멀티탭 정리, 화이트보드 지움, 쓰레기 정리, 문단속 확인)와 익명 컨디션 태그를 기록하고 출입 영수증(PASS)을 확인할 수 있습니다.</li>
+          <li>사용을 마친 후에는 조명, 냉난방, 멀티탭, 책상 정리를 완료해 주시기 바라며 짐 방치·뒷정리 미흡 시 신고가 접수될 수 있습니다.</li>
         </ul>
       </section>
 
@@ -311,7 +344,7 @@
             <tbody>
               <tr>
                 <td>기기 연동 안내</td>
-                <td>부정 예약, 대리 인증 및 계정 도용 방지를 위해 접속 기기 해시·인증 로그가 기록될 수 있습니다.</td>
+                <td>부정 예약, 대리 인증 및 계정 도용 방지를 위해 접속 기기 정보(토큰·단말 메타데이터) 및 SHA-256 해시값과 인증 로그가 기록될 수 있습니다.</td>
               </tr>
               <tr>
                 <td>미인증 · 노쇼</td>
@@ -344,10 +377,10 @@
           <table class="rule-table">
             <thead>
               <tr>
-                <th style="width:150px;">처리 업무</th>
+                <th style="width:160px;">처리 업무</th>
                 <th>처리 항목(필수/선택)</th>
                 <th style="width:180px;">보유·이용 기간</th>
-                <th style="width:150px;">처리 근거</th>
+                <th style="width:140px;">처리 근거</th>
               </tr>
             </thead>
             <tbody>
@@ -370,26 +403,47 @@
                 <td>정보주체 동의</td>
               </tr>
               <tr>
+                <td>퇴실 체크리스트·컨디션 태그</td>
+                <td>[선택] 예약 ID·날짜, 정리 체크 항목, 익명 컨디션 태그(조용함·냉난방 적당·환기 필요·조명 양호), 제출 시각</td>
+                <td>브라우저 저장소는 삭제 시까지, 서버 저장분은 운영 종료 또는 삭제 요청 시까지</td>
+                <td>정보주체 동의(선택 이용)</td>
+              </tr>
+              <tr>
+                <td>오류 신고·건의 사항<br>(익명 접수)</td>
+                <td>[선택] 접수 유형·시각, 작성 내용, 마스킹된 페이지 URL·제목, 커밋·규정 버전, 테마·개굴모드·모바일·온라인·네트워크 유형, 화면 해상도·DPR·언어·시간대·UA, 활성 모달·로딩 상태, <strong>오류 신고 시 최근 오류·콘솔 로그(최대 20건, 민감 키워드 마스킹)</strong><br>※ 이름·학번·세션·기기토큰 미수집</td>
+                <td>확인·개선 조치 완료 후 또는 동계 스터디룸 운영 종료 시까지(삭제 요청 시 지체 없이 파기)</td>
+                <td>정보주체 동의</td>
+              </tr>
+              <tr>
                 <td>부정 이용 방지·보안</td>
-                <td>접속 기기 식별 해시값, 인증·예약 처리 로그</td>
+                <td>기기 식별 토큰(<code>imyong_device_token_v1</code>), User-Agent, 플랫폼, 언어, 시간대, 화면 정보, CPU 코어·메모리 추정치 및 이를 조합한 SHA-256 해시값, 인증·예약 처리 로그</td>
                 <td>동계 스터디룸 운영 종료 시까지</td>
                 <td>정당한 이익 및 운영 규정</td>
+              </tr>
+              <tr>
+                <td>브라우저 로컬 저장소·쿠키<br>(편의 기능, 서버 미전송)</td>
+                <td>테마 설정(<code>imyong_theme_mode</code>: localStorage·쿠키 1년·window.name), 임시 텍스트 메모(<code>imyong_study_memo_v1</code>), 최근 체크리스트(<code>imyong_ext_state_v1</code>), 캐시 갱신 버전(<code>imyong_gh_commit_sha</code>), 규정 동의 캐시(<code>imyong_rules_agreed_*</code>), 로그인 세션(<code>imyong_room_session</code>), 점검 우회 상태(<code>imyong_maint_bypass</code>)<br>※ 개굴모드는 메모리에서만 유지(브라우저 미저장)</td>
+                <td>브라우저 데이터 삭제·로그아웃 또는 만료 시까지</td>
+                <td>서비스 편의 제공</td>
               </tr>
             </tbody>
           </table>
         </div>
         <p class="rule-desc" style="margin-top:8px;">
-          <strong>동의 거부 권리 및 불이익:</strong> 이용자는 개인정보 수집·이용, 1회성 위치정보 검증 및 국외 이전에 대한 동의를 거부할 수 있습니다. 다만 필수 항목에 동의하지 않을 경우 회원가입, 스터디룸 예약 및 입실 인증 등 서비스 이용이 제한됩니다.
+          <strong>동의 거부 권리 및 불이익:</strong> 이용자는 개인정보 수집·이용, 1회성 위치정보 검증, 익명 오류 신고·건의 전송 및 국외 이전에 대한 동의를 거부할 수 있습니다. 필수 항목에 동의하지 않을 경우 회원가입, 예약 및 입실 인증 등 서비스 이용이 제한되며, 선택 항목(오류 신고·건의, 체크리스트, 임시 메모) 거부 시에는 해당 부가 기능만 이용되지 않습니다.
+        </p>
+        <p class="rule-desc">
+          <strong>브라우저 저장소·쿠키 거부 및 백업 메일 유의:</strong> 브라우저 설정에서 쿠키 및 로컬 저장소를 차단·삭제할 수 있으나, 이 경우 테마 유지·자동 로그인·임시 메모가 초기화될 수 있습니다. 또한 오류 신고 시 백업 수단인 <strong>‘메일 앱 열기(백업)’</strong>를 이용하면 본인 메일 계정을 통해 발송되므로 발신 이메일 주소가 수신자(관리자)에게 표시될 수 있습니다.
         </p>
 
-        <h3>4-2. 개인정보의 제3자 제공 및 국외 이전(클라우드 인프라)</h3>
+        <h3>4-2. 개인정보의 제3자 제공, 외부 처리 및 국외 이전</h3>
         <div class="rule-table-wrap">
           <table class="rule-table">
             <thead>
               <tr>
-                <th style="width:160px;">구분 / 이전받는 자</th>
+                <th style="width:165px;">구분 / 이전받는 자</th>
                 <th>이전 국가 · 항목 · 일시 및 방법</th>
-                <th style="width:200px;">이전 목적 및 보유 기간</th>
+                <th style="width:205px;">이전 목적 및 보유 기간</th>
               </tr>
             </thead>
             <tbody>
@@ -400,13 +454,23 @@
               </tr>
               <tr>
                 <td>Google LLC<br>(Apps Script · Sheets)</td>
-                <td>미국 등 Google 클라우드 서버 · 계정·예약·분할·동의·인증 로그 · 서비스 이용 시 HTTPS 전송</td>
+                <td>미국 등 Google 클라우드 서버 · 계정·예약·분할·동의·체크리스트·인증 로그·오류신고 접수 데이터 · 서비스 이용 시 HTTPS 전송</td>
                 <td>시스템 구동 및 데이터 저장(운영 종료 또는 삭제 요청 시까지)</td>
               </tr>
               <tr>
-                <td>GitHub, Inc.<br>(GitHub Pages)</td>
-                <td>미국 등 GitHub 서버 · 웹페이지 접속 요청 정보(IP, 브라우저 메타데이터 등) · 접속 시 자동 전송</td>
-                <td>정적 웹페이지 호스팅 및 보안 유지(사업자 정책에 따름)</td>
+                <td>GitHub, Inc.<br>(GitHub Pages · API)</td>
+                <td>미국 등 GitHub 서버 · 웹페이지 및 최신 커밋 버전 확인 요청 정보(IP, 브라우저 메타데이터 등) · 접속 시 자동 전송</td>
+                <td>정적 웹페이지 호스팅, 캐시 자동 갱신 및 보안 유지(사업자 정책에 따름)</td>
+              </tr>
+              <tr>
+                <td>jsDelivr CDN<br>(Pretendard 웹폰트)</td>
+                <td>해외 CDN 서버 · 웹폰트 요청 시 접속 IP, 브라우저 요청 메타데이터 · 페이지 접속 시 자동 전송</td>
+                <td>웹폰트 전송 및 화면 가독성 유지(사업자 정책에 따름)</td>
+              </tr>
+              <tr>
+                <td>네이버(주)<br>(관리자 수신 메일함)</td>
+                <td>대한민국 · 오류신고·건의사항 익명 접수 내용(관리자 지정 메일 <code>nn80300@naver.com</code>) · 이용자 동의 전송 또는 메일 앱 발송 시</td>
+                <td>오류 확인·개선 조치 접수(확인 완료 또는 운영 종료 시까지)</td>
               </tr>
             </tbody>
           </table>
@@ -418,13 +482,15 @@
         <h3>4-3. 개인정보의 파기 절차 및 방법</h3>
         <ul class="rule-list">
           <li><strong>파기 절차:</strong> 동계 스터디룸 운영 종료, 계정 삭제 요청 또는 동의 철회 등 보유 기간이 경과하거나 처리 목적이 달성된 경우 지체 없이 파기합니다.</li>
-          <li><strong>파기 방법:</strong> Google 스프레드시트에 저장된 전자적 기록은 행 삭제 및 복구 불가능한 방식으로 영구 삭제하며, GPS 좌표는 서버에 저장하지 않고 검증 직후 메모리에서 즉시 폐기합니다.</li>
+          <li><strong>파기 방법:</strong> Google 스프레드시트 및 관리자 메일함에 저장된 전자적 기록은 행 삭제·영구 삭제 처리하며, GPS 좌표는 서버에 저장하지 않고 검증 직후 메모리에서 즉시 폐기합니다.</li>
+          <li><strong>브라우저 저장 항목 삭제:</strong> 임시 메모, 테마 설정, 체크리스트 최근 기록 등은 이용자가 브라우저 설정에서 사이트 데이터를 삭제하거나 [메모 지우기] 기능으로 직접 제거할 수 있습니다.</li>
         </ul>
 
         <h3>4-4. 개인정보의 안전성 확보 조치 및 유출 대응</h3>
         <ul class="rule-list">
           <li>비밀번호 및 본인확인 답안은 원문으로 저장하지 않고 일방향 해시 처리하여 저장합니다.</li>
           <li>비로그인 상태의 공개 조회 화면에서는 예약자 성명을 마스킹 처리하여 노출을 최소화합니다.</li>
+          <li>오류 신고·건의 접수 시 URL 및 오류 로그에 포함된 토큰·비밀번호·학번·이메일 등 민감 패턴은 자동 마스킹 처리합니다.</li>
           <li>관리자 전용 기능 및 저장 데이터 접근은 단독 관리자 계정으로 제한합니다.</li>
           <li>이용자 유의사항: 타 서비스와 동일한 비밀번호 사용을 피하고, 공용 기기 이용 후에는 반드시 로그아웃해 주시기 바랍니다.</li>
           <li><strong>유출 통지 및 신고:</strong> 개인정보 유출·노출 사고를 인지한 경우 지체 없이 유출 항목·시점·경위 및 대응 조치를 정보주체에게 통지하고 피해 확산 방지 조치를 취합니다.</li>
@@ -450,6 +516,10 @@
               <tr>
                 <td>개인정보 관리주체</td>
                 <td><strong>문태양</strong> (단독 관리) · 열람, 정정, 삭제, 처리정지, 동의 철회, 소명 및 고충 처리 접수</td>
+              </tr>
+              <tr>
+                <td>오류 신고 · 건의 접수</td>
+                <td>화면 우측 하단 <strong>[BUG/건의]</strong> 버튼(익명 자동 접수 권장) · 백업 메일: <code>nn80300@naver.com</code> (메일 앱 이용 시 발신 주소 표시 가능)</td>
               </tr>
               <tr>
                 <td>개인정보침해신고센터</td>
@@ -486,6 +556,11 @@
             </thead>
             <tbody>
               <tr>
+                <td>winter_2026_v5_privacy</td>
+                <td>2026. 12. 29.</td>
+                <td>익명 오류 신고·건의 접수(수집 항목·로그 마스킹·수신처·메일 앱 백업 유의), 퇴실 체크리스트·컨디션 태그, 브라우저 저장소·쿠키·개굴모드 미저장 안내, GitHub API·jsDelivr CDN 처리 및 예약 기간·공휴일 기준 반영</td>
+              </tr>
+              <tr>
                 <td>winter_2026_v4_privacy</td>
                 <td>2026. 12. 27.</td>
                 <td>국외 이전 세부 고지, 동의 거부 권리·불이익, 제3자 학번 입력 책임, 만 14세 이상 대상 안내, 유출 통지 및 자동화 조치 이의제기·관리자 재량 조정 안내 반영</td>
@@ -505,15 +580,15 @@
         </div>
       </section>
 
-      <section id="room-consent-summary" class="rule-section" data-rules-version="winter_2026_v4_privacy" data-rules-effective-date="2026-12-27">
+      <section id="room-consent-summary" class="rule-section" data-rules-version="winter_2026_v5_privacy" data-rules-effective-date="2026-12-29">
         <h2>6. 예약 화면 동의용 요약본</h2>
-        <p class="rule-desc" id="rulesSummaryMeta">본 요약본은 <strong>winter_2026_v4_privacy</strong>(시행일: 2026. 12. 27.) 기준이며, 버전 변경 시 재동의가 필요합니다.</p>
+        <p class="rule-desc" id="rulesSummaryMeta">본 요약본은 <strong>winter_2026_v5_privacy</strong>(시행일: 2026. 12. 29.) 기준이며, 버전 변경 시 재동의가 필요합니다.</p>
         <ul id="room-consent-summary-list" class="rule-list">
-          <li><strong>대상·운영:</strong> 만 14세 이상 대학 구성원 대상, 306·307·308호 30분 단위 예약(최대 3시간/일 2회), 입실은 시작 ±30분 내 학번·GPS 인증 필수</li>
+          <li><strong>대상·운영:</strong> 만 14세 이상 대학 구성원 대상, 306·307·308호 30분 단위 예약(기본 최대 2일 후/3시간/일 2회), 입실은 시작 ±30분 내 학번·GPS 인증 필수</li>
           <li><strong>제재·재량:</strong> 제재·예외·소명 처리는 현장 상황에 따라 관리자(문태양) 재량으로 조정되며, 도용 및 필수 동의 거부 시 이용 제한</li>
-          <li><strong>개인정보·국외 이전:</strong> 계정·예약·분할·동의·인증 로그 및 해시 처리 정보는 미국 등 Google·GitHub 클라우드 인프라로 전송·처리</li>
-          <li><strong>위치정보·파기:</strong> GPS 좌표는 1회성 검증 후 즉시 폐기(서버 미저장), 보유 기간 경과·철회 시 영구 파기(유출 시 지체 없이 통지)</li>
-          <li><strong>권리·이의제기:</strong> 관리주체(문태양)에게 열람·정정·삭제·처리정지·동의 철회 및 자동화 조치 소명 가능(침해신고 118)</li>
+          <li><strong>개인정보·외부 전송:</strong> 계정·예약·체크리스트·인증 로그·해시 정보는 미국 등 Google·GitHub·jsDelivr(폰트) 인프라로 처리(오류·건의는 동의 시 마스킹 후 관리자 메일 전달, 메일 앱 백업 시 발신 주소 표시 가능)</li>
+          <li><strong>위치정보·저장소·파기:</strong> GPS는 1회성 검증 후 즉시 폐기(서버 미저장), 테마·임시 메모 등 로컬 저장소·쿠키는 브라우저에서 삭제 가능(개굴모드 미저장), 보유 기간 경과·철회 시 영구 파기</li>
+          <li><strong>권리·이의제기:</strong> 관리주체(문태양)에게 열람·정정·삭제·처리정지·동의 철회 및 소명 요청 가능([BUG/건의] 익명 접수 / 침해신고 118)</li>
         </ul>
       </section>
     </main>
@@ -521,8 +596,8 @@
 
   <script>
     (function initRulesPage() {
-      const ver = String(window.RULES_VERSION || 'winter_2026_v4_privacy').trim();
-      const effIso = String(window.RULES_EFFECTIVE_DATE || '2026-12-27').trim();
+      const ver = String(window.RULES_VERSION || 'winter_2026_v5_privacy').trim();
+      const effIso = String(window.RULES_EFFECTIVE_DATE || '2026-12-29').trim();
       const effLabel = String(window.RULES_EFFECTIVE_LABEL || effIso.replace(/-/g, '. ') + '.').trim();
 
       const metaVer = document.querySelector('meta[name="rules-version"]');
@@ -544,7 +619,30 @@
 
       const summaryMeta = document.getElementById('rulesSummaryMeta');
       if (summaryMeta) {
-        summaryMeta.innerHTML = `본 요약본은 <strong>${ver}</strong>(시행일: ${effLabel}) 기준이며, 버전 변경 시 재동의가 필요합니다.`;
+        summaryMeta.textContent = '';
+        summaryMeta.appendChild(document.createTextNode('본 요약본은 '));
+        const strong = document.createElement('strong');
+        strong.textContent = ver;
+        summaryMeta.appendChild(strong);
+        summaryMeta.appendChild(document.createTextNode(`(시행일: ${effLabel}) 기준이며, 버전 변경 시 재동의가 필요합니다.`));
+      }
+
+      const backBtn = document.getElementById('rulesBackBtn');
+      if (backBtn) {
+        backBtn.addEventListener('click', () => {
+          let sameOriginRef = false;
+          try {
+            sameOriginRef = !!(document.referrer && new URL(document.referrer).origin === window.location.origin);
+          } catch (_) {}
+          if (sameOriginRef && history.length > 1) {
+            history.back();
+            return;
+          }
+          const fallback = (window.App && typeof window.App.getTargetUrl === 'function' && typeof window.App.getDefaultTargetForEnv === 'function')
+            ? './' + window.App.getTargetUrl(window.App.getDefaultTargetForEnv())
+            : './room.html';
+          location.href = fallback;
+        });
       }
 
       if (window.App && typeof window.App.ensureThemeToggleButton === 'function') {
