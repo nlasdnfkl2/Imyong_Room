@@ -16,7 +16,7 @@
     NOTICE_HIDE_KEY: 'imyong_notice_hide_date',
     THEME_KEY: 'imyong_theme_mode',
     THEME_COOKIE_NAME: 'imyong_theme_mode',
-    RULES_VERSION: 'winter_2026_v1',
+    RULES_VERSION: 'winter_2026_v5_privacy',
     SAME_DAY_BOOKING_CUTOFF_DATE: '2026-12-23',
     DEFAULT_MAX_ADVANCE_DAYS: 2,
     FIXED_SOLAR_HOLIDAYS_MMDD: new Set(['01-01', '03-01', '05-05', '06-06', '08-15', '10-03', '10-09', '12-25']),
@@ -43,16 +43,77 @@
   let deferredInstallPrompt = null;
   let installedListenerBound = false;
   let themeLayoutObserver = null;
+  let themeLayoutSyncQueued = false;
+  let escListenerBound = false;
   let isApplyingKaeruDom = false;
+  let isSendingBugReport = false;
   let bugListenersBound = false;
   let lastSystemAlertContext = { title: '', message: '' };
   const recentBugLogs = [];
   const MAX_BUG_LOGS = 20;
 
+  /* ───── 안전한 브라우저 저장소 접근 ───── */
+  function safeStorageGet(store, key, fallback = '') {
+    try {
+      const val = store.getItem(key);
+      return val === null ? fallback : val;
+    } catch (_) {
+      return fallback;
+    }
+  }
+  function safeStorageSet(store, key, value) {
+    try {
+      store.setItem(key, value);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+  function safeStorageRemove(store, key) {
+    try {
+      store.removeItem(key);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function getRulesVersion() {
+    return String(global.RULES_VERSION || CONFIG.RULES_VERSION || 'winter_2026_v5_privacy').trim();
+  }
+
+  /* ───── 클립보드 복사 유틸 ───── */
+  async function copyTextWithFallback(text) {
+    const str = String(text || '');
+    if (!str) return false;
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(str);
+        return true;
+      } catch (_) {}
+    }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = str;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-9999px';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return !!ok;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /* ───── 개굴모드 (브라우저 저장 X, 메모리 상태만 유지) ───── */
   let kaeruModeEnabled = false;
-  const kaeruTextNodeOriginals = new WeakMap();
-  const kaeruAttrOriginals = new WeakMap();
+  let kaeruTextNodeOriginals = new WeakMap();
+  let kaeruAttrOriginals = new WeakMap();
   const kaeruTrackedElements = new Set();
 
   const KAERU_NOTE_MIN_LEN = 6;
@@ -130,7 +191,7 @@
       const allEls = document.body.querySelectorAll('*');
       for (let i = 0; i < allEls.length; i++) {
         const el = allEls[i];
-        if (el.id === 'neoKaeruToggleBtn' || el.closest('#neoKaeruToggleBtn, svg')) continue;
+        if (el.id === 'neoKaeruToggleBtn' || el.closest('#neoKaeruToggleBtn, script, style, noscript, svg, code, pre')) continue;
         const attrs = ['title', 'aria-label', 'placeholder'];
         let saved = kaeruAttrOriginals.get(el);
         for (let j = 0; j < attrs.length; j++) {
@@ -173,6 +234,9 @@
           if (el.getAttribute(attr) !== saved[attr]) el.setAttribute(attr, saved[attr]);
         });
       });
+      kaeruTextNodeOriginals = new WeakMap();
+      kaeruAttrOriginals = new WeakMap();
+      kaeruTrackedElements.clear();
     } finally {
       isApplyingKaeruDom = false;
     }
@@ -215,10 +279,53 @@
     syncThemeToggleLayout();
   }
 
+  /* ───── 오류 로그 & 민감 정보 마스킹 ───── */
+  function safeSerializeArg(arg) {
+    if (arg instanceof Error) return arg.message || String(arg);
+    if (typeof arg === 'object' && arg !== null) {
+      try {
+        return JSON.stringify(arg);
+      } catch (_) {
+        return Object.prototype.toString.call(arg);
+      }
+    }
+    return String(arg);
+  }
+
   function sanitizeLogText(val) {
     return String(val || '')
-      .replace(/(token|password|passwd|secret|authorization)=[^&\s]+/gi, '$1=[REDACTED]')
+      .replace(
+        /("(?:token|password|passwd|secret|authorization|session|deviceToken|deviceHash|studentId|userId|userName|birthDate|answer)"\s*:\s*)("[^"]*"|[^,}\s]+)/gi,
+        '$1"[REDACTED]"'
+      )
+      .replace(/Bearer\s+[A-Za-z0-9\-._~+/]+=*/gi, 'Bearer [REDACTED]')
+      .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[EMAIL_REDACTED]')
+      .replace(
+        /\b((?:token|password|passwd|secret|authorization|session|deviceToken|deviceHash|studentId|userId|userName|birthDate|answer)\s*[=:]\s*)["']?[^&"'\s,}]+["']?/gi,
+        '$1[REDACTED]'
+      )
       .slice(0, 400);
+  }
+
+  function sanitizeBugUrl(rawUrl) {
+    const str = String(rawUrl || '');
+    if (!str) return '';
+    try {
+      const base = global.location ? global.location.href : undefined;
+      const u = new URL(str, base);
+      const sensitivePattern = /(token|auth|session|sid|key|secret|pass|student|userid|username|birth|answer|email|mail|bypass)/i;
+      Array.from(u.searchParams.keys()).forEach((k) => {
+        if (sensitivePattern.test(k) || /^(id|uid|user|name|code)$/i.test(k)) {
+          u.searchParams.set(k, '[REDACTED]');
+        }
+      });
+      if (u.hash && sensitivePattern.test(u.hash)) {
+        u.hash = '#[REDACTED]';
+      }
+      return u.toString().replace(/%5BREDACTED%5D/g, '[REDACTED]');
+    } catch (_) {
+      return sanitizeLogText(str);
+    }
   }
 
   function pushBugLog(kind, message, meta = '') {
@@ -238,17 +345,17 @@
     if (typeof origError === 'function') {
       global.console.error = function (...args) {
         try {
-          pushBugLog('console.error', args.map(a => (typeof a === 'object' ? JSON.stringify(a) : String(a))).join(' '));
+          pushBugLog('console.error', args.map(safeSerializeArg).join(' '));
         } catch (_) {}
         return origError.apply(this, args);
       };
     }
     global.addEventListener('error', (ev) => {
-      pushBugLog('window.error', ev && ev.message, ev && ev.filename ? `${ev.filename}:${ev.lineno}:${ev.colno}` : '');
+      pushBugLog('window.error', ev && ev.message, ev && ev.filename ? `${sanitizeBugUrl(ev.filename)}:${ev.lineno}:${ev.colno}` : '');
     });
     global.addEventListener('unhandledrejection', (ev) => {
       const reason = ev && ev.reason;
-      pushBugLog('promise.rejection', reason && reason.message ? reason.message : reason);
+      pushBugLog('promise.rejection', reason && reason.message ? reason.message : safeSerializeArg(reason));
     });
   }
 
@@ -299,10 +406,8 @@
   }
 
   function readPersistedTheme() {
-    try {
-      const ls = normalizeTheme(localStorage.getItem(CONFIG.THEME_KEY));
-      if (ls) return ls;
-    } catch (_) {}
+    const ls = normalizeTheme(safeStorageGet(localStorage, CONFIG.THEME_KEY));
+    if (ls) return ls;
     const ck = readCookieTheme();
     if (ck) return ck;
     const wn = readWindowNameTheme();
@@ -316,7 +421,7 @@
   }
 
   function writePersistedTheme(mode) {
-    try { localStorage.setItem(CONFIG.THEME_KEY, mode); } catch (_) {}
+    safeStorageSet(localStorage, CONFIG.THEME_KEY, mode);
     writeCookieTheme(mode);
     writeWindowNameTheme(mode);
   }
@@ -345,6 +450,9 @@
         --black-soft: #090909;
         --neo-yellow: #FFDE00;
         --neo-yellow-soft: #262208;
+        --neo-red-soft: #2A1010;
+        --neo-red-line: #EF4444;
+        --neo-red-text: #FECACA;
         --muted-text: #D4D4CE;
         --shadow-sm: 2px 2px 0 #FFDE00;
         --shadow-md: 4px 4px 0 #FFDE00;
@@ -440,7 +548,7 @@
         letter-spacing: 0.05em;
         line-height: 1;
         white-space: nowrap !important;
-        opacity: 0.72;
+        opacity: 0.76;
         cursor: pointer;
         transition: opacity 0.14s ease, transform 0.09s ease, box-shadow 0.09s ease, background-color 0.1s ease, color 0.1s ease;
       }
@@ -528,6 +636,30 @@
         color: #0C0C0C;
         border-color: #FFDE00;
       }
+      html.neo-dark .neo-bug-report-btn {
+        background: #2A1010;
+        color: #FECACA;
+        border-color: #EF4444;
+        box-shadow: 2px 2px 0 #F5F5F0;
+      }
+      html.neo-dark .neo-bug-report-btn:hover,
+      html.neo-dark .neo-bug-report-btn:focus-visible {
+        background: #EF4444;
+        color: #0C0C0C;
+        border-color: #F5F5F0;
+      }
+      html.neo-dark .neo-ext-fab {
+        background: #141414;
+        color: #FFDE00;
+        border-color: #FFDE00;
+        box-shadow: 2px 2px 0 #F5F5F0;
+      }
+      html.neo-dark .neo-ext-fab:hover,
+      html.neo-dark .neo-ext-fab:focus-visible {
+        background: #FFDE00;
+        color: #0C0C0C;
+        border-color: #F5F5F0;
+      }
       .neo-theme-toggle-btn.is-obscured,
       .neo-bug-report-btn.is-obscured,
       .neo-kaeru-toggle-btn.is-obscured,
@@ -554,22 +686,80 @@
         padding: 10px;
         max-height: 210px;
         overflow: auto;
-        border: 2px solid var(--black);
-        background: var(--paper-soft);
-        color: var(--black);
+        border: 2px solid var(--black, #0C0C0C);
+        border-radius: 0;
+        background: var(--paper-soft, #F5F5F0);
+        color: var(--black, #0C0C0C);
         font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         font-size: 0.72rem;
         line-height: 1.45;
         white-space: pre-wrap;
         word-break: break-word;
       }
+      .neo-timer-box {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 12px;
+        border: 2px solid var(--black, #0C0C0C);
+        border-radius: 0;
+        background: var(--paper-soft, #F5F5F0);
+        color: var(--black, #0C0C0C);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 1.35rem;
+        font-weight: 900;
+      }
+      .neo-tag-chip {
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 9px;
+        margin: 0 6px 6px 0;
+        border: 2px solid var(--black, #0C0C0C);
+        border-radius: 0;
+        background: var(--paper, #FFFFFF);
+        color: var(--black, #0C0C0C);
+        font-size: 0.75rem;
+        font-weight: 900;
+        cursor: pointer;
+        user-select: none;
+      }
+      .neo-tag-chip.is-active {
+        background: var(--neo-yellow, #FFDE00);
+        color: #0C0C0C;
+      }
+      html.neo-dark .neo-tag-chip.is-active {
+        border-color: #FFDE00;
+      }
+      .neo-pass-card {
+        border: 3px solid var(--black, #0C0C0C);
+        border-radius: 0;
+        background: var(--paper, #FFFFFF);
+      }
+      .neo-pass-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 7px 10px;
+        background: var(--neo-yellow, #FFDE00);
+        color: #0C0C0C;
+        border-bottom: 2px solid var(--black, #0C0C0C);
+        font-size: 0.78rem;
+        font-weight: 900;
+        letter-spacing: 0.04em;
+      }
+      .neo-pass-card .neo-bug-pre {
+        border: 0;
+      }
       .neo-lap-list {
         margin: 6px 0 0;
         padding: 6px 10px;
         max-height: 120px;
         overflow: auto;
-        border: 2px solid var(--black);
-        background: var(--paper-soft);
+        border: 2px solid var(--black, #0C0C0C);
+        border-radius: 0;
+        background: var(--paper-soft, #F5F5F0);
         font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         font-size: 0.75rem;
         font-weight: 800;
@@ -578,7 +768,7 @@
       .neo-lap-list li + li {
         margin-top: 4px;
         padding-top: 4px;
-        border-top: 1px dashed var(--black);
+        border-top: 1px dashed var(--black, #0C0C0C);
       }
       .neo-focus-overlay {
         position: fixed;
@@ -726,6 +916,43 @@
     });
   }
 
+  function scheduleThemeLayoutSync() {
+    if (themeLayoutSyncQueued) return;
+    themeLayoutSyncQueued = true;
+    const run = () => {
+      themeLayoutSyncQueued = false;
+      syncThemeToggleLayout();
+      if (kaeruModeEnabled && !isApplyingKaeruDom) applyKaeruToDom();
+    };
+    if (typeof global.requestAnimationFrame === 'function') {
+      global.requestAnimationFrame(run);
+    } else {
+      setTimeout(run, 16);
+    }
+  }
+
+  function bindGlobalEscClose() {
+    if (escListenerBound) return;
+    escListenerBound = true;
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'Escape') return;
+      const openModals = Array.from(document.querySelectorAll('.modal-backdrop.is-open'))
+        .sort((a, b) => (parseInt(getComputedStyle(b).zIndex, 10) || 0) - (parseInt(getComputedStyle(a).zIndex, 10) || 0));
+      const focusOv = document.getElementById('neoFocusClockOverlay');
+      const focusOpen = !!(focusOv && focusOv.classList.contains('is-open'));
+      const focusZ = focusOpen ? (parseInt(getComputedStyle(focusOv).zIndex, 10) || 26500) : -1;
+      const topModalZ = openModals.length ? (parseInt(getComputedStyle(openModals[0]).zIndex, 10) || 0) : -1;
+
+      if (focusOpen && focusZ >= topModalZ) {
+        closeFocusClock();
+      } else if (openModals.length) {
+        openModals[0].classList.remove('is-open');
+        syncThemeToggleLayout();
+      }
+    });
+  }
+
+  /* ───── 오류 신고 / 건의 사항 (익명 접수) ───── */
   function normalizeFeedbackKind(kind) {
     return kind === 'suggestion' ? 'suggestion' : 'bug';
   }
@@ -739,15 +966,19 @@
     const activeModals = Array.from(document.querySelectorAll('.modal-backdrop.is-open')).map(el => el.id || '(unnamed)');
     const nav = global.navigator || {};
     const conn = nav.connection || nav.mozConnection || nav.webkitConnection || null;
+    let timezone = '';
+    try {
+      timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+    } catch (_) {}
     return {
       kind: normalizedKind,
       anonymous: true,
       reportedAt: new Date().toISOString(),
       recipient: CONFIG.BUG_REPORT_EMAIL,
-      pageUrl: global.location ? global.location.href : '',
+      pageUrl: sanitizeBugUrl(global.location ? global.location.href : ''),
       title: document.title || '',
-      commitSha: localStorage.getItem(CONFIG.SHA_KEY) || '',
-      rulesVersion: global.RULES_VERSION || CONFIG.RULES_VERSION,
+      commitSha: safeStorageGet(localStorage, CONFIG.SHA_KEY, ''),
+      rulesVersion: getRulesVersion(),
       themeMode: getThemeMode(),
       kaeruMode: kaeruModeEnabled,
       isMobileEnv: isMobileEnv(),
@@ -757,11 +988,11 @@
       screen: `${screen.width}x${screen.height}x${screen.colorDepth}`,
       dpr: global.devicePixelRatio || 1,
       language: nav.language || '',
-      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || '',
+      timezone,
       userAgent: nav.userAgent || '',
       activeModals,
       loadingCounter,
-      userNote: String(userNote || '').trim(),
+      userNote: String(userNote || '').trim().slice(0, 2000),
       recentLogs: normalizedKind === 'bug' ? recentBugLogs.slice(-MAX_BUG_LOGS) : []
     };
   }
@@ -783,6 +1014,7 @@
       `커밋 SHA: ${snap.commitSha || '-'} / 규정: ${snap.rulesVersion}`,
       `테마: ${snap.themeMode} / 개굴: ${snap.kaeruMode ? 'on' : 'off'} / 환경: ${snap.isMobileEnv ? 'mobile' : 'desktop'} / 온라인: ${snap.online} (${snap.connectionType || '-'})`,
       `화면: ${snap.viewport} (screen ${snap.screen}, dpr ${snap.dpr})`,
+      `언어/시간대: ${snap.language || '-'} / ${snap.timezone || '-'}`,
       `활성 모달: ${snap.activeModals.length ? snap.activeModals.join(', ') : '없음'} / 로딩카운터: ${snap.loadingCounter}`,
       `UA: ${snap.userAgent}`,
       '',
@@ -802,7 +1034,7 @@
     const fullWithLogs = formatBugReportText(snap, { includeLogs: true });
     const bodyText = fullWithLogs.length <= 5800 ? fullWithLogs : summaryOnly;
     const body = encodeURIComponent(bodyText.slice(0, 6000));
-    global.location.href = `mailto:${encodeURIComponent(CONFIG.BUG_REPORT_EMAIL)}?subject=${subject}&body=${body}`;
+    global.location.href = `mailto:${CONFIG.BUG_REPORT_EMAIL}?subject=${subject}&body=${body}`;
   }
 
   async function sendBugReportToGas(snap) {
@@ -833,7 +1065,7 @@
         const json = JSON.parse(text);
         return json && json.ok ? { ok: true } : { ok: false, reason: (json && json.error) || 'GAS_ERR' };
       } catch (_) {
-        return { ok: res.ok, reason: 'NON_JSON' };
+        return { ok: false, reason: 'NON_JSON' };
       }
     } catch (_) {
       return { ok: false, reason: 'NETWORK' };
@@ -873,8 +1105,8 @@
     const sendBtn = document.getElementById('neoBugSendBtn');
     const mailBtn = document.getElementById('neoBugMailtoBtn');
     const agreed = !!(chk && chk.checked);
-    if (sendBtn) sendBtn.disabled = !agreed;
-    if (mailBtn) mailBtn.disabled = !agreed;
+    if (sendBtn) sendBtn.disabled = !agreed || isSendingBugReport;
+    if (mailBtn) mailBtn.disabled = !agreed || isSendingBugReport;
   }
 
   function ensureBugReportModal() {
@@ -898,15 +1130,15 @@
         </div>
         <div class="field">
           <label id="neoBugNoteLabel" for="neoBugNoteInput">어떤 동작 중 오류가 발생했나요?</label>
-          <textarea id="neoBugNoteInput" rows="3" placeholder="예: 예약 확정 후 목록에 반영되지 않음, QR 버튼 무반응 등"></textarea>
+          <textarea id="neoBugNoteInput" rows="3" maxlength="2000" placeholder="예: 예약 확정 후 목록에 반영되지 않음, QR 버튼 무반응 등"></textarea>
         </div>
         <div class="field">
-          <label for="neoBugSnapshotPre">수집·전송 항목 미리보기 (이름·학번·세션·기기토큰 미수집)</label>
+          <label for="neoBugSnapshotPre">수집·전송 항목 미리보기 (이름·학번·세션·기기토큰 미수집, URL 민감정보 마스킹)</label>
           <pre id="neoBugSnapshotPre" class="neo-bug-pre"></pre>
         </div>
         <label style="display:flex;align-items:flex-start;gap:8px;font-size:0.8rem;font-weight:800;line-height:1.4;cursor:pointer;">
           <input type="checkbox" id="neoBugConsentChk" style="margin-top:2px;width:16px;height:16px;flex-shrink:0;" />
-          <span>위 항목(페이지 정보, 환경 정보, 작성 내용, 오류 신고 시 최근 로그)을 <strong>익명</strong>으로 서버(Code.gs)를 통해 전송하는 데 동의합니다.</span>
+          <span>위 항목(마스킹된 페이지 정보, 환경 정보, 작성 내용, 오류 신고 시 최근 로그)을 <strong>익명</strong>으로 서버(Code.gs)를 통해 관리자 메일(nn80300@naver.com)로 전송하는 데 동의합니다. (※ "메일 앱 열기(백업)" 사용 시 본인 발신 메일 주소가 표시될 수 있습니다.)</span>
         </label>
         <div id="neoBugStatusBox" class="feedback-box"></div>
         <div class="row-actions" style="justify-content:flex-end;">
@@ -950,11 +1182,11 @@
     document.getElementById('neoBugCopyBtn').addEventListener('click', async () => {
       const text = formatBugReportText(getCurrentSnap());
       const box = document.getElementById('neoBugStatusBox');
-      try {
-        await navigator.clipboard.writeText(text);
+      const copied = await copyTextWithFallback(text);
+      if (copied) {
         box.className = 'feedback-box is-show is-ok';
         box.textContent = '내용을 클립보드에 복사했습니다.';
-      } catch (_) {
+      } else {
         box.className = 'feedback-box is-show is-error';
         box.textContent = '클립보드 복사에 실패했습니다. 위 텍스트를 직접 선택해 복사해 주세요.';
       }
@@ -966,15 +1198,16 @@
     });
 
     document.getElementById('neoBugSendBtn').addEventListener('click', async () => {
-      if (!checkConsentOrWarn()) return;
+      if (isSendingBugReport || !checkConsentOrWarn()) return;
       const snap = getCurrentSnap();
       const box = document.getElementById('neoBugStatusBox');
-      const sendBtn = document.getElementById('neoBugSendBtn');
-      sendBtn.disabled = true;
+      isSendingBugReport = true;
+      syncBugConsentUi();
       box.className = 'feedback-box is-show is-ok';
       box.textContent = 'Code.gs를 통해 익명으로 자동 전송 중입니다...';
 
       const res = await sendBugReportToGas(snap);
+      isSendingBugReport = false;
       syncBugConsentUi();
       if (res.ok) {
         box.className = 'feedback-box is-show is-ok';
@@ -982,7 +1215,7 @@
         return;
       }
       box.className = 'feedback-box is-show is-error';
-      box.textContent = '자동 전송에 실패했습니다. 아래 "메일 앱 열기(백업)" 버튼을 이용해 주세요.';
+      box.textContent = '자동 전송에 실패했습니다. 아래 "메일 앱 열기(백업)" 또는 "내용 복사"를 이용해 주세요.';
     });
   }
 
@@ -996,7 +1229,7 @@
     const boxEl = document.getElementById('neoBugStatusBox');
     const chkEl = document.getElementById('neoBugConsentChk');
     if (kindEl) kindEl.value = kind;
-    if (noteEl) noteEl.value = typeof prefillNote === 'string' ? prefillNote : '';
+    if (noteEl) noteEl.value = typeof prefillNote === 'string' ? prefillNote.slice(0, 2000) : '';
     if (chkEl) chkEl.checked = false;
     if (boxEl) {
       boxEl.className = 'feedback-box';
@@ -1013,9 +1246,9 @@
   }
 
   function openBugReportFromAlert() {
-    const note = [lastSystemAlertContext.title, lastSystemAlertContext.message]
+    const note = sanitizeLogText([lastSystemAlertContext.title, lastSystemAlertContext.message]
       .filter(Boolean)
-      .join(' - ');
+      .join(' - '));
     closeModal('systemAlertModal');
     openBugReportModal(note, 'bug');
   }
@@ -1059,6 +1292,7 @@
   function ensureThemeToggleButton() {
     if (!document.body) return;
     ensureThemeStyles();
+    bindGlobalEscClose();
     let btn = document.getElementById('neoThemeToggleBtn');
     if (!btn) {
       btn = document.createElement('button');
@@ -1077,11 +1311,11 @@
 
     if (!themeLayoutObserver && typeof MutationObserver !== 'undefined') {
       themeLayoutObserver = new MutationObserver(() => {
-        syncThemeToggleLayout();
-        if (kaeruModeEnabled && !isApplyingKaeruDom) applyKaeruToDom();
+        scheduleThemeLayoutSync();
       });
       themeLayoutObserver.observe(document.body, {
         attributes: true,
+        childList: true,
         subtree: true,
         attributeFilter: ['class']
       });
@@ -1121,15 +1355,15 @@
   async function checkAndRefresh() {
     const remoteVer = await getRemoteVersion();
     if (!remoteVer) return;
-    const prevVer = localStorage.getItem(CONFIG.SHA_KEY);
+    const prevVer = safeStorageGet(localStorage, CONFIG.SHA_KEY, '');
     if (!prevVer) {
-      localStorage.setItem(CONFIG.SHA_KEY, remoteVer);
+      safeStorageSet(localStorage, CONFIG.SHA_KEY, remoteVer);
       return;
     }
     const guardKey = `${prevVer}->${remoteVer}`;
-    if (prevVer !== remoteVer && sessionStorage.getItem(CONFIG.RELOAD_GUARD_KEY) !== guardKey) {
-      localStorage.setItem(CONFIG.SHA_KEY, remoteVer);
-      sessionStorage.setItem(CONFIG.RELOAD_GUARD_KEY, guardKey);
+    if (prevVer !== remoteVer && safeStorageGet(sessionStorage, CONFIG.RELOAD_GUARD_KEY, '') !== guardKey) {
+      safeStorageSet(localStorage, CONFIG.SHA_KEY, remoteVer);
+      safeStorageSet(sessionStorage, CONFIG.RELOAD_GUARD_KEY, guardKey);
       await clearBrowserCaches();
       const url = new URL(window.location.href);
       url.searchParams.set('v', remoteVer);
@@ -1213,7 +1447,7 @@
       const md = document.createElement('div');
       md.id = 'systemAlertModal';
       md.className = 'modal-backdrop';
-      md.style.zIndex = '25000';
+      md.style.zIndex = '27000';
       md.innerHTML = `
         <div class="modal-card">
           <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:var(--border-md);padding-bottom:8px;">
@@ -1259,56 +1493,63 @@
     if (loadingCounter === 0 && el) el.classList.remove('is-active');
     syncThemeToggleLayout();
   }
-  function showSystemAlert(message, title = '오류 및 제한 안내', showContact = true) {
+  function showSystemAlert(message, title = '오류 및 제한 안내', showContact = true, showBugBtn) {
     ensureSharedUI();
     const safeTitle = String(title || '오류 및 제한 안내');
     const safeMessage = String(message || '요청을 처리하지 못했습니다.');
+    const shouldShowBug = typeof showBugBtn === 'boolean' ? showBugBtn : !!showContact;
     lastSystemAlertContext = { title: safeTitle, message: safeMessage };
-    pushBugLog('system.alert', safeMessage, safeTitle);
+    if (shouldShowBug) pushBugLog('system.alert', safeMessage, safeTitle);
     document.getElementById('systemAlertTitle').textContent = safeTitle;
     document.getElementById('systemAlertMessage').textContent = safeMessage;
     document.getElementById('systemAlertContact').style.display = showContact ? 'block' : 'none';
     const bugBtn = document.getElementById('systemAlertBugBtn');
-    if (bugBtn) bugBtn.style.display = 'inline-flex';
+    if (bugBtn) bugBtn.style.display = shouldShowBug ? 'inline-flex' : 'none';
     openModal('systemAlertModal');
   }
 
   /* ───── 세션 / 권한 / 기기 지문 / 규칙 동의 ───── */
   function getSession() {
-    try { return JSON.parse(localStorage.getItem(CONFIG.SESSION_KEY) || 'null'); } catch (_) { return null; }
+    try {
+      const raw = safeStorageGet(localStorage, CONFIG.SESSION_KEY, 'null');
+      return JSON.parse(raw || 'null');
+    } catch (_) {
+      return null;
+    }
   }
-  function saveSession(data) { localStorage.setItem(CONFIG.SESSION_KEY, JSON.stringify(data)); }
-  function clearSession() { localStorage.removeItem(CONFIG.SESSION_KEY); }
+  function saveSession(data) { safeStorageSet(localStorage, CONFIG.SESSION_KEY, JSON.stringify(data)); }
+  function clearSession() { safeStorageRemove(localStorage, CONFIG.SESSION_KEY); }
   function isAdminUser(user) { return !!(user && String(user.role || '').toLowerCase() === 'admin'); }
   function getRulesConsentKey(userId) {
-    return `imyong_rules_agreed_${CONFIG.RULES_VERSION}_${String(userId || '').trim().toLowerCase()}`;
+    return `imyong_rules_agreed_${getRulesVersion()}_${String(userId || '').trim().toLowerCase()}`;
   }
   function hasAgreedRulesCache(userId) {
     if (!userId) return false;
-    try { return localStorage.getItem(getRulesConsentKey(userId)) === '1'; } catch (_) { return false; }
+    return safeStorageGet(localStorage, getRulesConsentKey(userId), '') === '1';
   }
   function setAgreedRulesCache(userId) {
     if (!userId) return;
-    try { localStorage.setItem(getRulesConsentKey(userId), '1'); } catch (_) {}
+    safeStorageSet(localStorage, getRulesConsentKey(userId), '1');
   }
 
   function getOrCreateDeviceToken() {
-    let t = '';
-    try { t = localStorage.getItem(CONFIG.DEVICE_KEY) || ''; } catch (_) {}
+    let t = safeStorageGet(localStorage, CONFIG.DEVICE_KEY, '');
     if (!t) {
       t = 'dev_' + Math.random().toString(36).slice(2) + '_' + Date.now().toString(36);
-      try { localStorage.setItem(CONFIG.DEVICE_KEY, t); } catch (_) {}
+      safeStorageSet(localStorage, CONFIG.DEVICE_KEY, t);
     }
     return t;
   }
 
   async function collectDeviceFingerprint() {
+    let tz = '';
+    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (_) {}
     const info = {
       token: getOrCreateDeviceToken(),
       ua: navigator.userAgent || '',
       platform: navigator.platform || '',
       lang: navigator.language || '',
-      tz: Intl.DateTimeFormat().resolvedOptions().timeZone || '',
+      tz,
       screen: `${screen.width}x${screen.height}x${screen.colorDepth}`,
       cores: navigator.hardwareConcurrency || 0,
       mem: navigator.deviceMemory || 0
@@ -1460,7 +1701,7 @@
 
   async function enforceMaintenanceFromIndex() {
     const params = new URLSearchParams(window.location.search);
-    if (params.get('bypass') === '1' || sessionStorage.getItem(CONFIG.MAINT_BYPASS_KEY) === '1') return false;
+    if (params.get('bypass') === '1' || safeStorageGet(sessionStorage, CONFIG.MAINT_BYPASS_KEY, '') === '1') return false;
     try {
       const res = await fetch(`index.html?t=${Date.now()}`, { cache: 'no-store' });
       if (!res.ok) return false;
@@ -1633,14 +1874,18 @@
   }
   function canExtendReservation(r, rawBlocks, reservations) {
     if (isReservationEnded(r)) return false;
-    const nextEndMin = toMin(r.endTime) + 30;
+    const endMin = toMin(r.endTime);
+    const nextEndMin = endMin + 30;
     if (nextEndMin > 24 * 60 || nextEndMin - toMin(r.startTime) > 180) return false;
     const nextEndStr = minsToHhmm(nextEndMin);
     if (findBlockReason(rawBlocks, r.roomId, r.date, r.endTime, nextEndStr)) return false;
-    return !reservations.some(x =>
-      x.resId !== r.resId && String(x.roomId) === String(r.roomId) &&
-      x.date === r.date && x.startTime < nextEndStr && x.endTime > r.endTime
-    );
+    if (!Array.isArray(reservations)) return true;
+    return !reservations.some(x => {
+      if (!x || x.resId === r.resId) return false;
+      if (x.status && /cancel|취소|reject|반려/i.test(String(x.status))) return false;
+      if (String(x.roomId) !== String(r.roomId) || x.date !== r.date) return false;
+      return toMin(x.startTime) < nextEndMin && toMin(x.endTime) > endMin;
+    });
   }
 
   /* ───── 캘린더(.ics) & 공유 ───── */
@@ -1663,7 +1908,11 @@
     if (!r) return;
     const lines = [
       'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//WinterStudyRoom//Reservation//KO',
-      'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
+      'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+      'BEGIN:VTIMEZONE', 'TZID:Asia/Seoul',
+      'BEGIN:STANDARD', 'TZOFFSETFROM:+0900', 'TZOFFSETTO:+0900', 'TZNAME:KST',
+      'DTSTART:19700101T000000', 'END:STANDARD', 'END:VTIMEZONE',
+      'BEGIN:VEVENT',
       `UID:${r.resId || Date.now()}@winter-studyroom`,
       `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').split('.')[0]}Z`,
       `DTSTART;TZID=Asia/Seoul:${formatIcsDateTime(r.date, r.startTime)}`,
@@ -1695,13 +1944,10 @@
       try { await navigator.share({ title: `[스터디룸] ${r.roomId}호 예약`, text }); return 'shared'; }
       catch (err) { if (err && err.name === 'AbortError') return 'aborted'; }
     }
-    try {
-      await navigator.clipboard.writeText(text);
-      return 'copied';
-    } catch (_) {
-      window.prompt('아래 내용을 복사해 메신저에 붙여넣기 해주세요.', text);
-      return 'prompt';
-    }
+    const copied = await copyTextWithFallback(text);
+    if (copied) return 'copied';
+    window.prompt('아래 내용을 복사해 메신저에 붙여넣기 해주세요.', text);
+    return 'prompt';
   }
 
   /* ───── GPS 위치 수집 ───── */
@@ -1838,20 +2084,20 @@
 
   function readExtState() {
     try {
-      return JSON.parse(localStorage.getItem(LOCAL_EXT_KEY) || '{}') || {};
+      return JSON.parse(safeStorageGet(localStorage, LOCAL_EXT_KEY, '{}')) || {};
     } catch (_) {
       return {};
     }
   }
   function writeExtState(state) {
-    try { localStorage.setItem(LOCAL_EXT_KEY, JSON.stringify(state || {})); } catch (_) {}
+    safeStorageSet(localStorage, LOCAL_EXT_KEY, JSON.stringify(state || {}));
   }
 
   function readStudyMemo() {
-    try { return String(localStorage.getItem(STUDY_MEMO_KEY) || ''); } catch (_) { return ''; }
+    return safeStorageGet(localStorage, STUDY_MEMO_KEY, '');
   }
   function writeStudyMemo(text) {
-    try { localStorage.setItem(STUDY_MEMO_KEY, String(text || '')); } catch (_) {}
+    safeStorageSet(localStorage, STUDY_MEMO_KEY, String(text || ''));
   }
 
   function simulateRoomConflict(rawBlocks, roomId, dateStr, startTime, endTime) {
@@ -1907,6 +2153,7 @@
 
   let neoTimerHandle = null;
   let neoTimerSec = 150;
+  let neoTimerEndMs = 0;
   let neoStopwatchHandle = null;
   let neoStopwatchElapsedMs = 0;
   let neoStopwatchStartMs = 0;
@@ -1928,6 +2175,22 @@
     return `${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}.${String(cs).padStart(2, '0')}`;
   }
 
+  function getCurrentStopwatchMs() {
+    if (!neoStopwatchHandle) return neoStopwatchElapsedMs;
+    return neoStopwatchElapsedMs + (Date.now() - neoStopwatchStartMs);
+  }
+
+  function syncClockToggleLabels() {
+    const timerLabel = neoTimerHandle ? '정지' : '시작';
+    const swLabel = neoStopwatchHandle ? '정지' : '시작';
+    document.querySelectorAll('[data-neo-timer-toggle]').forEach((el) => {
+      el.textContent = timerLabel;
+    });
+    document.querySelectorAll('[data-neo-sw-toggle]').forEach((el) => {
+      el.textContent = swLabel;
+    });
+  }
+
   function syncClockDisplays() {
     const tText = formatTimer(neoTimerSec);
     const swText = formatStopwatch(getCurrentStopwatchMs());
@@ -1940,6 +2203,7 @@
     if (focusDigits && activeFocusMode) {
       focusDigits.textContent = activeFocusMode === 'timer' ? tText : swText;
     }
+    syncClockToggleLabels();
   }
 
   function renderStopwatchLaps() {
@@ -1993,10 +2257,10 @@
         ? `
           <button type="button" class="btn white" onclick="App.setQuickTimer(150)">2분 30초</button>
           <button type="button" class="btn white" onclick="App.setQuickTimer(600)">10분</button>
-          <button type="button" class="btn black" onclick="App.toggleQuickTimer()">시작/정지</button>
+          <button type="button" class="btn black" data-neo-timer-toggle onclick="App.toggleQuickTimer()">시작</button>
         `
         : `
-          <button type="button" class="btn black" onclick="App.toggleQuickStopwatch()">시작/정지</button>
+          <button type="button" class="btn black" data-neo-sw-toggle onclick="App.toggleQuickStopwatch()">시작</button>
           <button type="button" class="btn yellow" onclick="App.lapQuickStopwatch()">랩</button>
           <button type="button" class="btn white" onclick="App.resetQuickStopwatch()">초기화</button>
         `;
@@ -2037,7 +2301,7 @@
               <div class="row-actions">
                 <button type="button" class="btn white sm" onclick="App.setQuickTimer(150)">2분 30초</button>
                 <button type="button" class="btn white sm" onclick="App.setQuickTimer(600)">10분</button>
-                <button type="button" class="btn black sm" onclick="App.toggleQuickTimer()">시작/정지</button>
+                <button type="button" class="btn black sm" data-neo-timer-toggle onclick="App.toggleQuickTimer()">시작</button>
                 <button type="button" class="btn yellow sm" title="크게 보기 (일반 모드)" aria-label="타이머 크게 보기" onclick="App.openFocusClock('timer')">${buildExpandIconSvg(false)}</button>
               </div>
             </div>
@@ -2047,7 +2311,7 @@
             <div class="neo-timer-box">
               <span id="neoStopwatchDisplay">${formatStopwatch(neoStopwatchElapsedMs)}</span>
               <div class="row-actions">
-                <button type="button" class="btn black sm" onclick="App.toggleQuickStopwatch()">시작/정지</button>
+                <button type="button" class="btn black sm" data-neo-sw-toggle onclick="App.toggleQuickStopwatch()">시작</button>
                 <button type="button" class="btn yellow sm" onclick="App.lapQuickStopwatch()">랩</button>
                 <button type="button" class="btn white sm" onclick="App.resetQuickStopwatch()">초기화</button>
                 <button type="button" class="btn yellow sm" title="크게 보기 (일반 모드)" aria-label="스톱워치 크게 보기" onclick="App.openFocusClock('stopwatch')">${buildExpandIconSvg(false)}</button>
@@ -2089,30 +2353,39 @@
 
   function setQuickTimer(sec) {
     if (neoTimerHandle) { clearInterval(neoTimerHandle); neoTimerHandle = null; }
+    neoTimerEndMs = 0;
     neoTimerSec = Math.max(0, Number(sec) || 0);
     syncClockDisplays();
   }
   function toggleQuickTimer() {
     if (neoTimerHandle) {
+      neoTimerSec = Math.max(0, Math.ceil((neoTimerEndMs - Date.now()) / 1000));
       clearInterval(neoTimerHandle);
       neoTimerHandle = null;
+      neoTimerEndMs = 0;
+      syncClockDisplays();
       return;
     }
+    if (neoTimerSec <= 0) {
+      showSystemAlert('먼저 타이머 시간(2분 30초 또는 10분)을 선택해 주세요.', '타이머 안내', false);
+      return;
+    }
+    neoTimerEndMs = Date.now() + neoTimerSec * 1000;
     neoTimerHandle = setInterval(() => {
-      neoTimerSec = Math.max(0, neoTimerSec - 1);
+      const remain = Math.max(0, Math.ceil((neoTimerEndMs - Date.now()) / 1000));
+      neoTimerSec = remain;
       syncClockDisplays();
-      if (neoTimerSec === 0) {
+      if (remain <= 0) {
         clearInterval(neoTimerHandle);
         neoTimerHandle = null;
+        neoTimerEndMs = 0;
+        syncClockDisplays();
         showSystemAlert('타이머가 종료되었습니다.', '타이머 알림', false);
       }
-    }, 1000);
+    }, 250);
+    syncClockToggleLabels();
   }
 
-  function getCurrentStopwatchMs() {
-    if (!neoStopwatchHandle) return neoStopwatchElapsedMs;
-    return neoStopwatchElapsedMs + (Date.now() - neoStopwatchStartMs);
-  }
   function toggleQuickStopwatch() {
     if (neoStopwatchHandle) {
       neoStopwatchElapsedMs = getCurrentStopwatchMs();
@@ -2125,9 +2398,11 @@
     neoStopwatchHandle = setInterval(() => {
       syncClockDisplays();
     }, 50);
+    syncClockToggleLabels();
   }
   function lapQuickStopwatch() {
     const totalMs = getCurrentStopwatchMs();
+    if (!neoStopwatchHandle && totalMs === 0) return;
     const prevTotalMs = neoStopwatchLaps.length ? neoStopwatchLaps[0].rawTotalMs : 0;
     const splitMs = Math.max(0, totalMs - prevTotalMs);
     neoStopwatchLaps.unshift({
@@ -2261,10 +2536,10 @@
     const text = pre ? pre.textContent : '';
     if (!text) return;
     const statusEl = document.getElementById('neoCheckoutStatus');
-    try {
-      await navigator.clipboard.writeText(text);
+    const copied = await copyTextWithFallback(text);
+    if (copied) {
       if (statusEl) statusEl.textContent = '영수증 복사 완료';
-    } catch (_) {
+    } else {
       global.prompt('영수증 내용을 복사해 주세요.', text);
     }
   }
@@ -2286,7 +2561,7 @@
     };
     writeExtState(st);
     const statusEl = document.getElementById('neoCheckoutStatus');
-    if (statusEl) statusEl.textContent = '로컬 저장 완료 (Code.gs 연동 대기)';
+    if (statusEl) statusEl.textContent = '로컬 저장 완료 (서버 전송 중...)';
     try {
       const res = await callApi({
         action: 'submitCheckout',
@@ -2295,8 +2570,12 @@
         checklist: checks,
         conditionTags: tags
       }, { handleAuthError: false });
-      if (res && res.ok && statusEl) statusEl.textContent = '서버 저장 완료';
-    } catch (_) {}
+      if (statusEl) {
+        statusEl.textContent = res && res.ok ? '서버 저장 완료' : '로컬 저장 완료 (서버 미반영)';
+      }
+    } catch (_) {
+      if (statusEl) statusEl.textContent = '로컬 저장 완료 (서버 전송 실패)';
+    }
   }
 
   // 개굴모드 활성 중 복사 시 원문으로 자동 복원
@@ -2313,7 +2592,7 @@
     );
     let node;
     while ((node = walker.nextNode())) {
-      if (!range.intersectsNode(node)) continue;
+      if (!range.intersectsNode(node) || isKaeruSkipNode(node)) continue;
       texts.push(kaeruTextNodeOriginals.has(node) ? kaeruTextNodeOriginals.get(node) : node.nodeValue);
     }
     const restored = texts.join('');
@@ -2330,7 +2609,7 @@
   } else {
     ensureThemeToggleButton();
   }
-  window.addEventListener('resize', syncThemeToggleLayout);
+  window.addEventListener('resize', scheduleThemeLayoutSync);
   window.addEventListener('storage', (e) => {
     if (e && e.key === CONFIG.THEME_KEY) {
       const next = normalizeTheme(e.newValue) || readPersistedTheme();
@@ -2342,6 +2621,7 @@
 
   global.App = {
     CONFIG, TIME_SLOTS, END_SLOTS,
+    getRulesVersion, sanitizeBugUrl,
     getThemeMode, setThemeMode, toggleThemeMode, applyThemeMode, ensureThemeToggleButton, syncThemeToggleLayout,
     isKaeruMode: () => kaeruModeEnabled, toggleKaeruMode, ensureKaeruToggleButton,
     ensureBugReportButton, openBugReportModal, openFeedbackModal, openBugReportFromAlert, buildBugContextSnapshot, formatBugReportText,
