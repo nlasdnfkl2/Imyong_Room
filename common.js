@@ -1508,7 +1508,7 @@
     openModal('systemAlertModal');
   }
 
-  /* ───── 세션 / 권한 / 기기 지문 / 규칙 동의 ───── */
+  /* ───── 세션 / 권한 / 기기 지문(비활성) / 규칙 동의 ───── */
   function getSession() {
     try {
       const raw = safeStorageGet(localStorage, CONFIG.SESSION_KEY, 'null');
@@ -1533,30 +1533,13 @@
   }
 
   function getOrCreateDeviceToken() {
-    let t = safeStorageGet(localStorage, CONFIG.DEVICE_KEY, '');
-    if (!t) {
-      t = 'dev_' + Math.random().toString(36).slice(2) + '_' + Date.now().toString(36);
-      safeStorageSet(localStorage, CONFIG.DEVICE_KEY, t);
-    }
-    return t;
+    safeStorageRemove(localStorage, CONFIG.DEVICE_KEY);
+    return '';
   }
 
   async function collectDeviceFingerprint() {
-    let tz = '';
-    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (_) {}
-    const info = {
-      token: getOrCreateDeviceToken(),
-      ua: navigator.userAgent || '',
-      platform: navigator.platform || '',
-      lang: navigator.language || '',
-      tz,
-      screen: `${screen.width}x${screen.height}x${screen.colorDepth}`,
-      cores: navigator.hardwareConcurrency || 0,
-      mem: navigator.deviceMemory || 0
-    };
-    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(info)));
-    const hash = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-    return { deviceHash: hash, deviceInfo: info };
+    safeStorageRemove(localStorage, CONFIG.DEVICE_KEY);
+    return { deviceHash: '', deviceInfo: {} };
   }
 
   /* ───── API 통신 ───── */
@@ -2602,6 +2585,7 @@
     }
   });
 
+  safeStorageRemove(localStorage, CONFIG.DEVICE_KEY);
   bindBugTelemetry();
   applyThemeMode(getThemeMode(), true);
   if (document.readyState === 'loading') {
