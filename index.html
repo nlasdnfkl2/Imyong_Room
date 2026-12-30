@@ -977,7 +977,6 @@
     const GAS_URL = (window.App && App.CONFIG && App.CONFIG.GAS_URL) || (window.App && App.GAS_URL) || FALLBACK_GAS_URL;
     const SESSION_KEY = (window.App && App.CONFIG && App.CONFIG.SESSION_KEY) || (window.App && App.SESSION_KEY) || 'imyong_room_session';
     const MAINT_BYPASS_KEY = (window.App && App.CONFIG && App.CONFIG.MAINT_BYPASS_KEY) || (window.App && App.MAINT_BYPASS_KEY) || 'imyong_maint_bypass';
-    const DEVICE_KEY = (window.App && App.CONFIG && App.CONFIG.DEVICE_KEY) || (window.App && App.DEVICE_KEY) || 'imyong_device_token_v1';
     const AUTH_GUARD_KEY = 'imyong_auth_guard_v1';
     const AUTO_LOGIN_OPT_IN_KEY = 'imyong_auto_login_opt_in_v1';
     const AUTO_LOGIN_MAX_AGE_MS = 24 * 60 * 60 * 1000;
@@ -1340,12 +1339,11 @@
     }
 
     async function persistSessionStrict(token, user, optInAutoLogin = false) {
-      const dev = await collectDeviceFingerprint();
       const payload = {
         token,
         user,
         issuedAt: Date.now(),
-        deviceHash: (dev && dev.deviceHash) || ''
+        deviceHash: ''
       };
       localStorage.setItem(SESSION_KEY, JSON.stringify(payload));
       try {
@@ -1369,13 +1367,9 @@
       const issuedAt = Number(sess.issuedAt || sess.savedAt || 0);
       if (!issuedAt || (Date.now() - issuedAt) > AUTO_LOGIN_MAX_AGE_MS) return false;
 
+      // 기기 정보(deviceHash) 일치 검증 비활성화
       const role = String(sess.user.role || 'member');
       const isStandalone = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
-      const savedHash = String(sess.deviceHash || '');
-      const dev = await collectDeviceFingerprint();
-      const currentHash = String((dev && dev.deviceHash) || '');
-      if (!savedHash || !currentHash || savedHash !== currentHash) return false;
-
       return role === 'admin' || isStandalone;
     }
 
@@ -1604,12 +1598,11 @@
     function flushConsentInBackground(token, uid, version) {
       (async () => {
         try {
-          const dev = await collectDeviceFingerprint();
           const res = await callApi({
             action: 'acceptRulesConsent',
             token,
             rulesVersion: version,
-            deviceHash: dev.deviceHash
+            deviceHash: ''
           });
           if (!res || !res.ok) {
             try { localStorage.removeItem(getRulesConsentKey(uid, version)); } catch (_) {}
@@ -1655,34 +1648,13 @@
       setMsg('mainFeedback', '이용 규칙에 동의해야 이용할 수 있습니다.', 'error');
     }
 
+    // 기기 정보 수집·바인딩 비활성화 (더미 반환)
     function getOrCreateDeviceToken() {
-      let t = '';
-      try { t = localStorage.getItem(DEVICE_KEY) || ''; } catch (_) {}
-      if (!t) {
-        t = 'dev_' + Math.random().toString(36).slice(2) + '_' + Date.now().toString(36);
-        try { localStorage.setItem(DEVICE_KEY, t); } catch (_) {}
-      }
-      return t;
+      return '';
     }
 
     async function collectDeviceFingerprint() {
-      if (window.App && typeof App.collectDeviceFingerprint === 'function') {
-        return App.collectDeviceFingerprint();
-      }
-      const info = {
-        token: getOrCreateDeviceToken(),
-        ua: navigator.userAgent || '',
-        platform: navigator.platform || '',
-        lang: navigator.language || '',
-        tz: Intl.DateTimeFormat().resolvedOptions().timeZone || '',
-        screen: `${screen.width}x${screen.height}x${screen.colorDepth}`,
-        cores: navigator.hardwareConcurrency || 0,
-        mem: navigator.deviceMemory || 0
-      };
-      const raw = JSON.stringify(info);
-      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
-      const hash = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-      return { deviceHash: hash, deviceInfo: info };
+      return { deviceHash: '', deviceInfo: {} };
     }
 
     function openAdminBypassModal() {
@@ -1720,11 +1692,10 @@
 
       try {
         const res = await withLoading('관리자 암호 확인 중...', async () => {
-          const dev = await collectDeviceFingerprint();
           return callApi({
             action: 'adminKeyLogin',
             adminKey: pw,
-            deviceHash: dev.deviceHash,
+            deviceHash: '',
             guardClientTs: Date.now()
           });
         });
@@ -1928,12 +1899,11 @@
       setMsg('mainFeedback', '로그인 중...', 'ok');
       try {
         const res = await withLoading('로그인 확인 중...', async () => {
-          const dev = await collectDeviceFingerprint();
           return callApi({
             action: 'login',
             userId: userIdVal,
             password: pwVal,
-            deviceHash: dev.deviceHash,
+            deviceHash: '',
             guardClientTs: Date.now()
           });
         });
@@ -1988,7 +1958,6 @@
       setMsg('mainFeedback', '가입 처리 중...', 'ok');
       try {
         const res = await withLoading('회원가입 처리 중...', async () => {
-          const dev = await collectDeviceFingerprint();
           return callApi({
             action: 'register',
             userId,
@@ -1998,7 +1967,7 @@
             studentId: document.getElementById('regStudentId').value.trim(),
             securityQuestion: document.getElementById('regQuestion').value.trim(),
             securityAnswer: document.getElementById('regAnswer').value.trim(),
-            deviceHash: dev.deviceHash
+            deviceHash: ''
           });
         });
         if (!res || !res.ok) return setMsg('mainFeedback', (res && res.error) || '회원가입 실패', 'error');
