@@ -255,17 +255,30 @@
 
     .rules-link-bar {
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
+      flex-direction: column;
+      gap: 5px;
       background: var(--neo-yellow-soft);
       border: 2px solid var(--black);
       border-radius: 0;
       padding: 8px 12px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       font-size: 0.79rem;
       font-weight: 800;
+    }
+    .rules-link-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .policy-meta-line {
+      font-size: 0.71rem;
+      font-weight: 800;
+      color: var(--muted-text);
+      line-height: 1.35;
+      border-top: 1px dashed rgba(17, 17, 17, 0.35);
+      padding-top: 4px;
     }
     .rules-link-btn {
       display: inline-flex;
@@ -292,6 +305,196 @@
       box-shadow: none;
     }
 
+    /* 실시간 혼잡도 · 추천 시간 요약 패널 (getOptimalTimeSlots 연동) */
+    .live-status-panel {
+      background-color: var(--paper-soft);
+      background-image: radial-gradient(rgba(17, 17, 17, 0.07) 1px, transparent 1px);
+      background-size: 12px 12px;
+      border: 2px solid var(--black);
+      border-radius: 0;
+      box-shadow: var(--shadow-sm);
+      padding: 9px 10px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .live-status-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .live-status-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      font-weight: 900;
+      letter-spacing: 0.01em;
+    }
+    .live-status-tag {
+      background: var(--black);
+      color: var(--neo-yellow);
+      border: 1.5px solid var(--black);
+      border-radius: 0;
+      padding: 1px 5px;
+      font-size: 0.64rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+    }
+    .live-status-controls {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .live-date-input {
+      height: 28px;
+      padding: 2px 6px;
+      border: 2px solid var(--black);
+      border-radius: 0;
+      background: var(--paper);
+      color: var(--black);
+      font-size: 0.72rem;
+      font-weight: 800;
+      font-family: inherit;
+    }
+    .live-mini-btn {
+      height: 28px;
+      padding: 0 8px;
+      border: 2px solid var(--black);
+      border-radius: 0;
+      background: var(--paper);
+      color: var(--black);
+      box-shadow: 2px 2px 0 var(--black);
+      font-size: 0.69rem;
+      font-weight: 900;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.08s ease;
+    }
+    .live-mini-btn:hover {
+      background: var(--neo-yellow);
+    }
+    .live-mini-btn:active {
+      transform: translate(1px, 1px);
+      box-shadow: none;
+    }
+    .live-status-body {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .live-status-body.hidden {
+      display: none !important;
+    }
+    .live-metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 5px;
+    }
+    @media (max-width: 400px) {
+      .live-metrics-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .live-metric-card.is-peak {
+        grid-column: span 2;
+      }
+    }
+    .live-metric-card {
+      background: var(--paper);
+      border: 2px solid var(--black);
+      border-radius: 0;
+      padding: 5px 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+    }
+    .live-metric-label {
+      font-size: 0.64rem;
+      font-weight: 900;
+      color: var(--muted-text);
+      letter-spacing: 0.02em;
+    }
+    .live-metric-val {
+      font-size: 0.78rem;
+      font-weight: 900;
+      color: var(--black);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .peak-alert-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+      background-color: var(--neo-red-soft);
+      background-image: radial-gradient(rgba(220, 38, 38, 0.12) 1px, transparent 1px);
+      background-size: 10px 10px;
+      color: var(--neo-red-text);
+      border: 2px solid var(--neo-red-line);
+      border-radius: 0;
+      padding: 4px 8px;
+      font-size: 0.7rem;
+      font-weight: 900;
+      line-height: 1.3;
+    }
+    .peak-alert-chip.hidden {
+      display: none !important;
+    }
+    .peak-alert-badge {
+      background: var(--neo-red-line);
+      color: var(--paper);
+      border: 1px solid var(--black);
+      padding: 0 5px;
+      font-size: 0.62rem;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+    .live-windows-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .best-window-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--paper);
+      color: var(--black);
+      border: 2px solid var(--black);
+      border-radius: 0;
+      padding: 3px 7px;
+      font-size: 0.69rem;
+      font-weight: 900;
+      line-height: 1.25;
+    }
+    .best-window-chip.is-top {
+      background: var(--neo-yellow);
+    }
+    .best-window-chip.is-peak {
+      border-color: var(--neo-red-line);
+      color: var(--neo-red-text);
+      background: var(--neo-red-soft);
+    }
+    .live-status-hint {
+      font-size: 0.69rem;
+      font-weight: 800;
+      color: var(--muted-text);
+      line-height: 1.35;
+    }
+    .live-status-hint.is-error {
+      color: var(--neo-red-text);
+    }
+    .live-status-hint.hidden {
+      display: none !important;
+    }
+
     .saved-session-bar {
       display: flex;
       flex-direction: column;
@@ -314,6 +517,32 @@
       flex-wrap: wrap;
       font-size: 0.82rem;
       font-weight: 900;
+    }
+    .my-quota-bar {
+      background: var(--paper);
+      border: 2px solid var(--black);
+      border-radius: 0;
+      padding: 6px 8px;
+      font-size: 0.72rem;
+      font-weight: 900;
+      line-height: 1.4;
+      color: var(--black);
+    }
+    .my-quota-bar.hidden {
+      display: none !important;
+    }
+    .my-quota-bar.is-muted {
+      color: var(--muted-text);
+    }
+    .my-quota-bar.is-error {
+      background: var(--neo-red-soft);
+      border-color: var(--neo-red-line);
+      color: var(--neo-red-text);
+    }
+    .quota-zero {
+      color: var(--neo-red-text);
+      text-decoration: underline;
+      text-decoration-thickness: 1.5px;
     }
     .saved-role-chip {
       display: inline-block;
@@ -750,9 +979,47 @@
         </div>
 
         <div class="rules-link-bar">
-          <span>이용 규칙 확인</span>
-          <a class="rules-link-btn" href="rules.html"><span>전문 보기</span></a>
+          <div class="rules-link-top">
+            <span>이용 규칙 확인</span>
+            <a class="rules-link-btn" href="rules.html"><span>전문 보기</span></a>
+          </div>
+          <div class="policy-meta-line" id="policyMetaText">정규 2회·3시간 · 단독개방 90분 · 당일추가 2회·2시간(합산 5시간)</div>
         </div>
+
+        <section class="live-status-panel" id="liveStatusPanel" aria-label="실시간 스터디룸 혼잡도 및 추천 시간">
+          <div class="live-status-head">
+            <span class="live-status-title">
+              <span class="live-status-tag">LIVE</span>
+              <span>혼잡도 · 추천 시간</span>
+            </span>
+            <div class="live-status-controls">
+              <input type="date" class="live-date-input" id="liveStatusDate" aria-label="조회 날짜 선택" onchange="onLiveStatusDateChange()">
+              <button type="button" class="live-mini-btn" onclick="refreshLiveStatusAndQuota()">갱신</button>
+              <button type="button" class="live-mini-btn" id="liveStatusToggleBtn" aria-expanded="true" onclick="toggleLiveStatusBody()">접기</button>
+            </div>
+          </div>
+
+          <div class="live-status-body" id="liveStatusBody">
+            <div class="live-metrics-grid" id="liveStatusSummary">
+              <div class="live-metric-card">
+                <span class="live-metric-label">여유 시간</span>
+                <span class="live-metric-val" id="liveStatusFree">-</span>
+              </div>
+              <div class="live-metric-card">
+                <span class="live-metric-label">가동률</span>
+                <span class="live-metric-val" id="liveStatusUtil">-</span>
+              </div>
+              <div class="live-metric-card is-peak">
+                <span class="live-metric-label">혼잡 시간</span>
+                <span class="live-metric-val" id="liveStatusPeak">-</span>
+              </div>
+            </div>
+
+            <div class="peak-alert-chip hidden" id="liveStatusPeakAlert" role="note"></div>
+            <div class="live-windows-list" id="liveStatusWindows"></div>
+            <div class="live-status-hint" id="liveStatusHint">추천 시간대를 불러오는 중...</div>
+          </div>
+        </section>
 
         <div class="saved-session-bar hidden" id="quickSessionBar">
           <div class="saved-session-top">
@@ -762,6 +1029,7 @@
               <button type="button" class="btn sm red" onclick="clearSavedSession()"><span>해제</span></button>
             </div>
           </div>
+          <div class="my-quota-bar hidden is-muted" id="myQuotaBar" role="status" aria-live="polite">잔여 한도 확인 중...</div>
           <div class="saved-env-links" id="savedEnvLinks">
             <button type="button" class="btn sm white" onclick="navigateToTarget('mobile')"><span>모바일용</span></button>
             <button type="button" class="btn sm yellow" onclick="navigateToTarget('pc')"><span>PC용</span></button>
@@ -982,7 +1250,9 @@
     const AUTO_LOGIN_MAX_AGE_MS = 24 * 60 * 60 * 1000;
     const RULES_URL = './rules.html';
     const RULES_SNAPSHOT_KEY = 'imyong_rules_snapshot_v1';
+    const POLICY_CACHE_KEY = 'imyong_policy_cache_v1';
     const FALLBACK_RULES_VERSION = 'winter_2026_v3_privacy';
+    const DEFAULT_POLICY_NOTE = '정규 2회·3시간 · 단독개방 90분 · 당일추가 2회·2시간(합산 5시간)';
 
     const BOT_BURST_GAP_MS = 450;
     const ADMIN_BACKOFF_STEPS_SEC = [0, 0, 0, 0, 5, 10, 20];
@@ -1005,9 +1275,602 @@
     let frogReplacedSpinner = false;
     let autofillDetected = false;
     let autofillHintAt = 0;
+    let liveStatusCollapsed = false;
+    let liveStatusRequestSeq = 0;
+    let myQuotaRequestSeq = 0;
+    let lastOptimalResponse = null;
 
     const lastSubmitAt = { login: 0, admin: 0 };
     let guardTicker = null;
+
+    function escapeHtml(value) {
+      return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getByPath(obj, path) {
+      if (!obj || typeof obj !== 'object') return undefined;
+      const parts = String(path).split('.');
+      let cur = obj;
+      for (let i = 0; i < parts.length; i++) {
+        if (cur == null || typeof cur !== 'object') return undefined;
+        cur = cur[parts[i]];
+      }
+      return cur;
+    }
+
+    function pickNumber(obj, paths) {
+      for (let i = 0; i < paths.length; i++) {
+        const v = getByPath(obj, paths[i]);
+        if (v === '' || v === null || v === undefined || typeof v === 'boolean') continue;
+        const n = Number(v);
+        if (Number.isFinite(n)) return n;
+      }
+      return null;
+    }
+
+    function getTodayKstStr() {
+      try {
+        return new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Asia/Seoul',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit'
+        }).format(new Date());
+      } catch (_) {
+        const kst = new Date(Date.now() + 9 * 60 * 60 * 1000);
+        return kst.toISOString().slice(0, 10);
+      }
+    }
+
+    function getSelectedStatusDate() {
+      const el = document.getElementById('liveStatusDate');
+      const val = String((el && el.value) || '').trim();
+      return /^\d{4}-\d{2}-\d{2}$/.test(val) ? val : getTodayKstStr();
+    }
+
+    function formatDurationKo(mins) {
+      const m = Number(mins);
+      if (!Number.isFinite(m) || m < 0) return '-';
+      if (m === 0) return '0분';
+      const rounded = Math.round(m);
+      const h = Math.floor(rounded / 60);
+      const rem = rounded % 60;
+      if (h === 0) return `${rem}분`;
+      if (rem === 0) return `${h}시간`;
+      return `${h}시간 ${rem}분`;
+    }
+
+    function formatMinutesOnly(mins) {
+      const m = Number(mins);
+      if (!Number.isFinite(m) || m < 0) return '-';
+      return `${Math.round(m)}분`;
+    }
+
+    function hhmmToMinutes(str) {
+      const m = String(str || '').trim().match(/^(\d{1,2}):(\d{2})$/);
+      if (!m) return null;
+      const hh = Number(m[1]);
+      const mm = Number(m[2]);
+      if (!Number.isFinite(hh) || !Number.isFinite(mm)) return null;
+      return hh * 60 + mm;
+    }
+
+    function minutesToHHMM(total) {
+      const t = ((Math.round(total) % 1440) + 1440) % 1440;
+      return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+    }
+
+    function mergeTimeRanges(ranges) {
+      if (!Array.isArray(ranges) || ranges.length === 0) return [];
+      const sorted = ranges
+        .filter((r) => r && Number.isFinite(r.start) && Number.isFinite(r.end) && r.end > r.start)
+        .sort((a, b) => a.start - b.start || a.end - b.end);
+      const out = [];
+      for (let i = 0; i < sorted.length; i++) {
+        const cur = sorted[i];
+        const prev = out[out.length - 1];
+        if (prev && cur.start <= prev.end) {
+          prev.end = Math.max(prev.end, cur.end);
+        } else {
+          out.push({ start: cur.start, end: cur.end });
+        }
+      }
+      return out;
+    }
+
+    function extractPolicy(res) {
+      if (!res || typeof res !== 'object') return null;
+      if (res.policy && typeof res.policy === 'object') return res.policy;
+      if (res.data && res.data.policy && typeof res.data.policy === 'object') return res.data.policy;
+      return null;
+    }
+
+    function getSinglePeakMaxMinutes() {
+      const p = window.IMYONG_POLICY;
+      if (!p || typeof p !== 'object') return 90;
+      const n = pickNumber(p, [
+        'singleRoomPeakMaxMinutes',
+        'maxSingleRoomPeakMinutes',
+        'peakMaxMinutes',
+        'singleOpenMaxMinutes',
+        'singleRoomMaxMinutes',
+        'singleRoomPeak.maxMinutes',
+        'peak.maxMinutes'
+      ]);
+      return n !== null && n > 0 ? Math.round(n) : 90;
+    }
+
+    function formatPolicyLine(policy) {
+      if (!policy || typeof policy !== 'object') return DEFAULT_POLICY_NOTE;
+      const regCount = pickNumber(policy, [
+        'maxRegularBookingsPerDay', 'regularMaxCount', 'maxDailyRegularCount',
+        'dailyRegularMaxCount', 'maxBookingsPerDay', 'regularDailyCount',
+        'maxRegularCount', 'regular.maxCount', 'regular.maxBookings'
+      ]);
+      const regMin = pickNumber(policy, [
+        'maxRegularMinutesPerDay', 'regularMaxMinutes', 'maxDailyRegularMinutes',
+        'dailyRegularMaxMinutes', 'maxMinutesPerDay', 'regularDailyMinutes',
+        'maxRegularMinutes', 'regular.maxMinutes'
+      ]);
+      const peakMin = pickNumber(policy, [
+        'singleRoomPeakMaxMinutes', 'maxSingleRoomPeakMinutes', 'peakMaxMinutes',
+        'singleOpenMaxMinutes', 'singleRoomMaxMinutes',
+        'singleRoomPeak.maxMinutes', 'peak.maxMinutes'
+      ]);
+      const extraCount = pickNumber(policy, [
+        'maxSameDayBookingsPerDay', 'sameDayMaxCount', 'extraMaxCount',
+        'maxExtraBookingsPerDay', 'sameDayDailyCount', 'sameDayMaxBookings',
+        'sameDay.maxCount', 'extra.maxCount'
+      ]);
+      const extraMin = pickNumber(policy, [
+        'maxSameDayMinutesPerDay', 'sameDayMaxMinutes', 'extraMaxMinutes',
+        'maxExtraMinutesPerDay', 'sameDayDailyMinutes',
+        'sameDay.maxMinutes', 'extra.maxMinutes'
+      ]);
+      const totalMin = pickNumber(policy, [
+        'maxTotalMinutesPerDay', 'combinedMaxMinutes', 'totalMaxMinutesPerDay',
+        'maxCombinedMinutes', 'dailyTotalMaxMinutes', 'total.maxMinutes'
+      ]);
+
+      const parts = [];
+      if (regCount !== null || regMin !== null) {
+        const sub = [];
+        if (regCount !== null) sub.push(`${regCount}회`);
+        if (regMin !== null) sub.push(formatDurationKo(regMin));
+        parts.push(`정규 ${sub.join('·')}`);
+      }
+      if (peakMin !== null) {
+        parts.push(`단독개방 ${formatMinutesOnly(peakMin)}`);
+      }
+      if (extraCount !== null || extraMin !== null) {
+        const sub = [];
+        if (extraCount !== null) sub.push(`${extraCount}회`);
+        if (extraMin !== null) sub.push(formatDurationKo(extraMin));
+        let extraText = `당일추가 ${sub.join('·')}`;
+        if (totalMin !== null) extraText += `(합산 ${formatDurationKo(totalMin)})`;
+        parts.push(extraText);
+      } else if (totalMin !== null) {
+        parts.push(`합산 최대 ${formatDurationKo(totalMin)}`);
+      }
+      return parts.length > 0 ? parts.join(' · ') : DEFAULT_POLICY_NOTE;
+    }
+
+    function updatePolicyMetaUi(policy) {
+      const el = document.getElementById('policyMetaText');
+      if (el) el.textContent = formatPolicyLine(policy);
+    }
+
+    function savePolicyToGlobal(policy) {
+      if (!policy || typeof policy !== 'object') return;
+      window.IMYONG_POLICY = policy;
+      if (window.App && typeof window.App === 'object') {
+        window.App.policy = policy;
+      }
+      try {
+        sessionStorage.setItem(POLICY_CACHE_KEY, JSON.stringify({
+          policy,
+          savedAt: Date.now()
+        }));
+      } catch (_) {}
+      updatePolicyMetaUi(policy);
+      if (lastOptimalResponse) {
+        renderOptimalSlotsData(lastOptimalResponse, getSelectedStatusDate());
+      }
+    }
+
+    function hydrateCachedPolicy() {
+      if (window.IMYONG_POLICY && typeof window.IMYONG_POLICY === 'object') {
+        updatePolicyMetaUi(window.IMYONG_POLICY);
+        return;
+      }
+      try {
+        const raw = JSON.parse(sessionStorage.getItem(POLICY_CACHE_KEY) || 'null');
+        if (raw && raw.policy && typeof raw.policy === 'object') {
+          window.IMYONG_POLICY = raw.policy;
+          if (window.App && typeof window.App === 'object') window.App.policy = raw.policy;
+          updatePolicyMetaUi(raw.policy);
+        }
+      } catch (_) {}
+    }
+
+    async function loadPolicyFromServer() {
+      try {
+        const res = await callApi({ action: 'listRooms' });
+        const policy = extractPolicy(res);
+        if (policy) savePolicyToGlobal(policy);
+      } catch (_) {}
+    }
+
+    function toggleLiveStatusBody() {
+      liveStatusCollapsed = !liveStatusCollapsed;
+      const body = document.getElementById('liveStatusBody');
+      const btn = document.getElementById('liveStatusToggleBtn');
+      if (body) body.classList.toggle('hidden', liveStatusCollapsed);
+      if (btn) {
+        btn.textContent = liveStatusCollapsed ? '펼치기' : '접기';
+        btn.setAttribute('aria-expanded', liveStatusCollapsed ? 'false' : 'true');
+      }
+    }
+
+    function formatUtilRate(val) {
+      if (val === null || val === undefined || val === '') return '-';
+      if (typeof val === 'string') {
+        const s = val.trim();
+        if (!s) return '-';
+        return s.includes('%') ? s : `${s}%`;
+      }
+      const n = Number(val);
+      if (!Number.isFinite(n)) return '-';
+      if (n > 0 && n < 1) return `${Math.round(n * 100)}%`;
+      return `${Math.round(n)}%`;
+    }
+
+    function formatPeakHoursText(peakHours) {
+      if (!peakHours) return '-';
+      if (typeof peakHours === 'string') return peakHours.trim() || '-';
+      if (!Array.isArray(peakHours) || peakHours.length === 0) return '-';
+
+      const first = peakHours[0];
+      if (typeof first === 'string') {
+        const ranges = [];
+        let allTimes = true;
+        for (let i = 0; i < peakHours.length; i++) {
+          const item = String(peakHours[i] || '').trim();
+          const mins = hhmmToMinutes(item);
+          if (mins !== null) {
+            ranges.push({ start: mins, end: mins + 30 });
+          } else {
+            allTimes = false;
+            break;
+          }
+        }
+        if (allTimes && ranges.length > 0) {
+          return mergeTimeRanges(ranges)
+            .slice(0, 3)
+            .map((r) => `${minutesToHHMM(r.start)}~${minutesToHHMM(r.end)}`)
+            .join(', ');
+        }
+        return peakHours.slice(0, 3).map((x) => String(x || '').trim()).filter(Boolean).join(', ') || '-';
+      }
+
+      if (typeof first === 'object') {
+        return peakHours
+          .slice(0, 3)
+          .map((item) => {
+            if (!item) return '';
+            const st = item.startTime || item.start || item.time || '';
+            const ed = item.endTime || item.end || '';
+            if (st && ed) return `${st}~${ed}`;
+            return item.label || item.range || st || '';
+          })
+          .filter(Boolean)
+          .join(', ') || '-';
+      }
+      return '-';
+    }
+
+    function extractSingleRoomPeakRanges(slots, summary, bestWindows) {
+      const ranges = [];
+      let foundFlag = false;
+
+      if (Array.isArray(slots)) {
+        for (let i = 0; i < slots.length; i++) {
+          const s = slots[i];
+          if (!s || s.isSingleRoomPeak !== true) continue;
+          foundFlag = true;
+          const stMin = hhmmToMinutes(s.startTime || s.start || s.time || s.slotTime);
+          const edMin = hhmmToMinutes(s.endTime || s.end);
+          if (stMin !== null) {
+            ranges.push({ start: stMin, end: edMin !== null && edMin > stMin ? edMin : stMin + 30 });
+          }
+        }
+      }
+
+      if (!foundFlag && Array.isArray(bestWindows)) {
+        for (let i = 0; i < bestWindows.length; i++) {
+          const w = bestWindows[i];
+          if (!w || w.isSingleRoomPeak !== true) continue;
+          foundFlag = true;
+          const stMin = hhmmToMinutes(w.startTime || w.start);
+          const edMin = hhmmToMinutes(w.endTime || w.end);
+          if (stMin !== null && edMin !== null && edMin > stMin) {
+            ranges.push({ start: stMin, end: edMin });
+          }
+        }
+      }
+
+      let explicitText = '';
+      if (summary && typeof summary === 'object') {
+        if (summary.isSingleRoomPeak === true || summary.hasSingleRoomPeak === true || summary.singleRoomPeak === true) {
+          foundFlag = true;
+        }
+        if (Array.isArray(summary.singleRoomPeakRanges) && summary.singleRoomPeakRanges.length > 0) {
+          foundFlag = true;
+          explicitText = formatPeakHoursText(summary.singleRoomPeakRanges);
+        } else if (typeof summary.singleRoomPeakLabel === 'string' && summary.singleRoomPeakLabel.trim()) {
+          foundFlag = true;
+          explicitText = summary.singleRoomPeakLabel.trim();
+        }
+      }
+
+      const merged = mergeTimeRanges(ranges);
+      const rangesText = explicitText || (merged.length > 0
+        ? merged.slice(0, 2).map((r) => `${minutesToHHMM(r.start)}~${minutesToHHMM(r.end)}`).join(', ')
+        : '');
+
+      return { hasPeak: foundFlag, rangesText };
+    }
+
+    function formatRoomBadgeText(item) {
+      if (!item || typeof item !== 'object') return '';
+      const rawName = String(item.roomName || item.roomLabel || '').trim();
+      if (rawName) return rawName;
+      const rawId = String(item.roomId || item.recommendedRoomId || item.room || '').trim();
+      if (rawId) return /^\d+$/.test(rawId) ? `${rawId}호` : rawId;
+      if (Array.isArray(item.rooms) && item.rooms.length > 0) {
+        return item.rooms
+          .slice(0, 2)
+          .map((r) => {
+            const s = String(r || '').trim();
+            return /^\d+$/.test(s) ? `${s}호` : s;
+          })
+          .filter(Boolean)
+          .join('/');
+      }
+      return '';
+    }
+
+    function renderLiveStatusHint(text, isError = false) {
+      const hint = document.getElementById('liveStatusHint');
+      if (!hint) return;
+      if (!text) {
+        hint.textContent = '';
+        hint.className = 'live-status-hint hidden';
+        return;
+      }
+      hint.textContent = text;
+      hint.className = `live-status-hint${isError ? ' is-error' : ''}`;
+    }
+
+    function renderOptimalSlotsData(res, targetDate) {
+      const freeEl = document.getElementById('liveStatusFree');
+      const utilEl = document.getElementById('liveStatusUtil');
+      const peakEl = document.getElementById('liveStatusPeak');
+      const alertEl = document.getElementById('liveStatusPeakAlert');
+      const winEl = document.getElementById('liveStatusWindows');
+
+      const data = (res && res.data && typeof res.data === 'object') ? res.data : (res || {});
+      const policy = extractPolicy(res);
+      if (policy) {
+        window.IMYONG_POLICY = policy;
+        if (window.App && typeof window.App === 'object') window.App.policy = policy;
+        updatePolicyMetaUi(policy);
+      }
+
+      const allocation = (data.allocation && typeof data.allocation === 'object')
+        ? data.allocation
+        : ((res && res.allocation && typeof res.allocation === 'object') ? res.allocation : data);
+      const summary = (allocation.summary && typeof allocation.summary === 'object')
+        ? allocation.summary
+        : ((data.summary && typeof data.summary === 'object') ? data.summary : {});
+      const bestWindows = Array.isArray(allocation.bestWindows)
+        ? allocation.bestWindows
+        : (Array.isArray(data.bestWindows) ? data.bestWindows : (Array.isArray(res && res.bestWindows) ? res.bestWindows : []));
+      const slots = Array.isArray(data.slots)
+        ? data.slots
+        : (Array.isArray(allocation.slots) ? allocation.slots : (Array.isArray(res && res.slots) ? res.slots : []));
+
+      const freeMin = pickNumber(summary, [
+        'availableMinutes', 'freeMinutes', 'totalAvailableMinutes',
+        'remainingMinutes', 'openMinutes', 'totalFreeMinutes'
+      ]);
+      const freeHours = pickNumber(summary, ['availableHours', 'freeHours']);
+      const utilVal = summary.utilizationRate !== undefined
+        ? summary.utilizationRate
+        : (summary.occupancyRate !== undefined ? summary.occupancyRate : summary.usageRate);
+
+      if (freeEl) {
+        if (freeMin !== null) freeEl.textContent = formatDurationKo(freeMin);
+        else if (freeHours !== null) freeEl.textContent = formatDurationKo(Math.round(freeHours * 60));
+        else freeEl.textContent = '-';
+      }
+      if (utilEl) utilEl.textContent = formatUtilRate(utilVal);
+      if (peakEl) peakEl.textContent = formatPeakHoursText(summary.peakHours);
+
+      if (alertEl) {
+        const peakInfo = extractSingleRoomPeakRanges(slots, summary, bestWindows);
+        if (peakInfo.hasPeak) {
+          const capText = formatMinutesOnly(getSinglePeakMaxMinutes());
+          const rangeText = peakInfo.rangesText ? ` (${escapeHtml(peakInfo.rangesText)})` : '';
+          alertEl.innerHTML = `<span>단독 개방 · 최대 ${escapeHtml(capText)}${rangeText}</span><span class="peak-alert-badge">PEAK</span>`;
+          alertEl.classList.remove('hidden');
+        } else {
+          alertEl.innerHTML = '';
+          alertEl.classList.add('hidden');
+        }
+      }
+
+      if (winEl) {
+        const topItems = bestWindows.slice(0, 3);
+        if (topItems.length === 0) {
+          winEl.innerHTML = '';
+        } else {
+          winEl.innerHTML = topItems.map((w, idx) => {
+            const roomText = formatRoomBadgeText(w);
+            const st = String(w.startTime || w.start || '').trim();
+            const ed = String(w.endTime || w.end || '').trim();
+            const timeText = (st && ed) ? `${st}~${ed}` : String(w.label || w.range || w.time || '').trim();
+            const cls = [
+              'best-window-chip',
+              idx === 0 ? 'is-top' : '',
+              w.isSingleRoomPeak === true ? 'is-peak' : ''
+            ].filter(Boolean).join(' ');
+            const label = [roomText, timeText].filter(Boolean).join(' · ') || '추천 구간';
+            return `<span class="${cls}">${idx === 0 ? '추천 ' : ''}${escapeHtml(label)}</span>`;
+          }).join('');
+        }
+      }
+
+      if (bestWindows.length > 0) {
+        renderLiveStatusHint(`${targetDate} 기준 추천 시간대입니다. 로그인 후 예약할 수 있습니다.`);
+      } else {
+        renderLiveStatusHint(`${targetDate} 기준 표시할 추천 구간이 없습니다.`);
+      }
+    }
+
+    async function loadOptimalTimeSlots(dateStr) {
+      const targetDate = /^\d{4}-\d{2}-\d{2}$/.test(String(dateStr || '').trim())
+        ? String(dateStr).trim()
+        : getTodayKstStr();
+      const seq = ++liveStatusRequestSeq;
+      renderLiveStatusHint(`${targetDate} 현황을 불러오는 중...`);
+      try {
+        const res = await callApi({ action: 'getOptimalTimeSlots', date: targetDate });
+        if (seq !== liveStatusRequestSeq) return;
+        if (!res || res.ok === false) {
+          lastOptimalResponse = null;
+          renderLiveStatusHint((res && res.error) || '혼잡도 정보를 가져오지 못했습니다.', true);
+          return;
+        }
+        lastOptimalResponse = res;
+        renderOptimalSlotsData(res, targetDate);
+      } catch (_) {
+        if (seq !== liveStatusRequestSeq) return;
+        lastOptimalResponse = null;
+        renderLiveStatusHint('네트워크 오류로 혼잡도 정보를 불러오지 못했습니다.', true);
+      }
+    }
+
+    function normalizeQuotaFields(raw) {
+      if (!raw || typeof raw !== 'object') return null;
+      return {
+        regCount: pickNumber(raw, [
+          'regularRemainingCount', 'remainingRegularCount', 'regularCountLeft',
+          'regular.remainingCount', 'regular.remainingBookings', 'regular.countLeft'
+        ]),
+        regMin: pickNumber(raw, [
+          'regularRemainingMinutes', 'remainingRegularMinutes', 'regularMinutesLeft',
+          'regular.remainingMinutes', 'regular.minutesLeft'
+        ]),
+        extraMin: pickNumber(raw, [
+          'sameDayRemainingMinutes', 'remainingSameDayMinutes', 'extraRemainingMinutes',
+          'sameDayMinutesLeft', 'sameDay.remainingMinutes', 'sameDay.minutesLeft',
+          'extra.remainingMinutes', 'extra.minutesLeft'
+        ]),
+        peakMin: pickNumber(raw, [
+          'singleRoomPeakRemainingMinutes', 'remainingSingleRoomPeakMinutes',
+          'peakRemainingMinutes', 'peakMinutesLeft',
+          'singleRoomPeak.remainingMinutes', 'singleRoomPeak.minutesLeft',
+          'peak.remainingMinutes', 'peak.minutesLeft'
+        ])
+      };
+    }
+
+    function formatQuotaToken(val, unit) {
+      if (val === null || val === undefined) return `-`;
+      const n = Math.round(val);
+      const cls = n <= 0 ? ' class="quota-zero"' : '';
+      return `<span${cls}>${escapeHtml(n)}${escapeHtml(unit)}</span>`;
+    }
+
+    function renderMyQuotaBar(rawQuota, message = '', isError = false) {
+      const el = document.getElementById('myQuotaBar');
+      if (!el) return;
+      if (!verifiedSession || !verifiedSession.token) {
+        el.className = 'my-quota-bar hidden';
+        el.textContent = '';
+        return;
+      }
+      if (message) {
+        el.className = `my-quota-bar${isError ? ' is-error' : ' is-muted'}`;
+        el.textContent = message;
+        return;
+      }
+      const q = normalizeQuotaFields(rawQuota);
+      if (!q) {
+        el.className = 'my-quota-bar is-muted';
+        el.textContent = '잔여 한도 정보를 확인할 수 없습니다.';
+        return;
+      }
+      el.className = 'my-quota-bar';
+      el.innerHTML =
+        `정규 잔여 ${formatQuotaToken(q.regCount, '회')} / ${formatQuotaToken(q.regMin, '분')}` +
+        ` · 당일추가 잔여 ${formatQuotaToken(q.extraMin, '분')}` +
+        ` · 단독개방 잔여 ${formatQuotaToken(q.peakMin, '분')}`;
+    }
+
+    async function loadMyDailyQuota(dateStr) {
+      if (!verifiedSession || !verifiedSession.token) {
+        renderMyQuotaBar(null);
+        return;
+      }
+      const targetDate = /^\d{4}-\d{2}-\d{2}$/.test(String(dateStr || '').trim())
+        ? String(dateStr).trim()
+        : getSelectedStatusDate();
+      const seq = ++myQuotaRequestSeq;
+      renderMyQuotaBar(null, '잔여 한도 확인 중...');
+      try {
+        const res = await callApi({
+          action: 'getMyDailyQuota',
+          token: verifiedSession.token,
+          date: targetDate
+        });
+        if (seq !== myQuotaRequestSeq) return;
+        if (!res || res.ok === false) {
+          const errText = String((res && res.error) || '');
+          const isAuthFail = /만료|유효하지|인증|로그인/.test(errText);
+          renderMyQuotaBar(null, isAuthFail ? '세션 확인 필요 — 다시 로그인해 주세요.' : (errText || '잔여 한도를 불러오지 못했습니다.'), isAuthFail);
+          return;
+        }
+        const quotaObj = res.myQuota || res.quota || (res.data && (res.data.myQuota || res.data.quota)) || res.data || res;
+        renderMyQuotaBar(quotaObj);
+      } catch (_) {
+        if (seq !== myQuotaRequestSeq) return;
+        renderMyQuotaBar(null, '잔여 한도를 불러오지 못했습니다.', true);
+      }
+    }
+
+    function onLiveStatusDateChange() {
+      const dateStr = getSelectedStatusDate();
+      loadOptimalTimeSlots(dateStr);
+      if (verifiedSession && verifiedSession.token) {
+        loadMyDailyQuota(dateStr);
+      }
+    }
+
+    function refreshLiveStatusAndQuota() {
+      const dateStr = getSelectedStatusDate();
+      if (!window.IMYONG_POLICY) loadPolicyFromServer();
+      loadOptimalTimeSlots(dateStr);
+      if (verifiedSession && verifiedSession.token) {
+        loadMyDailyQuota(dateStr);
+      }
+    }
 
     async function withLoading(msg, fn) {
       const hasAppLoading = !!(window.App && typeof App.showLoading === 'function' && typeof App.hideLoading === 'function');
@@ -1247,7 +2110,7 @@
     }
 
     function attachAdminButtonGuards() {
-      ['quickAdminBtn', 'destAdminBtn'].forEach(id => {
+      ['quickAdminBtn', 'destAdminBtn'].forEach((id) => {
         const el = document.getElementById(id);
         if (!el) return;
         el.addEventListener('click', (e) => {
@@ -1273,7 +2136,7 @@
           openAdminBypassModal();
         }
       };
-      ['brandPill', 'maintBadge'].forEach(id => {
+      ['brandPill', 'maintBadge'].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.addEventListener('click', registerTap);
       });
@@ -1311,10 +2174,13 @@
         roleChip.classList.toggle('is-admin', adm);
       }
       syncAdminButtons();
+      loadMyDailyQuota(getSelectedStatusDate());
     }
 
     function hideAutoLoginUI() {
       verifiedSession = null;
+      myQuotaRequestSeq++;
+      renderMyQuotaBar(null);
       const row = document.getElementById('loginActionRow');
       const autoBtn = document.getElementById('autoLoginBtn');
       const loginBtn = document.getElementById('loginSubmitBtn');
@@ -1558,10 +2424,12 @@
     }
 
     async function proceedWithRulesGate(sessionData, redirectUrl, serverAgreed, chooseIfAdmin = false, explicitTarget = '') {
-      const rulesData = await loadRulesSummaryFromRulesHtml(false);
-      const targetVersion = (rulesData && rulesData.version) || FALLBACK_RULES_VERSION;
-      const uid = sessionData && sessionData.user ? sessionData.user.userId : '';
+      const cachedRules = readCachedRulesSnapshot();
       const serverVersion = String((sessionData && sessionData.user && sessionData.user.rulesVersion) || '').trim();
+      const needsForceRefresh = !!(serverVersion && cachedRules && cachedRules.version !== serverVersion);
+      const rulesData = await loadRulesSummaryFromRulesHtml(needsForceRefresh);
+      const targetVersion = (rulesData && rulesData.version) || serverVersion || FALLBACK_RULES_VERSION;
+      const uid = sessionData && sessionData.user ? sessionData.user.userId : '';
       const role = String((sessionData && sessionData.user && sessionData.user.role) || 'member');
       const agreed =
         role === 'admin' ||
@@ -2132,7 +3000,14 @@
       document.getElementById('maintenanceOverlay').classList.add('is-hidden');
       document.title = '로그인 // 스터디룸 예약 (동계)';
 
+      const statusDateInput = document.getElementById('liveStatusDate');
+      const todayKst = getTodayKstStr();
+      if (statusDateInput && !statusDateInput.value) statusDateInput.value = todayKst;
+
+      hydrateCachedPolicy();
       refreshRulesInBackground();
+      loadPolicyFromServer();
+      loadOptimalTimeSlots(todayKst);
 
       if (params.get('logout') === '1' || params.get('expired') === '1') {
         const isExpired = params.get('expired') === '1';
