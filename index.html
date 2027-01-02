@@ -305,7 +305,6 @@
       box-shadow: none;
     }
 
-    /* 실시간 혼잡도 · 추천 시간 요약 패널 (getOptimalTimeSlots 연동) */
     .live-status-panel {
       background-color: var(--paper-soft);
       background-image: radial-gradient(rgba(17, 17, 17, 0.07) 1px, transparent 1px);
@@ -972,8 +971,8 @@
           <span class="policy-warn-tag">WARN</span>
           <div class="policy-marquee-viewport">
             <div class="policy-marquee-track">
-              <span class="policy-marquee-copy">전 학년 이용 · 위반 시 전원 정지</span>
-              <span class="policy-marquee-copy" aria-hidden="true">전 학년 이용 · 위반 시 전원 정지</span>
+              <span class="policy-marquee-copy" id="policyMarqueePrimary">규정 요약 불러오는 중...</span>
+              <span class="policy-marquee-copy" id="policyMarqueeSecondary" aria-hidden="true">규정 요약 불러오는 중...</span>
             </div>
           </div>
         </div>
@@ -983,7 +982,7 @@
             <span>이용 규칙 확인</span>
             <a class="rules-link-btn" href="rules.html"><span>전문 보기</span></a>
           </div>
-          <div class="policy-meta-line" id="policyMetaText">정규 3회·9시간 · 단독개방 상한 해제(1회 3시간) · 당일추가 2회·2시간(합산 11시간)</div>
+          <div class="policy-meta-line" id="policyMetaText">rules.html 기준 규정 불러오는 중...</div>
         </div>
 
         <section class="live-status-panel" id="liveStatusPanel" aria-label="실시간 스터디룸 혼잡도 및 추천 시간">
@@ -1252,7 +1251,8 @@
     const RULES_SNAPSHOT_KEY = 'imyong_rules_snapshot_v1';
     const POLICY_CACHE_KEY = 'imyong_policy_cache_v1';
     const FALLBACK_RULES_VERSION = 'winter_2026_v6_privacy';
-    const DEFAULT_POLICY_NOTE = '정규 3회·9시간 · 단독개방 상한 해제(1회 3시간) · 당일추가 2회·2시간(합산 11시간)';
+    const DEFAULT_BANNER_TEXT = '전 학년 이용 · 규정 위반 시 전원 정지';
+    let DEFAULT_POLICY_NOTE = '정규 1일 2회·180분 · 당일추가 2회·120분(합산 300분) · 단독개방 피크 90분';
 
     const BOT_BURST_GAP_MS = 450;
     const ADMIN_BACKOFF_STEPS_SEC = [0, 0, 0, 0, 5, 10, 20];
@@ -1279,6 +1279,7 @@
     let liveStatusRequestSeq = 0;
     let myQuotaRequestSeq = 0;
     let lastOptimalResponse = null;
+    let hasServerPolicy = false;
 
     const lastSubmitAt = { login: 0, admin: 0 };
     let guardTicker = null;
@@ -1392,7 +1393,7 @@
 
     function getSinglePeakMaxMinutes() {
       const p = window.IMYONG_POLICY;
-      if (!p || typeof p !== 'object') return 180;
+      if (!p || typeof p !== 'object') return 90;
       const n = pickNumber(p, [
         'peakSingleRoomMaxMinutes',
         'singleRoomPeakMaxMinutes',
@@ -1403,7 +1404,7 @@
         'singleRoomPeak.maxMinutes',
         'peak.maxMinutes'
       ]);
-      return n !== null && n > 0 ? Math.round(n) : 180;
+      return n !== null && n > 0 ? Math.round(n) : 90;
     }
 
     function formatPolicyLine(policy) {
@@ -1451,9 +1452,6 @@
         if (regMin !== null) sub.push(formatDurationKo(regMin));
         parts.push(`정규 ${sub.join('·')}`);
       }
-      if (peakMin !== null) {
-        parts.push(peakMin >= 180 ? `단독개방 상한 해제(1회 ${formatDurationKo(peakMin)})` : `단독개방 ${formatMinutesOnly(peakMin)}`);
-      }
       if (extraCount !== null || extraMin !== null) {
         const sub = [];
         if (extraCount !== null) sub.push(`${extraCount}회`);
@@ -1464,16 +1462,40 @@
       } else if (totalMin !== null) {
         parts.push(`합산 최대 ${formatDurationKo(totalMin)}`);
       }
+      if (peakMin !== null) {
+        parts.push(peakMin >= 180 ? `단독개방 상한 해제(1회 ${formatDurationKo(peakMin)})` : `단독개방 피크 ${formatMinutesOnly(peakMin)}`);
+      }
       return parts.length > 0 ? parts.join(' · ') : DEFAULT_POLICY_NOTE;
+    }
+
+    function applyBannerText(text) {
+      const clean = String(text || '').trim() || DEFAULT_BANNER_TEXT;
+      const primary = document.getElementById('policyMarqueePrimary');
+      const secondary = document.getElementById('policyMarqueeSecondary');
+      if (primary) primary.textContent = clean;
+      if (secondary) secondary.textContent = clean;
     }
 
     function updatePolicyMetaUi(policy) {
       const el = document.getElementById('policyMetaText');
-      if (el) el.textContent = formatPolicyLine(policy);
+      if (!el) return;
+      if (policy && typeof policy === 'object') {
+        const formatted = formatPolicyLine(policy);
+        DEFAULT_POLICY_NOTE = formatted;
+        el.textContent = formatted;
+        return;
+      }
+      if (activeRulesData && activeRulesData.policyNote) {
+        DEFAULT_POLICY_NOTE = activeRulesData.policyNote;
+        el.textContent = activeRulesData.policyNote;
+        return;
+      }
+      el.textContent = DEFAULT_POLICY_NOTE;
     }
 
     function savePolicyToGlobal(policy) {
       if (!policy || typeof policy !== 'object') return;
+      hasServerPolicy = true;
       window.IMYONG_POLICY = policy;
       if (window.App && typeof window.App === 'object') {
         window.App.policy = policy;
@@ -1492,12 +1514,14 @@
 
     function hydrateCachedPolicy() {
       if (window.IMYONG_POLICY && typeof window.IMYONG_POLICY === 'object') {
+        hasServerPolicy = true;
         updatePolicyMetaUi(window.IMYONG_POLICY);
         return;
       }
       try {
         const raw = JSON.parse(sessionStorage.getItem(POLICY_CACHE_KEY) || 'null');
         if (raw && raw.policy && typeof raw.policy === 'object') {
+          hasServerPolicy = true;
           window.IMYONG_POLICY = raw.policy;
           if (window.App && typeof window.App === 'object') window.App.policy = raw.policy;
           updatePolicyMetaUi(raw.policy);
@@ -1674,6 +1698,7 @@
       const data = (res && res.data && typeof res.data === 'object') ? res.data : (res || {});
       const policy = extractPolicy(res);
       if (policy) {
+        hasServerPolicy = true;
         window.IMYONG_POLICY = policy;
         if (window.App && typeof window.App === 'object') window.App.policy = policy;
         updatePolicyMetaUi(policy);
@@ -2243,10 +2268,63 @@
       const issuedAt = Number(sess.issuedAt || sess.savedAt || 0);
       if (!issuedAt || (Date.now() - issuedAt) > AUTO_LOGIN_MAX_AGE_MS) return false;
 
-      // 기기 정보(deviceHash) 일치 검증 비활성화
       const role = String(sess.user.role || 'member');
       const isStandalone = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
       return role === 'admin' || isStandalone;
+    }
+
+    function extractRulesSummaryFromDoc(doc) {
+      const summarySection = doc.querySelector('#room-consent-summary');
+      const summaryList = doc.querySelector('#room-consent-summary-list');
+      const version =
+        (doc.querySelector('meta[name="rules-version"]')?.content || '').trim() ||
+        (summarySection?.dataset?.rulesVersion || '').trim() ||
+        FALLBACK_RULES_VERSION;
+      const effectiveDate =
+        (doc.querySelector('meta[name="rules-effective-date"]')?.content || '').trim() ||
+        (summarySection?.dataset?.rulesEffectiveDate || '').trim();
+
+      const explicitBanner =
+        (doc.querySelector('[data-rules-banner]')?.textContent || '').trim() ||
+        (summarySection?.dataset?.rulesBanner || '').trim();
+      const explicitPolicyNote =
+        (doc.querySelector('[data-rules-policy-note]')?.textContent || '').trim() ||
+        (summarySection?.dataset?.rulesPolicyNote || '').trim();
+
+      const items = Array.from((summaryList || summarySection || doc).querySelectorAll('li'))
+        .map((li) => String(li.textContent || '').replace(/\s+/g, ' ').trim())
+        .filter(Boolean);
+
+      const bodyText = String((doc.body && doc.body.textContent) || '').replace(/\s+/g, ' ').trim();
+      const bannerText = explicitBanner || items.find((t) => /위반|정지|전 학년/.test(t)) || DEFAULT_BANNER_TEXT;
+      const policyNote = explicitPolicyNote
+        || items.filter((t) => /정규|당일|추가|합산|단독|피크|분|시간|회/.test(t)).slice(0, 3).join(' · ')
+        || (() => {
+          const m = bodyText.match(/(정규[^\n.]+?(?:분|시간)[^\n.]{0,60})/);
+          return m ? m[1].trim() : DEFAULT_POLICY_NOTE;
+        })();
+
+      let summaryHtml = (summaryList || summarySection)?.outerHTML || '';
+      if (!summaryHtml && items.length > 0) {
+        summaryHtml = `<ul>${items.slice(0, 6).map((t) => `<li>${escapeHtml(t)}</li>`).join('')}</ul>`;
+      }
+
+      return {
+        version,
+        effectiveDate,
+        summaryHtml,
+        bannerText,
+        policyNote
+      };
+    }
+
+    function applyRulesDataToUi(data) {
+      if (!data || typeof data !== 'object') return;
+      if (data.bannerText) applyBannerText(data.bannerText);
+      if (data.policyNote) {
+        DEFAULT_POLICY_NOTE = data.policyNote;
+        if (!hasServerPolicy) updatePolicyMetaUi(null);
+      }
     }
 
     function readCachedRulesSnapshot() {
@@ -2267,6 +2345,8 @@
           version: data.version,
           effectiveDate: data.effectiveDate || '',
           summaryHtml: data.summaryHtml || '',
+          bannerText: data.bannerText || DEFAULT_BANNER_TEXT,
+          policyNote: data.policyNote || DEFAULT_POLICY_NOTE,
           fetchedAt: Date.now()
         }));
       } catch (_) {}
@@ -2280,31 +2360,22 @@
           if (!res.ok) throw new Error('rules.html 로드 실패');
           const html = await res.text();
           const doc = new DOMParser().parseFromString(html, 'text/html');
-          const summarySection = doc.querySelector('#room-consent-summary');
-          const summaryList = doc.querySelector('#room-consent-summary-list');
-          const version =
-            (doc.querySelector('meta[name="rules-version"]')?.content || '').trim() ||
-            (summarySection?.dataset?.rulesVersion || '').trim() ||
-            FALLBACK_RULES_VERSION;
-          const effectiveDate =
-            (doc.querySelector('meta[name="rules-effective-date"]')?.content || '').trim() ||
-            (summarySection?.dataset?.rulesEffectiveDate || '').trim();
-          const nextData = {
-            version,
-            effectiveDate,
-            summaryHtml: (summaryList || summarySection)?.outerHTML || ''
-          };
+          const nextData = extractRulesSummaryFromDoc(doc);
           activeRulesData = nextData;
           writeCachedRulesSnapshot(nextData);
+          applyRulesDataToUi(nextData);
           return nextData;
         } catch (_) {
           if (!activeRulesData) {
             activeRulesData = readCachedRulesSnapshot() || {
               version: FALLBACK_RULES_VERSION,
               effectiveDate: '',
-              summaryHtml: ''
+              summaryHtml: '',
+              bannerText: DEFAULT_BANNER_TEXT,
+              policyNote: DEFAULT_POLICY_NOTE
             };
           }
+          applyRulesDataToUi(activeRulesData);
           return activeRulesData;
         } finally {
           backgroundRulesPromise = null;
@@ -2314,10 +2385,14 @@
     }
 
     async function loadRulesSummaryFromRulesHtml(force = false) {
-      if (!force && activeRulesData) return activeRulesData;
+      if (!force && activeRulesData) {
+        applyRulesDataToUi(activeRulesData);
+        return activeRulesData;
+      }
       const cached = readCachedRulesSnapshot();
       if (!force && cached) {
         activeRulesData = cached;
+        applyRulesDataToUi(cached);
         refreshRulesInBackground();
         return cached;
       }
@@ -2526,7 +2601,6 @@
       setMsg('mainFeedback', '이용 규칙에 동의해야 이용할 수 있습니다.', 'error');
     }
 
-    // 기기 정보 수집·바인딩 비활성화 (더미 반환)
     function getOrCreateDeviceToken() {
       return '';
     }
@@ -3013,6 +3087,14 @@
       const statusDateInput = document.getElementById('liveStatusDate');
       const todayKst = getTodayKstStr();
       if (statusDateInput && !statusDateInput.value) statusDateInput.value = todayKst;
+
+      const cachedRules = readCachedRulesSnapshot();
+      if (cachedRules) {
+        activeRulesData = cachedRules;
+        applyRulesDataToUi(cachedRules);
+      } else {
+        applyBannerText(DEFAULT_BANNER_TEXT);
+      }
 
       hydrateCachedPolicy();
       refreshRulesInBackground();
