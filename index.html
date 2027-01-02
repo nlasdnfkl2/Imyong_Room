@@ -983,7 +983,7 @@
             <span>이용 규칙 확인</span>
             <a class="rules-link-btn" href="rules.html"><span>전문 보기</span></a>
           </div>
-          <div class="policy-meta-line" id="policyMetaText">정규 2회·3시간 · 단독개방 90분 · 당일추가 2회·2시간(합산 5시간)</div>
+          <div class="policy-meta-line" id="policyMetaText">정규 3회·9시간 · 단독개방 상한 해제(1회 3시간) · 당일추가 2회·2시간(합산 11시간)</div>
         </div>
 
         <section class="live-status-panel" id="liveStatusPanel" aria-label="실시간 스터디룸 혼잡도 및 추천 시간">
@@ -1251,8 +1251,8 @@
     const RULES_URL = './rules.html';
     const RULES_SNAPSHOT_KEY = 'imyong_rules_snapshot_v1';
     const POLICY_CACHE_KEY = 'imyong_policy_cache_v1';
-    const FALLBACK_RULES_VERSION = 'winter_2026_v3_privacy';
-    const DEFAULT_POLICY_NOTE = '정규 2회·3시간 · 단독개방 90분 · 당일추가 2회·2시간(합산 5시간)';
+    const FALLBACK_RULES_VERSION = 'winter_2026_v6_privacy';
+    const DEFAULT_POLICY_NOTE = '정규 3회·9시간 · 단독개방 상한 해제(1회 3시간) · 당일추가 2회·2시간(합산 11시간)';
 
     const BOT_BURST_GAP_MS = 450;
     const ADMIN_BACKOFF_STEPS_SEC = [0, 0, 0, 0, 5, 10, 20];
@@ -1392,8 +1392,9 @@
 
     function getSinglePeakMaxMinutes() {
       const p = window.IMYONG_POLICY;
-      if (!p || typeof p !== 'object') return 90;
+      if (!p || typeof p !== 'object') return 180;
       const n = pickNumber(p, [
+        'peakSingleRoomMaxMinutes',
         'singleRoomPeakMaxMinutes',
         'maxSingleRoomPeakMinutes',
         'peakMaxMinutes',
@@ -1402,37 +1403,43 @@
         'singleRoomPeak.maxMinutes',
         'peak.maxMinutes'
       ]);
-      return n !== null && n > 0 ? Math.round(n) : 90;
+      return n !== null && n > 0 ? Math.round(n) : 180;
     }
 
     function formatPolicyLine(policy) {
       if (!policy || typeof policy !== 'object') return DEFAULT_POLICY_NOTE;
       const regCount = pickNumber(policy, [
+        'dailyMaxReservations',
         'maxRegularBookingsPerDay', 'regularMaxCount', 'maxDailyRegularCount',
         'dailyRegularMaxCount', 'maxBookingsPerDay', 'regularDailyCount',
         'maxRegularCount', 'regular.maxCount', 'regular.maxBookings'
       ]);
       const regMin = pickNumber(policy, [
+        'dailyMaxInitialMinutes',
         'maxRegularMinutesPerDay', 'regularMaxMinutes', 'maxDailyRegularMinutes',
         'dailyRegularMaxMinutes', 'maxMinutesPerDay', 'regularDailyMinutes',
         'maxRegularMinutes', 'regular.maxMinutes'
       ]);
       const peakMin = pickNumber(policy, [
+        'peakSingleRoomMaxMinutes',
         'singleRoomPeakMaxMinutes', 'maxSingleRoomPeakMinutes', 'peakMaxMinutes',
         'singleOpenMaxMinutes', 'singleRoomMaxMinutes',
         'singleRoomPeak.maxMinutes', 'peak.maxMinutes'
       ]);
       const extraCount = pickNumber(policy, [
+        'dailyMaxAppendSlots',
         'maxSameDayBookingsPerDay', 'sameDayMaxCount', 'extraMaxCount',
         'maxExtraBookingsPerDay', 'sameDayDailyCount', 'sameDayMaxBookings',
         'sameDay.maxCount', 'extra.maxCount'
       ]);
       const extraMin = pickNumber(policy, [
+        'dailyMaxAppendMinutes',
         'maxSameDayMinutesPerDay', 'sameDayMaxMinutes', 'extraMaxMinutes',
         'maxExtraMinutesPerDay', 'sameDayDailyMinutes',
         'sameDay.maxMinutes', 'extra.maxMinutes'
       ]);
       const totalMin = pickNumber(policy, [
+        'dailyMaxTotalMinutes',
         'maxTotalMinutesPerDay', 'combinedMaxMinutes', 'totalMaxMinutesPerDay',
         'maxCombinedMinutes', 'dailyTotalMaxMinutes', 'total.maxMinutes'
       ]);
@@ -1445,7 +1452,7 @@
         parts.push(`정규 ${sub.join('·')}`);
       }
       if (peakMin !== null) {
-        parts.push(`단독개방 ${formatMinutesOnly(peakMin)}`);
+        parts.push(peakMin >= 180 ? `단독개방 상한 해제(1회 ${formatDurationKo(peakMin)})` : `단독개방 ${formatMinutesOnly(peakMin)}`);
       }
       if (extraCount !== null || extraMin !== null) {
         const sub = [];
@@ -1689,7 +1696,7 @@
         'availableMinutes', 'freeMinutes', 'totalAvailableMinutes',
         'remainingMinutes', 'openMinutes', 'totalFreeMinutes'
       ]);
-      const freeHours = pickNumber(summary, ['availableHours', 'freeHours']);
+      const freeHours = pickNumber(summary, ['availableHours', 'freeHours', 'freeRoomHours']);
       const utilVal = summary.utilizationRate !== undefined
         ? summary.utilizationRate
         : (summary.occupancyRate !== undefined ? summary.occupancyRate : summary.usageRate);
@@ -1774,17 +1781,20 @@
           'regular.remainingCount', 'regular.remainingBookings', 'regular.countLeft'
         ]),
         regMin: pickNumber(raw, [
+          'initialRemainingMinutes',
           'regularRemainingMinutes', 'remainingRegularMinutes', 'regularMinutesLeft',
           'regular.remainingMinutes', 'regular.minutesLeft'
         ]),
         extraMin: pickNumber(raw, [
+          'appendRemainingMinutes',
           'sameDayRemainingMinutes', 'remainingSameDayMinutes', 'extraRemainingMinutes',
           'sameDayMinutesLeft', 'sameDay.remainingMinutes', 'sameDay.minutesLeft',
           'extra.remainingMinutes', 'extra.minutesLeft'
         ]),
         peakMin: pickNumber(raw, [
+          'peakRemainingMinutes',
           'singleRoomPeakRemainingMinutes', 'remainingSingleRoomPeakMinutes',
-          'peakRemainingMinutes', 'peakMinutesLeft',
+          'peakMinutesLeft',
           'singleRoomPeak.remainingMinutes', 'singleRoomPeak.minutesLeft',
           'peak.remainingMinutes', 'peak.minutesLeft'
         ])
