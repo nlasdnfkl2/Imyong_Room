@@ -105,6 +105,127 @@
       border-radius: 0;
       padding: 8px 11px;
     }
+    /* 신규: Quota 한 줄 상태 바 */
+    .quota-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding: 8px 12px;
+      background: var(--neo-yellow);
+      color: var(--black);
+      border: 2px solid var(--black);
+      border-radius: 0;
+      box-shadow: var(--shadow-sm);
+      font-size: 0.8rem;
+      font-weight: 900;
+    }
+    .quota-strip.is-empty {
+      display: none;
+    }
+    .quota-strip-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .quota-pill {
+      display: inline-block;
+      padding: 2px 7px;
+      background: var(--paper);
+      color: var(--black);
+      border: 2px solid var(--black);
+      border-radius: 0;
+      font-size: 0.75rem;
+      font-weight: 900;
+    }
+    .quota-pill.is-warn {
+      background: var(--neo-red-soft);
+      color: var(--neo-red-text);
+      border-color: var(--neo-red-line);
+    }
+
+    /* 신규: 단독 개방 피크 구간 라벨 */
+    .peak-badge {
+      display: inline-block;
+      margin-left: 4px;
+      padding: 1px 5px;
+      border: 2px solid var(--neo-red-line);
+      border-radius: 0;
+      background: var(--neo-red-soft);
+      color: var(--neo-red-text);
+      font-size: 0.66rem;
+      font-weight: 900;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+
+    /* 신규: 예약 모달 호실 추천 버튼 */
+    .room-pick-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 2px;
+    }
+    .room-pick-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 8px 6px;
+      border: 2px solid var(--black);
+      border-radius: 0;
+      background: var(--paper);
+      color: var(--black);
+      font-size: 0.85rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .room-pick-btn.is-selected {
+      background: var(--neo-yellow);
+      box-shadow: var(--shadow-sm);
+    }
+    .room-pick-btn.is-orphan {
+      border-color: var(--neo-red-line);
+      background: var(--neo-red-soft);
+      color: var(--neo-red-text);
+    }
+    .room-rec-tag {
+      display: inline-block;
+      padding: 1px 5px;
+      border: 1.5px solid var(--black);
+      background: var(--black);
+      color: var(--neo-yellow);
+      font-size: 0.62rem;
+      font-weight: 900;
+      line-height: 1.2;
+    }
+    .room-orphan-tag {
+      display: inline-block;
+      padding: 1px 5px;
+      border: 1.5px solid var(--neo-red-line);
+      background: var(--paper);
+      color: var(--neo-red-text);
+      font-size: 0.62rem;
+      font-weight: 900;
+      line-height: 1.2;
+    }
+    .orphan-inline-warn {
+      background: var(--neo-red-soft);
+      border: 2px solid var(--neo-red-line);
+      border-radius: 0;
+      padding: 8px 10px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--neo-red-text);
+      line-height: 1.45;
+    }
+    .orphan-inline-warn.hidden { display: none; }
+
     .past-toggle-bar {
       display: flex;
       align-items: center;
@@ -220,10 +341,17 @@
 
     html.neo-dark .extend-inline-box,
     html.neo-dark .extend-badge,
-    html.neo-dark .extend-time-pill {
+    html.neo-dark .extend-time-pill,
+    html.neo-dark .room-pick-btn,
+    html.neo-dark .quota-pill {
       background: #141414;
       color: #F5F5F0;
       border-color: #F5F5F0;
+    }
+    html.neo-dark .room-pick-btn.is-selected {
+      background: #FFDE00;
+      color: #0C0C0C;
+      border-color: #FFDE00;
     }
     html.neo-dark .extend-inline-box.is-ready,
     html.neo-dark .res-card.is-grace-extend,
@@ -235,7 +363,8 @@
       color: #F5F5F0;
     }
     html.neo-dark .extend-inline-box.is-err,
-    html.neo-dark .extend-badge.is-err {
+    html.neo-dark .extend-badge.is-err,
+    html.neo-dark .peak-badge {
       background-color: #2A1010;
       background-image: none;
       border-color: #EF4444;
@@ -474,6 +603,12 @@
       </div>
     </header>
 
+    <!-- 신규: 내 일일 잔여 한도(myQuota) 요약 바 -->
+    <div class="quota-strip is-empty" id="myQuotaBar" aria-live="polite">
+      <span id="myQuotaTitle">내 일일 잔여 한도</span>
+      <div class="quota-strip-badges" id="myQuotaBadges"></div>
+    </div>
+
     <!-- 1. 현황 & 월간 캘린더 -->
     <section class="neo-panel" id="viewHome">
       <div class="panel-head">
@@ -506,14 +641,14 @@
     <!-- 2. 예약하기 -->
     <section class="neo-panel hidden" id="viewBoard">
       <div class="panel-head">
-        <h2>예약하기 (30분 단위 · 초기 최대 3시간 · 연장 30분 단위 무제한 · <span id="boardRangeLabel">당일 우선 오픈</span> · 1일 최대 2회)</h2>
+        <h2>예약하기 (30분 단위 · <span id="boardPolicyLabel">정규 1일 최대 2회·총 3시간</span> · 연장 30분 단위 · <span id="boardRangeLabel">당일 우선 오픈</span>)</h2>
         <div class="row-actions">
           <input type="date" id="filterDate" style="width:auto;" onchange="onFilterDateChange()">
           <button type="button" class="btn sm yellow" onclick="openReserveModal()">+ 직접 예약</button>
         </div>
       </div>
       <div class="board-legend">
-        * 빈 칸(흰색): 예약 가능 / 내 예약(노란색): 클릭 시 취소 (연장 가능 시간에는 <strong>내 예약·현황</strong>에서 종료 30분 전~종료 후 5분 내 +30분 무제한 연장) / 타인 예약(검은색): 클릭 시 <strong>분할 사용 신청</strong>
+        * 빈 칸(흰색): 예약 가능 / 내 예약(노란색): 클릭 시 취소 (<strong>입실 완료</strong> 예약만 종료 30분 전~종료 후 5분 내 +30분 연장 가능) / 타인 예약(검은색): 클릭 시 <strong>분할 사용 신청</strong> / <span class="peak-badge">단독 개방 · 최대 90분</span> 표시 구간은 누적 90분 제한
       </div>
       <div class="timetable-wrap">
         <table class="timetable" id="timetableGrid"><thead></thead><tbody></tbody></table>
@@ -530,7 +665,7 @@
         </div>
       </div>
       <div class="board-legend">
-        * 연장 안내: 예약 종료 <strong>30분 전 ~ 종료 후 5분 이내</strong>에 30분 단위로 횟수 제한 없이 연장할 수 있습니다. (24:00 이후·차단 시간·다음 예약 충돌 시 제한)
+        * 연장 안내: <strong>입실 인증이 완료된 예약</strong>에 한해 종료 <strong>30분 전 ~ 종료 후 5분 이내</strong>에 30분 단위로 연장할 수 있습니다. (24:00 이후·차단 시간·다음 예약 충돌 시 제한)
       </div>
       <div class="res-list" id="myReservationsList"></div>
       <div class="past-toggle-bar">
@@ -555,7 +690,7 @@
     </section>
   </div>
 
-  <!-- 이용 규정 및 개인정보 처리 고지·동의 모달 (rules.html 요약본 자동 연동) -->
+  <!-- 이용 규정 및 개인정보 처리 고지·동의 모달 -->
   <div class="modal-backdrop" id="privacyRulesModal">
     <div class="modal-card" style="max-width:520px;">
       <div class="modal-head">
@@ -587,12 +722,17 @@
         <button type="button" class="btn sm white" onclick="closeModal('reserveModal')">닫기</button>
       </div>
       <form class="modal-form" onsubmit="handleCreateReservation(event)">
-        <div class="field"><label for="resRoomId">강의실</label><select id="resRoomId" required></select></div>
-        <div class="field"><label for="resDate">날짜</label><input type="date" id="resDate" required></div>
-        <div class="form-row-2">
-          <div class="field"><label for="resStartTime">시작 시간</label><select id="resStartTime" onchange="syncEndTimeOptions()" required></select></div>
-          <div class="field"><label for="resEndTime">종료 시간</label><select id="resEndTime" required></select></div>
+        <div class="field">
+          <label for="resRoomId">강의실 (추천 순: 308 → 307 → 306호)</label>
+          <select id="resRoomId" onchange="syncRoomRecommendationUI()" required></select>
+          <div class="room-pick-grid" id="roomPickGrid"></div>
         </div>
+        <div class="field"><label for="resDate">날짜</label><input type="date" id="resDate" onchange="syncRoomRecommendationUI()" required></div>
+        <div class="form-row-2">
+          <div class="field"><label for="resStartTime">시작 시간</label><select id="resStartTime" onchange="syncEndTimeOptions(); syncRoomRecommendationUI();" required></select></div>
+          <div class="field"><label for="resEndTime">종료 시간</label><select id="resEndTime" onchange="syncRoomRecommendationUI()" required></select></div>
+        </div>
+        <div class="orphan-inline-warn hidden" id="orphanPreWarning"></div>
         <div class="field"><label for="resMemberCount">인원 수 (명)</label><input type="number" id="resMemberCount" min="1" max="20" value="1" required></div>
         <div class="field"><label for="resPurpose">목적</label>
           <select id="resPurpose">
@@ -622,6 +762,7 @@
         <strong id="reserveDoneTitle">예약이 완료되었습니다</strong>
         <button type="button" class="btn sm white" onclick="closeModal('reserveDoneModal')">닫기</button>
       </div>
+      <div id="orphanGapWarningBox" class="warn-callout hidden"></div>
       <div id="reserveDoneSummary" class="done-summary"></div>
       <button type="button" class="btn black full" onclick="goCheckoutWithSession(lastCreatedReservation)">퇴실 바로가기 (QR · 로그인 유지)</button>
       <div class="form-row-2">
@@ -632,8 +773,8 @@
       <div id="reserveShareStatus" class="share-status"></div>
       <div class="warn-callout">
         - 입실 인증은 시작 <strong>30분 전 ~ 30분 후</strong>에 진행해야 합니다.<br>
-        - 예약 연장은 종료 <strong>30분 전 ~ 종료 후 5분 이내</strong>에 <strong>30분 단위 무제한</strong>으로 가능합니다. (24:00 이후·차단 시간·다음 예약 충돌 시 제한)<br>
-        - 중간 취소·퇴실 시 해당 시각이 포함된 <strong>30분 블록부터</strong> 즉시 비워집니다.
+        - 예약 연장은 <strong>입실 완료 예약</strong>에 한해 종료 <strong>30분 전 ~ 종료 후 5분 이내</strong>에 30분 단위로 가능합니다. (24:00 이후·차단 시간·다음 예약 충돌 시 제한)<br>
+        - 중간 취소·퇴실 시 해당 시각이 포함된 <strong>30분 블록부터</strong> 즉시 비워지며 잔여 시간이 반환됩니다.
       </div>
     </div>
   </div>
@@ -676,7 +817,7 @@
     </div>
   </div>
 
-  <!-- 통합 입·퇴실 인증 모달 (QR 이동 + 학번/GPS) -->
+  <!-- 통합 입·퇴실 인증 모달 -->
   <div class="modal-backdrop" id="verifyModal">
     <div class="modal-card">
       <div class="modal-head">
@@ -701,7 +842,7 @@
     </div>
   </div>
 
-  <!-- 전체 공지 모달 (다중 공지 순차 표시 지원) -->
+  <!-- 전체 공지 모달 -->
   <div class="modal-backdrop" id="noticeModal">
     <div class="modal-card">
       <div class="modal-head" style="flex-direction:column;align-items:flex-start;">
@@ -810,6 +951,176 @@
     let extendingResId = '';
     let extendLiveTimer = null;
     let showPastReservations = false;
+
+    /* 신규: 서버 allocation / myQuota / 연장 결과 상태 */
+    let currentAllocation = null;
+    let currentMyQuota = null;
+    let extendOverrideByResId = {};
+
+    function getPolicy() {
+      return window.IMYONG_POLICY || {
+        maxRegularCount: 2,
+        maxRegularMinutes: 180,
+        maxPeakMinutes: 90,
+        maxSameDayExtraCount: 2,
+        maxSameDayExtraMinutes: 120,
+        roomPriorityOrder: ['308', '307', '306']
+      };
+    }
+
+    function updatePolicyLabel() {
+      const p = getPolicy();
+      const label = document.getElementById('boardPolicyLabel');
+      if (!label) return;
+      const hrs = Math.round((Number(p.maxRegularMinutes || 180) / 60) * 10) / 10;
+      label.textContent = `정규 1일 최대 ${Number(p.maxRegularCount || 2)}회·총 ${hrs}시간`;
+    }
+
+    function renderMyQuotaBar(quotaObj) {
+      if (quotaObj) currentMyQuota = quotaObj;
+      const bar = document.getElementById('myQuotaBar');
+      const badges = document.getElementById('myQuotaBadges');
+      if (!bar || !badges) return;
+
+      const q = currentMyQuota;
+      if (!q || !session || !session.token) {
+        bar.classList.add('is-empty');
+        badges.innerHTML = '';
+        return;
+      }
+
+      const regCnt = q.remainingRegularCount ?? q.regularRemainingCount ?? q.remainingCount ?? '-';
+      const regMin = q.remainingRegularMinutes ?? q.regularRemainingMinutes ?? q.remainingMinutes ?? '-';
+      const extraMin = q.remainingSameDayExtraMinutes ?? q.sameDayExtraRemainingMinutes ?? q.extraRemainingMinutes ?? '-';
+      const peakMin = q.remainingPeakMinutes ?? q.peakRemainingMinutes ?? q.singleRoomPeakRemainingMinutes ?? '-';
+
+      const regWarn = Number(regCnt) === 0 || Number(regMin) === 0;
+      const extraWarn = Number(extraMin) === 0;
+      const peakWarn = Number(peakMin) === 0;
+
+      badges.innerHTML = [
+        `<span class="quota-pill ${regWarn ? 'is-warn' : ''}">정규 잔여 ${escapeHtml(regCnt)}회 / ${escapeHtml(regMin)}분</span>`,
+        `<span class="quota-pill ${extraWarn ? 'is-warn' : ''}">당일추가 잔여 ${escapeHtml(extraMin)}분</span>`,
+        `<span class="quota-pill ${peakWarn ? 'is-warn' : ''}">단독개방 잔여 ${escapeHtml(peakMin)}분</span>`
+      ].join('');
+      bar.classList.remove('is-empty');
+    }
+
+    async function fetchMyDailyQuotaSilent(dateStr) {
+      if (!session || !session.token) return null;
+      const targetDate = dateStr || todayIso();
+      const res = await callApi({ action: 'getMyDailyQuota', date: targetDate }, '');
+      if (res && res.ok) {
+        const q = res.myQuota || res.quota || res.data || null;
+        if (q) renderMyQuotaBar(q);
+        return q;
+      }
+      return null;
+    }
+
+    function getAllocationSlots() {
+      return (currentAllocation && Array.isArray(currentAllocation.slots)) ? currentAllocation.slots : [];
+    }
+
+    function findAllocationSlot(startStr, endStr) {
+      const slots = getAllocationSlots();
+      if (!slots.length) return null;
+      return slots.find(s => String(s.startTime || '') === String(startStr) && (!endStr || String(s.endTime || '') === String(endStr))) ||
+        slots.find(s => String(s.startTime || '') === String(startStr)) ||
+        null;
+    }
+
+    function getRoomPriorityOrder() {
+      if (currentAllocation && Array.isArray(currentAllocation.roomPriorityOrder) && currentAllocation.roomPriorityOrder.length) {
+        return currentAllocation.roomPriorityOrder.map(x => String(x));
+      }
+      const p = getPolicy();
+      if (Array.isArray(p.roomPriorityOrder) && p.roomPriorityOrder.length) {
+        return p.roomPriorityOrder.map(x => String(x));
+      }
+      return ['308', '307', '306'];
+    }
+
+    function getRangeSlotInfo(startStr, endStr) {
+      const sMin = toMin(startStr);
+      const eMin = toMin(endStr);
+      const slots = getAllocationSlots().filter(s => {
+        const sm = toMin(s.startTime);
+        const em = toMin(s.endTime || minsToHhmm(sm + 30));
+        return sm < eMin && em > sMin;
+      });
+      const firstSlot = slots[0] || findAllocationSlot(startStr, endStr);
+      const orphanSet = new Set();
+      slots.forEach(s => {
+        if (Array.isArray(s.orphanGapRooms)) {
+          s.orphanGapRooms.forEach(rid => orphanSet.add(String(rid)));
+        }
+      });
+      const recRoomId = firstSlot && firstSlot.recommendedRoomId ? String(firstSlot.recommendedRoomId) : '';
+      return {
+        recommendedRoomId: recRoomId,
+        orphanGapRooms: Array.from(orphanSet),
+        isSingleRoomPeak: slots.some(s => s.isSingleRoomPeak === true)
+      };
+    }
+
+    function pickRoomFromButtons(roomId) {
+      const sel = document.getElementById('resRoomId');
+      if (sel) sel.value = String(roomId);
+      syncRoomRecommendationUI();
+    }
+
+    function syncRoomRecommendationUI() {
+      const sel = document.getElementById('resRoomId');
+      const grid = document.getElementById('roomPickGrid');
+      const warnBox = document.getElementById('orphanPreWarning');
+      if (!sel || !grid) return;
+
+      const selectedRoomId = String(sel.value || '');
+      const startTime = (document.getElementById('resStartTime') || {}).value || '';
+      const endTime = (document.getElementById('resEndTime') || {}).value || '';
+      const dateStr = (document.getElementById('resDate') || {}).value || todayIso();
+
+      const info = (startTime && endTime && toMin(endTime) > toMin(startTime))
+        ? getRangeSlotInfo(startTime, endTime)
+        : { recommendedRoomId: '', orphanGapRooms: [], isSingleRoomPeak: false };
+
+      const order = getRoomPriorityOrder();
+      const orderedRooms = order
+        .map(id => rooms.find(r => String(r.roomId) === String(id)) || { roomId: id, roomName: `${id}호` })
+        .filter(Boolean);
+      rooms.forEach(r => {
+        if (!orderedRooms.some(x => String(x.roomId) === String(r.roomId))) orderedRooms.push(r);
+      });
+
+      const fallbackRec = info.recommendedRoomId || (orderedRooms[0] ? String(orderedRooms[0].roomId) : '');
+      grid.innerHTML = orderedRooms.map(r => {
+        const rid = String(r.roomId);
+        const isSel = rid === selectedRoomId;
+        const isRec = rid === fallbackRec;
+        const isOrphan = info.orphanGapRooms.includes(rid);
+        return `
+          <button type="button" class="room-pick-btn ${isSel ? 'is-selected' : ''} ${isOrphan ? 'is-orphan' : ''}" onclick="pickRoomFromButtons('${escapeHtml(rid)}')">
+            <span>${escapeHtml(r.roomName || `${rid}호`)}</span>
+            ${isRec ? '<span class="room-rec-tag">추천</span>' : ''}
+            ${isOrphan ? '<span class="room-orphan-tag">자투리 30분</span>' : ''}
+          </button>`;
+      }).join('');
+
+      if (warnBox) {
+        if (info.orphanGapRooms.includes(selectedRoomId)) {
+          const recText = fallbackRec && fallbackRec !== selectedRoomId ? ` 권장 호실: ${fallbackRec}호` : '';
+          warnBox.textContent = `[주의] ${selectedRoomId}호 ${dateStr} ${startTime}~${endTime} 예약 시 자투리 30분 공백이 생길 수 있습니다.${recText}`;
+          warnBox.classList.remove('hidden');
+        } else if (info.isSingleRoomPeak) {
+          warnBox.textContent = '[단독 개방 구간] 누적 최대 90분까지 이용할 수 있습니다. (당일 시작 30분 이내 공석 및 연장 예외)';
+          warnBox.classList.remove('hidden');
+        } else {
+          warnBox.classList.add('hidden');
+          warnBox.textContent = '';
+        }
+      }
+    }
 
     function readStoredSession() {
       if (window.App && typeof App.getSession === 'function') {
@@ -1346,9 +1657,9 @@
     }
 
     function doesBlockMatchDate(b, dateStr) {
-      if (isKoreanHoliday(dateStr)) return false;
-      const rid = String(b.roomId || '').trim();
       const ruleType = String(b.ruleType || '').trim();
+      if (ruleType !== 'force_block' && isKoreanHoliday(dateStr)) return false;
+      const rid = String(b.roomId || '').trim();
       const reason = String(b.reason || '').trim();
       const dow = getDayOfWeek(dateStr);
 
@@ -1371,7 +1682,6 @@
     }
 
     function getMatchingBlocks(roomId, dateStr) {
-      if (isKoreanHoliday(dateStr)) return [];
       const rid = String(roomId);
       return getEffectiveBlocks().filter(b => {
         const bRoom = String(b.roomId || '').trim();
@@ -1403,7 +1713,6 @@
     }
 
     function isFullDayBlocked(roomId, date) {
-      if (isKoreanHoliday(date)) return false;
       const hits = getMatchingBlocks(roomId, date);
       if (hits.some(b => !String(b.startTime || '').trim() || !String(b.endTime || '').trim())) return true;
       return TIME_SLOTS.every(startStr => {
@@ -1413,7 +1722,6 @@
     }
 
     function getDayBlockSummary(roomId, date) {
-      if (isKoreanHoliday(date)) return '';
       const hits = getMatchingBlocks(roomId, date);
       if (!hits.length) return '';
       const labels = hits.map(b => formatBlockLabel(b.reason));
@@ -1461,9 +1769,9 @@
       return val;
     }
 
-    function onFilterDateChange() {
-      clampFilterDate(true);
-      renderTimetable();
+    async function onFilterDateChange() {
+      const date = clampFilterDate(true);
+      await reloadReservationsOnly(date);
     }
 
     function parseParticipantIds(res) {
@@ -1489,6 +1797,7 @@
       return !!(mySid && parseParticipantIds(res).includes(mySid));
     }
 
+    /* 수정: 입실 완료(checkInStatus === 'checked_in') 가드 + canExtendAgain / nextBlockedReason 반영 */
     function evaluateExtendState(r, nowMs = Date.now()) {
       if (!r || !r.resId || !r.endTime) return null;
       if (r.status && /cancel|취소|reject|반려/i.test(String(r.status))) return null;
@@ -1507,6 +1816,39 @@
       const winEndLabel = formatTimeFromMs(winEndMs);
 
       const exceedsMidnight = nextEndMin > 24 * 60;
+      const base = {
+        resId: r.resId,
+        roomId,
+        dateIso,
+        endTime,
+        nextEndTime,
+        winStartLabel,
+        winEndLabel,
+        isGraceWindow: Number.isFinite(endMs) && nowMs > endMs && nowMs <= winEndMs,
+        exceedsMidnight
+      };
+
+      /* 서버 연장 응답 직후 canExtendAgain === false 캐시 확인 */
+      const ov = extendOverrideByResId[String(r.resId)];
+      if (ov && ov.endTime === endTime && ov.canExtendAgain === false) {
+        return Object.assign(base, {
+          canExtend: false,
+          tone: 'is-err',
+          badge: '추가 연장 불가',
+          message: ov.nextBlockedReason || '현재 상태에서 추가 연장할 수 없습니다.'
+        });
+      }
+
+      /* 입실 인증 완료 가드 */
+      if (r.checkInStatus !== 'checked_in') {
+        return Object.assign(base, {
+          canExtend: false,
+          tone: '',
+          badge: '입실 후 연장 가능',
+          message: '입실 인증이 완료된 예약만 연장할 수 있습니다.'
+        });
+      }
+
       const blockReason = !exceedsMidnight ? findBlockReason(roomId, dateIso, endTime, nextEndTime) : '';
       const conflictRes = !exceedsMidnight
         ? reservations.find(x => {
@@ -1517,21 +1859,8 @@
           }) || null
         : null;
 
-      const isGraceWindow = Number.isFinite(endMs) && nowMs > endMs && nowMs <= winEndMs;
       const beforeWindow = Number.isFinite(winStartMs) && nowMs < winStartMs;
       const afterWindow = Number.isFinite(winEndMs) && nowMs > winEndMs;
-
-      const base = {
-        resId: r.resId,
-        roomId,
-        dateIso,
-        endTime,
-        nextEndTime,
-        winStartLabel,
-        winEndLabel,
-        isGraceWindow,
-        exceedsMidnight
-      };
 
       if (exceedsMidnight) {
         return Object.assign(base, {
@@ -1584,11 +1913,11 @@
       }
 
       const remainMin = Math.max(1, Math.ceil((winEndMs - nowMs) / 60000));
-      const prefix = isGraceWindow ? '종료 후 유예 시간입니다. ' : '';
+      const prefix = base.isGraceWindow ? '종료 후 유예 시간입니다. ' : '';
       return Object.assign(base, {
         canExtend: true,
         tone: 'is-ready',
-        badge: isGraceWindow ? '연장 유예' : '연장 가능',
+        badge: base.isGraceWindow ? '연장 유예' : '연장 가능',
         message: `${prefix}지금 +30분 연장할 수 있습니다. (마감 ${winEndLabel}, 약 ${remainMin}분 남음)`
       });
     }
@@ -1701,8 +2030,25 @@
       }
     }
 
-    function openReserveDoneModal(resObj) {
+    function openReserveDoneModal(resObj, orphanGapWarning = null) {
       lastCreatedReservation = resObj;
+      const warnBox = document.getElementById('orphanGapWarningBox');
+      if (warnBox) {
+        if (orphanGapWarning) {
+          const msg = typeof orphanGapWarning === 'string'
+            ? orphanGapWarning
+            : (orphanGapWarning.message || '자투리 30분 공백이 발생했습니다.');
+          const recRoom = orphanGapWarning.recommendedRoomId
+            ? ` (권장 호실: ${orphanGapWarning.recommendedRoomId}호)`
+            : '';
+          warnBox.textContent = `[자투리 시간 경고] ${msg}${recRoom}`;
+          warnBox.classList.remove('hidden');
+        } else {
+          warnBox.classList.add('hidden');
+          warnBox.textContent = '';
+        }
+      }
+
       document.getElementById('reserveDoneSummary').textContent = [
         `강의실: ${resObj.roomId}호`,
         `일시: ${resObj.date} ${resObj.startTime} ~ ${resObj.endTime}`,
@@ -1725,7 +2071,7 @@
       if (/계절학기|대학원|차단|사용 불가|휴일|block/i.test(msg)) {
         return { tag: '이용 제한', title: '차단 시간대라 예약할 수 없습니다', level: 'is-error', detail: msg };
       }
-      if (/기간|최대|인원|횟수|제한|limit|quota/i.test(msg)) {
+      if (/기간|최대|인원|횟수|제한|limit|quota|90분|단독 개방/i.test(msg)) {
         return { tag: '규칙 제한', title: '예약 한도 또는 기간 제한에 걸렸습니다', level: 'is-error', detail: msg };
       }
       if (/권한|세션|만료|인증|auth|token/i.test(msg)) {
@@ -1739,6 +2085,9 @@
 
     function classifyExtendError(rawError) {
       const msg = String(rawError || '예약 연장에 실패했습니다.').trim();
+      if (/입실/i.test(msg)) {
+        return { tag: '입실 필요', title: '입실 인증 후 연장할 수 있습니다', level: 'is-warn', detail: msg };
+      }
       if (/24:00|자정|운영 시간|마감 시간/i.test(msg)) {
         return { tag: '운영 종료', title: '운영 종료 이후는 연장할 수 없습니다', level: 'is-error', detail: msg };
       }
@@ -1786,6 +2135,8 @@
       const res = await callApi({ action: 'listReservations', date: dateStr }, '');
       if (res && res.ok) {
         reservations = res.reservations || [];
+        if (res.allocation) currentAllocation = res.allocation;
+        if (res.myQuota) renderMyQuotaBar(res.myQuota);
         renderHomeDashboard();
         renderCalendar();
         renderTimetable();
@@ -1857,7 +2208,7 @@
           const confirmed = Object.assign({}, pendingVerifyDraft.draft, { resId: found.resId || pendingVerifyDraft.resId });
           pendingVerifyDraft = null;
           document.getElementById('reserveDoneTitle').textContent = '예약 반영이 확인되었습니다';
-          openReserveDoneModal(confirmed);
+          openReserveDoneModal(confirmed, null);
           await notifyReservationCheckout(confirmed);
         } else {
           showReserveResultModal({
@@ -2056,6 +2407,14 @@
       document.getElementById('resEndTime').innerHTML = opts.map(t => `<option value="${t}">${t}</option>`).join('');
     }
 
+    function isFallbackSingleRoomPeak(dateStr, startStr) {
+      if (dateStr < '2027-01-11' || dateStr > '2027-01-22') return false;
+      const dow = getDayOfWeek(dateStr);
+      if (dow === 0) return false;
+      const sm = toMin(startStr);
+      return sm >= 9 * 60 && sm < 12 * 60;
+    }
+
     function renderTimetable() {
       const date = clampFilterDate(false);
       const contSet = getContinuousSet(reservations);
@@ -2063,7 +2422,7 @@
       const isPastDate = (date < todayIso());
       const nowMin = nowMinutes();
 
-      document.querySelector('#timetableGrid thead').innerHTML = `<tr><th style="width:104px;">시간</th>${rooms.map(r => {
+      document.querySelector('#timetableGrid thead').innerHTML = `<tr><th style="width:128px;">시간</th>${rooms.map(r => {
         const note = getDayBlockSummary(r.roomId, date);
         return `<th>${escapeHtml(r.roomName)}${note ? `<br><small style="color:var(--neo-red-text);">${escapeHtml(note)}</small>` : ''}</th>`;
       }).join('')}</tr>`;
@@ -2076,6 +2435,10 @@
         const isPastSlot = !isAdmin() && (isPastDate || (isToday && endMin <= nowMin));
         if (isPastSlot) return '';
 
+        const allocSlot = findAllocationSlot(startStr, endStr);
+        const isPeak = (allocSlot && allocSlot.isSingleRoomPeak === true) || isFallbackSingleRoomPeak(date, startStr);
+        const recRoomId = allocSlot && allocSlot.recommendedRoomId ? String(allocSlot.recommendedRoomId) : '';
+
         const cells = rooms.map(r => {
           const blk = findBlockReason(r.roomId, date, startStr, endStr);
           if (blk) {
@@ -2083,7 +2446,8 @@
           }
           const hit = reservations.find(x => x.date === date && String(x.roomId) === String(r.roomId) && x.startTime < endStr && x.endTime > startStr);
           if (!hit) {
-            return `<td><button type="button" class="slot-btn is-empty" onclick="openReserveModal('${escapeHtml(r.roomId)}','${date}','${startStr}','${endStr}')">예약 가능</button></td>`;
+            const recTag = (recRoomId && String(r.roomId) === recRoomId) ? ' · 추천' : '';
+            return `<td><button type="button" class="slot-btn is-empty" onclick="openReserveModal('${escapeHtml(r.roomId)}','${date}','${startStr}','${endStr}')">예약 가능${recTag}</button></td>`;
           }
           const isCont = contSet.has(hit.resId);
           const isMine = isReservationOwner(hit);
@@ -2094,7 +2458,7 @@
           return `<td><button type="button" class="slot-btn is-other ${isCont ? 'is-continuous' : ''}" title="클릭하여 분할 사용 신청" onclick="openSplitModal('${escapeHtml(hit.resId)}')">${label}</button></td>`;
         }).join('');
 
-        return `<tr class="${isNowRow ? 'is-now-row' : ''}"><th>${startStr}~${endStr}${isNowRow ? '<span class="now-badge">현재</span>' : ''}</th>${cells}</tr>`;
+        return `<tr class="${isNowRow ? 'is-now-row' : ''}"><th>${startStr}~${endStr}${isNowRow ? '<span class="now-badge">현재</span>' : ''}${isPeak ? '<br><span class="peak-badge">단독 개방 · 최대 90분</span>' : ''}</th>${cells}</tr>`;
       }).join('');
     }
 
@@ -2131,13 +2495,14 @@
       document.getElementById('calDaysGrid').innerHTML = cells.join('');
     }
 
-    function pickCalendarDate(iso) {
+    async function pickCalendarDate(iso) {
       if (!isDateWithinAllowedRange(iso)) {
         const { maxDate } = getAllowedDateRange();
         return showSystemAlert(`예약 및 조회는 ${maxDate}까지만 가능합니다.`, '조회 기간 제한', false);
       }
       document.getElementById('filterDate').value = iso;
       clampFilterDate(false);
+      await reloadReservationsOnly(iso);
       switchView('board');
     }
 
@@ -2172,6 +2537,14 @@
           </div>`;
       }
 
+      const extendBtnHtml = (!isPast && extState)
+        ? (extState.canExtend
+            ? `<button type="button" class="btn yellow sm" ${extendingResId ? 'disabled' : ''} onclick="extendRes30('${escapeHtml(r.resId)}')">${isBusyExt ? '연장 중...' : `+30분 연장 (${escapeHtml(extState.nextEndTime)})`}</button>`
+            : (r.checkInStatus !== 'checked_in'
+                ? `<button type="button" class="btn white sm" disabled title="입실 인증 완료 후 연장할 수 있습니다.">입실 후 연장 가능</button>`
+                : ''))
+        : '';
+
       return `
         <div class="res-card ${contSet.has(r.resId) ? 'is-continuous' : ''} ${isPast ? 'is-past' : ''} ${isGrace ? 'is-grace-extend' : ''}">
           <div style="min-width:0;flex:1;">
@@ -2188,7 +2561,7 @@
             ${extendBoxHtml}
           </div>
           <div class="row-actions">
-            ${extState && extState.canExtend ? `<button type="button" class="btn yellow sm" ${extendingResId ? 'disabled' : ''} onclick="extendRes30('${escapeHtml(r.resId)}')">${isBusyExt ? '연장 중...' : `+30분 연장 (${escapeHtml(extState.nextEndTime)})`}</button>` : ''}
+            ${extendBtnHtml}
             ${canEmptyToday ? `<button type="button" class="btn sm" onclick="cancelResFromTime('${escapeHtml(r.resId)}','${curBlock}')">${curBlock}부터 비우기</button>` : ''}
             ${isActiveNow ? `<button type="button" class="btn black sm" onclick="goCheckoutWithSession(reservations.find(x=>x.resId==='${escapeHtml(r.resId)}'))">퇴실</button>` : ''}
             <button type="button" class="btn yellow sm" onclick="triggerIcsByResId('${escapeHtml(r.resId)}')">일정 저장</button>
@@ -2309,6 +2682,16 @@
           expectedEndTime
         ).trim();
 
+        /* canExtendAgain / nextBlockedReason 즉시 저장 */
+        if (typeof res.canExtendAgain === 'boolean') {
+          extendOverrideByResId[String(r.resId)] = {
+            endTime: serverNewEndTime,
+            canExtendAgain: res.canExtendAgain,
+            nextBlockedReason: String(res.nextBlockedReason || '')
+          };
+        }
+        if (res.myQuota || res.quota) renderMyQuotaBar(res.myQuota || res.quota);
+
         const verified = await verifyExtendPersisted(r.resId, serverNewEndTime, 2);
         if (!verified) {
           pendingVerifyDraft = null;
@@ -2330,8 +2713,11 @@
 
         pendingExtendVerify = null;
         await refreshAll('예약 현황을 갱신하는 중...', { force: true });
+        const nextNote = res.canExtendAgain === false && res.nextBlockedReason
+          ? `\n(추가 연장 불가: ${res.nextBlockedReason})`
+          : '';
         showSystemAlert(
-          `${res.message || `예약이 30분 연장되었습니다. (${prevEndTime} → ${serverNewEndTime})`}\n(목록 재조회로 반영 확인됨)`,
+          `${res.message || `예약이 30분 연장되었습니다. (${prevEndTime} → ${serverNewEndTime})`}\n(목록 재조회로 반영 확인됨)${nextNote}`,
           '연장 완료',
           false
         );
@@ -2351,8 +2737,10 @@
       if (!confirm(`${cancelAtTime} 블록부터 뒤쪽 예약을 비울까요?`)) return;
       const res = await callApi({ action: 'cancelReservation', resId, partial: true, cancelAtTime }, '중간 시간대 취소 중...');
       if (!res || !res.ok) return showSystemAlert((res && res.error) || '취소에 실패했습니다.');
+      if (res.myQuota || res.quota) renderMyQuotaBar(res.myQuota || res.quota);
       await refreshAll('예약 현황을 갱신하는 중...', { force: true });
-      showSystemAlert(res.message || `${cancelAtTime} 블록부터 비워졌습니다.`, '취소 완료', false);
+      const releasedNote = Number(res.releasedMinutes) > 0 ? `\n(반환된 시간: ${res.releasedMinutes}분)` : '';
+      showSystemAlert((res.message || `${cancelAtTime} 블록부터 비워졌습니다.`) + releasedNote, '취소 완료', false);
     }
 
     async function handleReportCleanup(e) {
@@ -2381,7 +2769,9 @@
     }
 
     function openReserveModal(roomId, date, startTime, endTime) {
-      if (roomId) document.getElementById('resRoomId').value = String(roomId);
+      const order = getRoomPriorityOrder();
+      const targetRoomId = roomId ? String(roomId) : (order[0] || '');
+      if (targetRoomId) document.getElementById('resRoomId').value = targetRoomId;
       const dateInput = document.getElementById('resDate');
       const { minDate, maxDate } = getAllowedDateRange();
       if (!isAdmin()) {
@@ -2404,6 +2794,7 @@
       document.getElementById('resMemberCount').value = '1';
       document.getElementById('resMemo').value = '';
       document.getElementById('participantListBox').innerHTML = '';
+      syncRoomRecommendationUI();
       openModal('reserveModal');
     }
 
@@ -2477,6 +2868,9 @@
           });
         }
 
+        if (res.myQuota || res.quota) renderMyQuotaBar(res.myQuota || res.quota);
+        const orphanWarn = res.orphanGapWarning || null;
+
         const createdId = res.resId || (res.reservation && res.reservation.resId) || '';
         document.getElementById('filterDate').value = selectedDate;
         clampFilterDate(false);
@@ -2498,8 +2892,10 @@
         pendingExtendVerify = null;
         closeModal('reserveModal');
         const confirmed = Object.assign({}, draft, { resId: verified.resId || createdId });
-        document.getElementById('reserveDoneTitle').textContent = '예약이 완료되고 반영 확인됨';
-        openReserveDoneModal(confirmed);
+        document.getElementById('reserveDoneTitle').textContent = orphanWarn
+          ? '예약 완료 (자투리 30분 주의)'
+          : '예약이 완료되고 반영 확인됨';
+        openReserveDoneModal(confirmed, orphanWarn);
         await notifyReservationCheckout(confirmed);
       } finally {
         btn.disabled = false;
@@ -2512,7 +2908,10 @@
       if (!confirm('이 예약을 취소할까요?')) return;
       const res = await callApi({ action: 'cancelReservation', resId }, '예약을 취소하는 중입니다...');
       if (!res || !res.ok) return showSystemAlert((res && res.error) || '취소에 실패했습니다.');
+      if (res.myQuota || res.quota) renderMyQuotaBar(res.myQuota || res.quota);
       await refreshAll('예약 현황을 갱신하는 중입니다...', { force: true });
+      const releasedNote = Number(res.releasedMinutes) > 0 ? `\n(반환된 시간: ${res.releasedMinutes}분)` : '';
+      showSystemAlert((res.message || '예약이 취소되었습니다.') + releasedNote, '취소 완료', false);
     }
 
     function openSplitModal(resId) {
@@ -2687,14 +3086,19 @@
       isRefreshing = true;
       showLoading(msg);
       try {
+        const filterDate = (document.getElementById('filterDate') || {}).value || todayIso();
         const [rRes, bRes, resRes, sRes] = await Promise.all([
           callApi({ action: 'listRooms' }, ''),
           callApi({ action: 'listRoomBlocks' }, ''),
-          callApi({ action: 'listReservations' }, ''),
+          callApi({ action: 'listReservations', date: filterDate }, ''),
           callApi({ action: 'listSplitRequests' }, '')
         ]);
         if (rRes && rRes.ok) {
           rooms = rRes.rooms || [];
+          if (rRes.policy) {
+            window.IMYONG_POLICY = rRes.policy;
+            updatePolicyLabel();
+          }
           document.getElementById('resRoomId').innerHTML = rooms
             .map(r => `<option value="${escapeHtml(r.roomId)}">${escapeHtml(r.roomName)}</option>`).join('');
           if (rRes.minDate && rRes.maxDate) {
@@ -2706,7 +3110,15 @@
           }
         }
         if (bRes && bRes.ok) blocks = bRes.blocks || [];
-        if (resRes && resRes.ok) reservations = resRes.reservations || [];
+        if (resRes && resRes.ok) {
+          reservations = resRes.reservations || [];
+          if (resRes.allocation) currentAllocation = resRes.allocation;
+          if (resRes.myQuota) {
+            renderMyQuotaBar(resRes.myQuota);
+          } else {
+            fetchMyDailyQuotaSilent(filterDate);
+          }
+        }
         if (sRes && sRes.ok) splitRequests = sRes.requests || [];
         clampFilterDate(false);
         renderHomeDashboard();
@@ -2714,6 +3126,7 @@
         renderTimetable();
         renderMyReservations();
         renderSplitRequests();
+        syncRoomRecommendationUI();
       } finally {
         isRefreshing = false;
         hideLoading();
