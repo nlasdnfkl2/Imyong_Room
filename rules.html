@@ -267,9 +267,13 @@
     const RULES_VERSION = 'winter_2026_v6_privacy';
     const RULES_EFFECTIVE_DATE = '2027-01-03';
     const RULES_EFFECTIVE_LABEL = '2027. 01. 03.';
+    const RULES_BANNER_TEXT = '만 14세 이상 대학 구성원 대상 · 타인 학번 무단 입력 금지 · 1회성 GPS 인증 · 입실 완료 예약만 연장 가능 · 위반 시 전원 정지';
+    const RULES_POLICY_NOTE = '정규 3회·9시간(1회 3시간) · 단독개방 상한 해제 · 당일추가 2회·2시간(합산 11시간)';
     window.RULES_VERSION = RULES_VERSION;
     window.RULES_EFFECTIVE_DATE = RULES_EFFECTIVE_DATE;
     window.RULES_EFFECTIVE_LABEL = RULES_EFFECTIVE_LABEL;
+    window.RULES_BANNER_TEXT = RULES_BANNER_TEXT;
+    window.RULES_POLICY_NOTE = RULES_POLICY_NOTE;
   </script>
   <script src="./common.js"></script>
 </head>
@@ -288,9 +292,9 @@
     </header>
 
     <div class="rules-marquee" role="region" aria-label="핵심 경고 요약">
-      <div class="rules-marquee-track">
-        <span>만 14세 이상 대학 구성원 대상 · 타인 학번 무단 입력 금지 · 1회성 GPS 인증 · 입실 완료 예약만 연장 가능 · 제재·예외 처리는 현장 상황에 따라 관리자 재량으로 조정 &nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp; </span>
-        <span aria-hidden="true">만 14세 이상 대학 구성원 대상 · 타인 학번 무단 입력 금지 · 1회성 GPS 인증 · 입실 완료 예약만 연장 가능 · 제재·예외 처리는 현장 상황에 따라 관리자 재량으로 조정 &nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp; </span>
+      <div class="rules-marquee-track" id="rulesMarqueeTrack">
+        <span data-rules-banner>만 14세 이상 대학 구성원 대상 · 타인 학번 무단 입력 금지 · 1회성 GPS 인증 · 입실 완료 예약만 연장 가능 · 위반 시 전원 정지 &nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp; </span>
+        <span aria-hidden="true">만 14세 이상 대학 구성원 대상 · 타인 학번 무단 입력 금지 · 1회성 GPS 인증 · 입실 완료 예약만 연장 가능 · 위반 시 전원 정지 &nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp; </span>
       </div>
     </div>
 
@@ -427,7 +431,7 @@
               </tr>
               <tr>
                 <td>브라우저 로컬 저장소·쿠키<br>(편의 기능, 서버 미전송)</td>
-                <td>테마 설정(<code>imyong_theme_mode</code>: localStorage·쿠키 1년·window.name), 임시 텍스트 메모(<code>imyong_study_memo_v1</code>), 최근 체크리스트(<code>imyong_ext_state_v1</code>), 캐시 갱신 버전(<code>imyong_gh_commit_sha</code>), 규정 동의 캐시(<code>imyong_rules_agreed_*</code>), 로그인 세션(<code>imyong_room_session</code>), 점검 우회 상태(<code>imyong_maint_bypass</code>)<br>※ 개굴모드는 메모리에서만 유지(브라우저 미저장)</td>
+                <td>테마 설정(<code>imyong_theme_mode</code>: localStorage·쿠키 1년·window.name), 임시 텍스트 메모(<code>imyong_study_memo_v1</code>), 최근 체크리스트(<code>imyong_ext_state_v1</code>), 캐시 갱신 버전(<code>imyong_gh_commit_sha</code>), 규정 스냅샷·정책 캐시(<code>imyong_rules_snapshot_v1</code>, <code>imyong_policy_cache_v1</code>), 규정 동의 캐시(<code>imyong_rules_agreed_*</code>), 로그인 세션(<code>imyong_room_session</code>), 점검 우회 상태(<code>imyong_maint_bypass</code>)<br>※ 개굴모드는 메모리에서만 유지(브라우저 미저장)</td>
                 <td>브라우저 데이터 삭제·로그아웃 또는 만료 시까지</td>
                 <td>서비스 편의 제공</td>
               </tr>
@@ -590,7 +594,14 @@
         </div>
       </section>
 
-      <section id="room-consent-summary" class="rule-section" data-rules-version="winter_2026_v6_privacy" data-rules-effective-date="2027-01-03">
+      <section
+        id="room-consent-summary"
+        class="rule-section"
+        data-rules-version="winter_2026_v6_privacy"
+        data-rules-effective-date="2027-01-03"
+        data-rules-banner="만 14세 이상 대학 구성원 대상 · 타인 학번 무단 입력 금지 · 1회성 GPS 인증 · 입실 완료 예약만 연장 가능 · 위반 시 전원 정지"
+        data-rules-policy-note="정규 3회·9시간(1회 3시간) · 단독개방 상한 해제 · 당일추가 2회·2시간(합산 11시간)"
+      >
         <h2>6. 예약 화면 동의용 요약본</h2>
         <p class="rule-desc" id="rulesSummaryMeta">본 요약본은 <strong>winter_2026_v6_privacy</strong>(시행일: 2027. 01. 03.) 기준이며, 버전 변경 시 재동의가 필요합니다.</p>
         <ul id="room-consent-summary-list" class="rule-list">
@@ -610,6 +621,14 @@
       const ver = String(window.RULES_VERSION || 'winter_2026_v6_privacy').trim();
       const effIso = String(window.RULES_EFFECTIVE_DATE || '2027-01-03').trim();
       const effLabel = String(window.RULES_EFFECTIVE_LABEL || effIso.replace(/-/g, '. ') + '.').trim();
+      const bannerText = String(
+        window.RULES_BANNER_TEXT ||
+        '만 14세 이상 대학 구성원 대상 · 타인 학번 무단 입력 금지 · 1회성 GPS 인증 · 입실 완료 예약만 연장 가능 · 위반 시 전원 정지'
+      ).trim();
+      const policyNote = String(
+        window.RULES_POLICY_NOTE ||
+        '정규 3회·9시간(1회 3시간) · 단독개방 상한 해제 · 당일추가 2회·2시간(합산 11시간)'
+      ).trim();
 
       const metaVer = document.querySelector('meta[name="rules-version"]');
       if (metaVer) metaVer.setAttribute('content', ver);
@@ -622,10 +641,20 @@
         subEl.textContent = `306호 · 307호 · 308호 공통 안내 · 규정 버전: ${ver} · 시행일: ${effLabel}`;
       }
 
+      const marqueeTrack = document.getElementById('rulesMarqueeTrack');
+      if (marqueeTrack) {
+        const sep = ' \u00a0\u00a0\u00a0/\u00a0\u00a0\u00a0 ';
+        const spans = marqueeTrack.querySelectorAll('span');
+        if (spans[0]) spans[0].textContent = bannerText + sep;
+        if (spans[1]) spans[1].textContent = bannerText + sep;
+      }
+
       const section = document.getElementById('room-consent-summary');
       if (section) {
         section.setAttribute('data-rules-version', ver);
         section.setAttribute('data-rules-effective-date', effIso);
+        section.setAttribute('data-rules-banner', bannerText);
+        section.setAttribute('data-rules-policy-note', policyNote);
       }
 
       const summaryMeta = document.getElementById('rulesSummaryMeta');
