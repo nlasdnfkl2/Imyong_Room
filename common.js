@@ -1,6 +1,27 @@
 (function (global) {
   'use strict';
 
+  const DEFAULT_ALLOCATION_POLICY = Object.freeze({
+    slotMinutes: 30,
+    maxReservationMinutes: 180,
+    maxPersonalAppendMinutes: 120,
+    dailyMaxReservations: 2,
+    dailyMaxInitialMinutes: 180,
+    peakSingleRoomMaxMinutes: 90,
+    lastMinutePeakRelaxMinutes: 30,
+    dailyMaxAppendSlots: 2,
+    dailyMaxAppendMinutes: 120,
+    dailyMaxTotalMinutes: 300,
+    checkInEarlyMinutes: 30,
+    checkInLateMinutes: 30,
+    extendBeforeEndMinutes: 30,
+    extendAfterEndMinutes: 5,
+    requireCheckInForExtension: true,
+    strictOrphanGapGuard: false,
+    bufferRoomId: '306',
+    roomPriority: ['308', '307', '306']
+  });
+
   const CONFIG = {
     GAS_URL: 'https://script.google.com/macros/s/AKfycbwOW3e1P7ytnEFfPmGA4GMC_EaeOsGD_c0nT_wmQa31kMdFEOtHMJZgf3tHpWlXX-Bh/exec',
     BUG_REPORT_EMAIL: 'nn80300@naver.com',
@@ -16,7 +37,7 @@
     NOTICE_HIDE_KEY: 'imyong_notice_hide_date',
     THEME_KEY: 'imyong_theme_mode',
     THEME_COOKIE_NAME: 'imyong_theme_mode',
-    RULES_VERSION: 'winter_2026_v5_privacy',
+    RULES_VERSION: 'winter_2026_v5_privacy', // rules.html 개정 시 함께 상향
     SAME_DAY_BOOKING_CUTOFF_DATE: '2026-12-23',
     DEFAULT_MAX_ADVANCE_DAYS: 2,
     FIXED_SOLAR_HOLIDAYS_MMDD: new Set(['01-01', '03-01', '05-05', '06-06', '08-15', '10-03', '10-09', '12-25']),
@@ -32,6 +53,12 @@
       reason: '계절학기 운영 시간', ruleType: 'seasonal'
     }
   };
+
+  // Code.gs의 listRooms/getOptimalTimeSlots 응답 policy로 실시간 동기화
+  const runtimeAllocationPolicy = Object.assign({}, DEFAULT_ALLOCATION_POLICY, {
+    roomPriority: DEFAULT_ALLOCATION_POLICY.roomPriority.slice()
+  });
+  global.IMYONG_POLICY = runtimeAllocationPolicy;
 
   const TIME_SLOTS = [];
   for (let m = 0; m < 24 * 60; m += 30) {
@@ -824,6 +851,130 @@
         max-height: 18vh;
         margin: 0;
       }
+      /* ───── 공용 토스트 & 자투리 30분 / 피크 / 추천 배지 ───── */
+      .neo-toast-stack {
+        position: fixed;
+        top: max(14px, env(safe-area-inset-top));
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 28000;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        width: min(480px, calc(100vw - 28px));
+        pointer-events: none;
+      }
+      .neo-toast {
+        pointer-events: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 11px 13px;
+        border: 3px solid #0C0C0C;
+        border-radius: 0;
+        box-shadow: 4px 4px 0 #0C0C0C;
+        background: #FFFFFF;
+        color: #0C0C0C;
+        font-size: 0.82rem;
+        font-weight: 800;
+        line-height: 1.45;
+      }
+      .neo-toast.is-info {
+        background: #FFDE00;
+        color: #0C0C0C;
+      }
+      .neo-toast.is-ok {
+        background: #FFFFFF;
+        color: #0C0C0C;
+      }
+      .neo-toast.is-warn {
+        background: #FEE2E2;
+        color: #7F1D1D;
+        border-color: #DC2626;
+      }
+      .neo-toast.is-error {
+        background: #DC2626;
+        color: #FFFFFF;
+        border-color: #0C0C0C;
+      }
+      html.neo-dark .neo-toast.is-ok {
+        background: #141414;
+        color: #F5F5F0;
+        border-color: #F5F5F0;
+        box-shadow: 4px 4px 0 #FFDE00;
+      }
+      html.neo-dark .neo-toast.is-warn {
+        background: #2A1010;
+        color: #FECACA;
+        border-color: #EF4444;
+        box-shadow: 4px 4px 0 #EF4444;
+      }
+      .neo-toast-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 0.78rem;
+        font-weight: 900;
+        letter-spacing: 0.02em;
+      }
+      .neo-toast-close,
+      .neo-toast-action {
+        padding: 3px 8px;
+        border: 2px solid #0C0C0C;
+        border-radius: 0;
+        background: #FFFFFF;
+        color: #0C0C0C;
+        font-family: inherit;
+        font-size: 0.72rem;
+        font-weight: 900;
+        cursor: pointer;
+      }
+      .neo-toast-action {
+        background: #FFDE00;
+        color: #0C0C0C;
+        align-self: flex-start;
+      }
+      .neo-orphan-banner {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 9px 11px;
+        border: 2px solid var(--neo-red-line, #DC2626);
+        border-radius: 0;
+        background: var(--neo-red-soft, #FEE2E2);
+        color: var(--neo-red-text, #7F1D1D);
+        font-size: 0.8rem;
+        font-weight: 800;
+        line-height: 1.45;
+      }
+      .neo-orphan-banner-title {
+        font-size: 0.76rem;
+        font-weight: 900;
+        letter-spacing: 0.02em;
+      }
+      .neo-peak-badge {
+        display: inline-block;
+        padding: 2px 6px;
+        border: 2px solid var(--neo-red-line, #DC2626);
+        border-radius: 0;
+        background: var(--neo-red-soft, #FEE2E2);
+        color: var(--neo-red-text, #7F1D1D);
+        font-size: 0.7rem;
+        font-weight: 900;
+        line-height: 1.2;
+      }
+      .neo-rec-badge {
+        display: inline-block;
+        padding: 2px 6px;
+        border: 2px solid #0C0C0C;
+        border-radius: 0;
+        background: #FFDE00;
+        color: #0C0C0C;
+        font-size: 0.7rem;
+        font-weight: 900;
+        line-height: 1.2;
+      }
       @media (max-width: 600px) {
         button.neo-theme-toggle-btn,
         button.neo-bug-report-btn,
@@ -852,7 +1003,8 @@
         .neo-bug-report-btn,
         .neo-kaeru-toggle-btn,
         .neo-ext-fab,
-        .neo-focus-overlay { display: none !important; }
+        .neo-focus-overlay,
+        .neo-toast-stack { display: none !important; }
       }
     `;
     document.head.appendChild(style);
@@ -949,6 +1101,100 @@
         openModals[0].classList.remove('is-open');
         syncThemeToggleLayout();
       }
+    });
+  }
+
+  /* ───── 공용 토스트 & 자투리 30분 경고 배너 ───── */
+  function ensureToastStack() {
+    ensureThemeStyles();
+    let stack = document.getElementById('neoToastStack');
+    if (!stack && document.body) {
+      stack = document.createElement('div');
+      stack.id = 'neoToastStack';
+      stack.className = 'neo-toast-stack';
+      stack.setAttribute('aria-live', 'polite');
+      document.body.appendChild(stack);
+    }
+    return stack;
+  }
+
+  function showToast(message, opts = {}) {
+    const stack = ensureToastStack();
+    if (!stack) return null;
+    const {
+      title = '',
+      type = 'info',
+      durationMs = 4500,
+      actionLabel = '',
+      onAction = null
+    } = typeof opts === 'string' ? { type: opts } : (opts || {});
+
+    const toast = document.createElement('div');
+    toast.className = `neo-toast is-${['info', 'ok', 'warn', 'error'].includes(type) ? type : 'info'}`;
+    toast.setAttribute('role', type === 'warn' || type === 'error' ? 'alert' : 'status');
+
+    const head = document.createElement('div');
+    head.className = 'neo-toast-head';
+    const titleSpan = document.createElement('span');
+    titleSpan.textContent = title || (type === 'warn' ? '주의 안내' : type === 'error' ? '오류' : type === 'ok' ? '완료' : '안내');
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'neo-toast-close';
+    closeBtn.textContent = '닫기';
+    const removeToast = () => { if (toast.parentNode) toast.parentNode.removeChild(toast); };
+    closeBtn.addEventListener('click', removeToast);
+    head.appendChild(titleSpan);
+    head.appendChild(closeBtn);
+    toast.appendChild(head);
+
+    const body = document.createElement('div');
+    body.textContent = String(message || '');
+    toast.appendChild(body);
+
+    if (actionLabel && typeof onAction === 'function') {
+      const actBtn = document.createElement('button');
+      actBtn.type = 'button';
+      actBtn.className = 'neo-toast-action';
+      actBtn.textContent = actionLabel;
+      actBtn.addEventListener('click', () => {
+        try { onAction(); } finally { removeToast(); }
+      });
+      toast.appendChild(actBtn);
+    }
+
+    stack.appendChild(toast);
+    if (durationMs > 0) setTimeout(removeToast, durationMs);
+    return toast;
+  }
+
+  function buildOrphanGapBannerHtml(warning) {
+    if (!warning || (!warning.message && !(warning.ranges && warning.ranges.length))) return '';
+    const msg = warning.message || `자투리 30분(${(warning.ranges || []).join(', ')})이 발생합니다.`;
+    const rec = warning.recommendedRoomId ? `추천 대체 호실: ${escapeHtml(normalizeRoomId(warning.recommendedRoomId))}호` : '';
+    return `
+      <div class="neo-orphan-banner" role="alert">
+        <div class="neo-orphan-banner-title">자투리 시간 주의</div>
+        <div>${escapeHtml(msg)}</div>
+        ${rec ? `<div><strong>${rec}</strong></div>` : ''}
+      </div>`;
+  }
+
+  function showOrphanGapWarning(warning, opts = {}) {
+    if (!warning || !warning.message) return null;
+    const container = opts.container || (opts.containerId ? document.getElementById(opts.containerId) : null);
+    if (container) {
+      container.innerHTML = buildOrphanGapBannerHtml(warning);
+    }
+    return showToast(warning.message, {
+      title: '자투리 30분 안내',
+      type: 'warn',
+      durationMs: Number(opts.durationMs || 7000),
+      actionLabel: opts.actionLabel || (warning.recommendedRoomId && typeof opts.onSelectRoom === 'function'
+        ? `${normalizeRoomId(warning.recommendedRoomId)}호 선택`
+        : ''),
+      onAction: warning.recommendedRoomId && typeof opts.onSelectRoom === 'function'
+        ? () => opts.onSelectRoom(normalizeRoomId(warning.recommendedRoomId))
+        : null
     });
   }
 
@@ -1382,16 +1628,89 @@
     });
   }
 
-  /* ───── 기본 유틸 ───── */
+  /* ───── 기본 유틸 & 시간대/정책 포맷터 ───── */
   function escapeHtml(str) {
     return String(str || '')
       .replace(/&/g, '&amp;').replace(/</g, '&lt;')
       .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
-  function toMin(hhmm) { const [h, m] = String(hhmm || '').split(':').map(Number); return (h || 0) * 60 + (m || 0); }
+  function normalizeRoomId(raw) {
+    return String(raw || '').replace(/호$/, '').replace(/^ROOM_/i, '').trim();
+  }
+  function parseDaysOfWeek(raw) {
+    if (Array.isArray(raw)) {
+      return raw.map(Number).filter(n => Number.isInteger(n) && n >= 0 && n <= 6);
+    }
+    if (raw === null || raw === undefined) return [];
+    const str = String(raw).trim();
+    if (!str) return [];
+    return str
+      .split(',')
+      .map(x => x.trim())
+      .filter(x => x !== '')
+      .map(Number)
+      .filter(n => Number.isInteger(n) && n >= 0 && n <= 6);
+  }
+  function toMin(hhmm) {
+    const [h, m] = String(hhmm || '').split(':').map(Number);
+    return (h || 0) * 60 + (m || 0);
+  }
+  function normalizeEndMin(startTime, endTime) {
+    const sMin = toMin(startTime);
+    let eMin = toMin(endTime);
+    // Google Sheets가 '24:00'을 '00:00'으로 변환하는 경우 보정
+    if (eMin === 0 && sMin > 0) eMin = 24 * 60;
+    return eMin;
+  }
   function minsToHhmm(mins) {
     const c = Math.max(0, Math.min(24 * 60, Number(mins) || 0));
     return `${String(Math.floor(c / 60)).padStart(2, '0')}:${String(c % 60).padStart(2, '0')}`;
+  }
+  function formatTimeRange(startTime, endTime) {
+    const s = String(startTime || '').trim();
+    const eMin = normalizeEndMin(s, endTime);
+    const e = Number.isFinite(eMin) && eMin > 0 ? minsToHhmm(eMin) : String(endTime || '').trim();
+    return `${s} ~ ${e}`;
+  }
+  function formatDurationKo(minutes) {
+    const m = Math.max(0, Math.round(Number(minutes) || 0));
+    if (m === 0) return '0분';
+    const h = Math.floor(m / 60);
+    const rem = m % 60;
+    if (h > 0 && rem > 0) return `${h}시간 ${rem}분`;
+    if (h > 0) return `${h}시간`;
+    return `${rem}분`;
+  }
+  function formatQuotaLine(quota) {
+    if (!quota) return '';
+    const initCountRemain = Math.max(0, Number(quota.initialMaxCount || 0) - Number(quota.initialCount || 0));
+    return [
+      `정규 잔여 ${initCountRemain}회(${formatDurationKo(quota.initialRemainingMinutes)})`,
+      `당일추가 잔여 ${Math.max(0, Number(quota.appendMaxCount || 0) - Number(quota.appendCount || 0))}회(${formatDurationKo(quota.appendRemainingMinutes)})`,
+      `단독개방 잔여 ${formatDurationKo(quota.peakRemainingMinutes)}`,
+      `합산 잔여 ${formatDurationKo(quota.totalRemainingMinutes)}`
+    ].join(' · ');
+  }
+  function setAllocationPolicy(policy) {
+    if (policy && typeof policy === 'object') {
+      Object.assign(runtimeAllocationPolicy, policy);
+      if (Array.isArray(policy.roomPriority)) {
+        runtimeAllocationPolicy.roomPriority = policy.roomPriority.map(normalizeRoomId).filter(Boolean);
+      }
+      global.IMYONG_POLICY = runtimeAllocationPolicy;
+    }
+    return getAllocationPolicy();
+  }
+  function getAllocationPolicy() {
+    return Object.assign({}, runtimeAllocationPolicy, {
+      roomPriority: Array.isArray(runtimeAllocationPolicy.roomPriority)
+        ? runtimeAllocationPolicy.roomPriority.slice()
+        : DEFAULT_ALLOCATION_POLICY.roomPriority.slice()
+    });
+  }
+  function getPolicySummaryText(policy) {
+    const p = policy || runtimeAllocationPolicy;
+    return `정규 1일 ${p.dailyMaxReservations}회 · 총 ${formatDurationKo(p.dailyMaxInitialMinutes)} / 단독 개방 최대 ${formatDurationKo(p.peakSingleRoomMaxMinutes)} / 당일 추가 ${p.dailyMaxAppendSlots}회 · ${formatDurationKo(p.dailyMaxAppendMinutes)} (합산 ${formatDurationKo(p.dailyMaxTotalMinutes)})`;
   }
   function todayIso() {
     const d = new Date();
@@ -1427,7 +1746,7 @@
     const today = todayIso();
     if (r.date < today) return true;
     if (r.date > today) return false;
-    return toMin(r.endTime) <= nowMinutes();
+    return normalizeEndMin(r.startTime, r.endTime) <= nowMinutes();
   }
   function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
@@ -1569,6 +1888,13 @@
         pushBugLog('api.parse', '서버 응답 형식 오류', payload.action || '');
         return { ok: false, error: '서버 응답 형식 오류' };
       }
+      if (json && json.ok !== false) {
+        if (json.policy && typeof json.policy === 'object') {
+          setAllocationPolicy(json.policy);
+        } else if (json.allocation && json.allocation.policy && typeof json.allocation.policy === 'object') {
+          setAllocationPolicy(json.allocation.policy);
+        }
+      }
       if (json && json.ok === false) {
         pushBugLog('api.error', json.error || '요청 실패', payload.action || '');
       }
@@ -1585,21 +1911,45 @@
     }
   }
 
+  async function fetchOptimalTimeSlots(date, durationMinutes = 90, preferredStart = '') {
+    const payload = {
+      action: 'getOptimalTimeSlots',
+      date: String(date || todayIso()).trim(),
+      durationMinutes: Number(durationMinutes || 90)
+    };
+    if (preferredStart) payload.preferredStart = String(preferredStart).trim();
+    return callApi(payload, { includeToken: false, handleAuthError: false, cacheBust: true });
+  }
+
+  async function fetchMyDailyQuota(date) {
+    const payload = {
+      action: 'getMyDailyQuota',
+      date: String(date || todayIso()).trim()
+    };
+    return callApi(payload, { includeToken: true, handleAuthError: true, cacheBust: true });
+  }
+
   function classifyApiError(rawError, kind = 'reservation') {
     const msg = String(rawError || '요청을 처리하지 못했습니다.').trim();
-    if (/중복|이미 예약|겹치|충돌|conflict|overlap/i.test(msg)) {
+    if (/자투리\s*30분/.test(msg)) {
+      return { tag: '시간대 배치 경고', level: 'is-warn', detail: msg };
+    }
+    if (/동일 시간대에 이미|중복|이미 예약|이미 해당 시간대|겹치|충돌|conflict|overlap/i.test(msg)) {
       return { tag: '중복 예약', level: 'is-error', detail: msg };
     }
-    if (/계절학기|대학원|차단|사용 불가|휴일|block/i.test(msg)) {
+    if (/계절학기|대학원|차단|사용 불가|휴일|긴급|block/i.test(msg)) {
       return { tag: '이용 제한', level: 'is-error', detail: msg };
     }
     if (/비밀번호|학번|일치|틀렸|invalid|credential/i.test(msg)) {
       return { tag: '인증 불일치', level: 'is-error', detail: msg };
     }
+    if (/입실 인증을 완료한|연장할 수 없/.test(msg)) {
+      return { tag: '연장 제한', level: 'is-error', detail: msg };
+    }
     if (/gps|위치|반경|거리|정확도|100m|location/i.test(msg)) {
       return { tag: 'GPS 검증 실패', level: 'is-error', detail: msg };
     }
-    if (/기간|최대|인원|횟수|제한|limit|quota/i.test(msg)) {
+    if (/단독 개방|혼잡|피크|이미 지난 시간대|현재 시간 블록|기간|최대|인원|횟수|잔여|제한|limit|quota/i.test(msg)) {
       return { tag: '규칙 제한', level: 'is-error', detail: msg };
     }
     if (/권한|세션|만료|인증|auth|token/i.test(msg)) {
@@ -1735,7 +2085,7 @@
     window.location.replace('index.html?logout=1');
   }
 
-  /* ───── 공휴일 / 차단 규칙 / 예약 유틸 ───── */
+  /* ───── 공휴일 / 차단 규칙 / 배분 추천 / 예약 유틸 ───── */
   function isKoreanHoliday(dateStr) {
     const s = String(dateStr || '').trim();
     if (!s) return false;
@@ -1761,39 +2111,40 @@
 
   function getEffectiveBlocks(rawBlocks) {
     const list = Array.isArray(rawBlocks) ? rawBlocks.slice() : [];
-    const hasSeasonal = list.some(b => String(b.ruleType || '') === 'seasonal' && String(b.roomId || '') === '307');
-    const hasGrad = list.some(b => String(b.roomId || '') === '308' && String(b.startDate || '') === CONFIG.GRAD_SCHOOL_308_BLOCK.startDate);
+    const hasSeasonal = list.some(b => String(b.ruleType || '') === 'seasonal' && normalizeRoomId(b.roomId) === '307');
+    const hasGrad = list.some(b => normalizeRoomId(b.roomId) === '308' && String(b.startDate || '') === CONFIG.GRAD_SCHOOL_308_BLOCK.startDate);
     if (!hasSeasonal) list.push(CONFIG.SEASONAL_DEFAULT_RULE);
     if (!hasGrad) list.push(CONFIG.GRAD_SCHOOL_308_BLOCK);
     return list;
   }
 
   function doesBlockMatchDate(b, dateStr) {
-    if (isKoreanHoliday(dateStr)) return false;
-    const rid = String(b.roomId || '').trim();
+    if (!b) return false;
     const ruleType = String(b.ruleType || '').trim();
+    // 공휴일은 일반/수업 제한 해제, 관리자 긴급 폐쇄(force_block)만 유지
+    if (isKoreanHoliday(dateStr) && ruleType !== 'force_block') return false;
+    const rid = String(b.roomId || '').trim();
     const reason = String(b.reason || '').trim();
     const dow = getDayOfWeek(dateStr);
     const sDate = String(b.startDate || '').trim();
     const eDate = String(b.endDate || '').trim();
     if (sDate && dateStr < sDate) return false;
     if (eDate && dateStr > eDate) return false;
-    if (((rid === '308' && /대학원/.test(reason)) || ruleType === 'grad_school') && dow === 0) return false;
-    const rawDays = String(b.daysOfWeek || '').trim();
-    if (rawDays) {
-      const days = rawDays.split(',').map(x => Number(x.trim())).filter(Number.isFinite);
+    if (((normalizeRoomId(rid) === '308' && /대학원/.test(reason)) || ruleType === 'grad_school') && dow === 0) return false;
+    const days = parseDaysOfWeek(b.daysOfWeek);
+    if (days.length > 0) {
       if (!days.includes(dow)) return false;
-    } else if (ruleType === 'seasonal' && rid === '307' && dow === 0) {
+    } else if (ruleType === 'seasonal' && normalizeRoomId(rid) === '307' && dow === 0) {
       return false;
     }
     return true;
   }
 
   function getMatchingBlocks(rawBlocks, roomId, dateStr) {
-    if (isKoreanHoliday(dateStr)) return [];
-    const rid = String(roomId);
+    const rid = normalizeRoomId(roomId);
     return getEffectiveBlocks(rawBlocks).filter(b => {
-      const br = String(b.roomId || '').trim();
+      const brRaw = String(b.roomId || '').trim();
+      const br = brRaw.toUpperCase() === 'ALL' ? 'ALL' : normalizeRoomId(brRaw);
       if (br && br !== 'ALL' && br !== rid) return false;
       return doesBlockMatchDate(b, dateStr);
     });
@@ -1805,7 +2156,11 @@
       const bs = String(b.startTime || '').trim();
       const be = String(b.endTime || '').trim();
       if (!bs || !be || !slotStart || !slotEnd) return String(b.reason || '사용 불가');
-      if (toMin(slotStart) < toMin(be) && toMin(slotEnd) > toMin(bs)) return String(b.reason || '사용 불가');
+      const sMin = toMin(slotStart);
+      const eMin = normalizeEndMin(slotStart, slotEnd);
+      const bsMin = toMin(bs);
+      const beMin = normalizeEndMin(bs, be);
+      if (sMin < beMin && eMin > bsMin) return String(b.reason || '사용 불가');
     }
     return '';
   }
@@ -1818,14 +2173,12 @@
   }
 
   function isFullDayBlocked(rawBlocks, roomId, date) {
-    if (isKoreanHoliday(date)) return false;
     const hits = getMatchingBlocks(rawBlocks, roomId, date);
     if (hits.some(b => !String(b.startTime || '').trim() || !String(b.endTime || '').trim())) return true;
     return TIME_SLOTS.every(s => !!findBlockReason(rawBlocks, roomId, date, s, minsToHhmm(toMin(s) + 30)));
   }
 
   function getDayBlockSummary(rawBlocks, roomId, date) {
-    if (isKoreanHoliday(date)) return '';
     const hits = getMatchingBlocks(rawBlocks, roomId, date);
     return Array.from(new Set(hits.map(b => formatBlockLabel(b.reason)))).join(' · ');
   }
@@ -1855,20 +2208,267 @@
     const mySid = String(user.studentId || '').trim();
     return !!(mySid && parseParticipantIds(res).includes(mySid));
   }
-  function canExtendReservation(r, rawBlocks, reservations) {
-    if (isReservationEnded(r)) return false;
-    const endMin = toMin(r.endTime);
-    const nextEndMin = endMin + 30;
-    if (nextEndMin > 24 * 60 || nextEndMin - toMin(r.startTime) > 180) return false;
-    const nextEndStr = minsToHhmm(nextEndMin);
-    if (findBlockReason(rawBlocks, r.roomId, r.date, r.endTime, nextEndStr)) return false;
-    if (!Array.isArray(reservations)) return true;
-    return !reservations.some(x => {
-      if (!x || x.resId === r.resId) return false;
-      if (x.status && /cancel|취소|reject|반려/i.test(String(x.status))) return false;
-      if (String(x.roomId) !== String(r.roomId) || x.date !== r.date) return false;
-      return toMin(x.startTime) < nextEndMin && toMin(x.endTime) > endMin;
-    });
+
+  function hasUserTimeConflict(reservations, user, date, startTime, endTime, excludeResId = '') {
+    if (!Array.isArray(reservations) || !date || !startTime || !endTime) return null;
+    const sMin = toMin(startTime);
+    const eMin = normalizeEndMin(startTime, endTime);
+    const uid = getUserIdentifier_(user);
+    for (let i = 0; i < reservations.length; i++) {
+      const r = reservations[i];
+      if (!r || (excludeResId && String(r.resId) === String(excludeResId))) continue;
+      if (r.status && /cancel|취소|reject|반려/i.test(String(r.status))) continue;
+      if (String(r.date || '') !== String(date)) continue;
+      const owned = isReservationOwner(r, user) || (uid && String(r.userId || '').trim() === uid);
+      if (!owned) continue;
+      const rs = toMin(r.startTime);
+      const re = normalizeEndMin(r.startTime, r.endTime);
+      if (sMin < re && eMin > rs) return r;
+    }
+    return null;
+  }
+
+  function parseLocalDateTimeMs(dateIso, hhmm, startTimeForEnd) {
+    const d = String(dateIso || '').trim();
+    if (!d) return NaN;
+    const [y, m, day] = d.split('-').map(Number);
+    if (![y, m, day].every(Number.isFinite)) return NaN;
+    const mins = startTimeForEnd !== undefined ? normalizeEndMin(startTimeForEnd, hhmm) : toMin(hhmm);
+    return new Date(y, m - 1, day, 0, mins, 0, 0).getTime();
+  }
+
+  function getExtendEligibility(r, rawBlocks, reservations, opts = {}) {
+    const policy = getAllocationPolicy();
+    const step = Number(policy.slotMinutes || 30);
+    const beforeMin = Number(policy.extendBeforeEndMinutes || 30);
+    const afterMin = Number(policy.extendAfterEndMinutes || 5);
+    const isAdmin = typeof opts.isAdmin === 'boolean' ? opts.isAdmin : false;
+    const enforceWindow = opts.enforceWindow === true;
+
+    if (!r || !r.date || !r.startTime || !r.endTime) {
+      return { canExtend: false, reason: '예약 정보 없음', nextEndTime: '', inWindow: false, graceActive: false, windowStartMs: NaN, windowEndMs: NaN };
+    }
+
+    const endMin = normalizeEndMin(r.startTime, r.endTime);
+    const nextEndMin = endMin + step;
+    const nextEndStr = nextEndMin <= 24 * 60 ? minsToHhmm(nextEndMin) : '';
+    const endMs = parseLocalDateTimeMs(r.date, r.endTime, r.startTime);
+    const windowStartMs = endMs - beforeMin * 60 * 1000;
+    const windowEndMs = endMs + afterMin * 60 * 1000;
+    const nowMs = Number.isFinite(opts.nowMs) ? opts.nowMs : Date.now();
+    const inWindow = Number.isFinite(endMs) && nowMs >= windowStartMs && nowMs <= windowEndMs;
+    const graceActive = Number.isFinite(endMs) && nowMs > endMs && nowMs <= windowEndMs;
+
+    if (!isAdmin && Number.isFinite(endMs) && nowMs > windowEndMs) {
+      return { canExtend: false, reason: '종료된 예약', nextEndTime: nextEndStr, inWindow, graceActive, windowStartMs, windowEndMs };
+    }
+    if (!isAdmin && policy.requireCheckInForExtension && r.checkInStatus !== undefined && String(r.checkInStatus || 'pending').trim() !== 'checked_in') {
+      return { canExtend: false, reason: '입실 후 연장 가능', nextEndTime: nextEndStr, inWindow, graceActive, windowStartMs, windowEndMs };
+    }
+    if (!isAdmin && enforceWindow && !inWindow) {
+      return {
+        canExtend: false,
+        reason: nowMs < windowStartMs ? `종료 ${beforeMin}분 전부터 가능` : '연장 가능 시간 지남',
+        nextEndTime: nextEndStr,
+        inWindow,
+        graceActive,
+        windowStartMs,
+        windowEndMs
+      };
+    }
+    if (nextEndMin > 24 * 60) {
+      return { canExtend: false, reason: '24:00 종료', nextEndTime: '', inWindow, graceActive, windowStartMs, windowEndMs };
+    }
+
+    const rEndDisplay = minsToHhmm(endMin);
+    const blockReason = findBlockReason(rawBlocks, r.roomId, r.date, rEndDisplay, nextEndStr);
+    if (blockReason) {
+      return { canExtend: false, reason: formatBlockLabel(blockReason), nextEndTime: nextEndStr, inWindow, graceActive, windowStartMs, windowEndMs };
+    }
+
+    if (Array.isArray(reservations)) {
+      const roomConflict = reservations.some(x => {
+        if (!x || x.resId === r.resId) return false;
+        if (x.status && /cancel|취소|reject|반려/i.test(String(x.status))) return false;
+        if (normalizeRoomId(x.roomId) !== normalizeRoomId(r.roomId) || x.date !== r.date) return false;
+        return toMin(x.startTime) < nextEndMin && normalizeEndMin(x.startTime, x.endTime) > endMin;
+      });
+      if (roomConflict) {
+        return { canExtend: false, reason: '다음 시간대 예약 있음', nextEndTime: nextEndStr, inWindow, graceActive, windowStartMs, windowEndMs };
+      }
+      if (!isAdmin && (r.isOwner || r.userId)) {
+        const ownerUser = opts.user || (r.userId ? { userId: r.userId } : null);
+        const selfConflict = ownerUser ? hasUserTimeConflict(reservations, ownerUser, r.date, rEndDisplay, nextEndStr, r.resId) : null;
+        if (selfConflict) {
+          return {
+            canExtend: false,
+            reason: `타 호실 예약 중복 (${normalizeRoomId(selfConflict.roomId)}호)`,
+            nextEndTime: nextEndStr,
+            inWindow,
+            graceActive,
+            windowStartMs,
+            windowEndMs
+          };
+        }
+      }
+    }
+
+    return { canExtend: true, reason: '', nextEndTime: nextEndStr, inWindow, graceActive, windowStartMs, windowEndMs };
+  }
+
+  function canExtendReservation(r, rawBlocks, reservations, opts = {}) {
+    return getExtendEligibility(r, rawBlocks, reservations, opts).canExtend;
+  }
+
+  function calcPeakMinutesFromAllocation(startTime, endTime, allocation) {
+    if (!allocation || !Array.isArray(allocation.slots)) return 0;
+    const sMin = toMin(startTime);
+    const eMin = normalizeEndMin(startTime, endTime);
+    const step = Number((allocation.policy && allocation.policy.slotMinutes) || runtimeAllocationPolicy.slotMinutes || 30);
+    let peakMin = 0;
+    for (let i = 0; i < allocation.slots.length; i++) {
+      const sl = allocation.slots[i];
+      const slStart = toMin(sl.startTime);
+      const slEnd = normalizeEndMin(sl.startTime, sl.endTime);
+      if (slStart >= sMin && slEnd <= eMin && sl.isSingleRoomPeak) {
+        peakMin += step;
+      }
+    }
+    return peakMin;
+  }
+
+  function isSingleRoomPeakRange(startTime, endTime, allocation) {
+    return calcPeakMinutesFromAllocation(startTime, endTime, allocation) > 0;
+  }
+
+  function calcClientOrphanGap(roomId, startTime, endTime, allocation) {
+    if (!allocation || !Array.isArray(allocation.slots) || !allocation.slots.length) {
+      return { count: 0, orphanCount: 0, ranges: [], orphanRanges: [], isAdjacentPacked: false, recommendedRoomId: '', message: '' };
+    }
+    const rid = normalizeRoomId(roomId);
+    const sMin = toMin(startTime);
+    const eMin = normalizeEndMin(startTime, endTime);
+    const policy = allocation.policy || runtimeAllocationPolicy;
+    const step = Number(policy.slotMinutes || 30);
+    const priority = Array.isArray(policy.roomPriority)
+      ? policy.roomPriority.map(normalizeRoomId)
+      : DEFAULT_ALLOCATION_POLICY.roomPriority.slice();
+
+    const byStart = Object.create(null);
+    for (let i = 0; i < allocation.slots.length; i++) {
+      const sl = allocation.slots[i];
+      byStart[toMin(sl.startTime)] = sl;
+    }
+
+    const isFree = (targetRoom, tMin) => {
+      if (tMin < 0 || tMin >= 24 * 60) return false;
+      const sl = byStart[tMin];
+      if (!sl || !Array.isArray(sl.freeRoomIds)) return false;
+      return sl.freeRoomIds.map(normalizeRoomId).includes(targetRoom);
+    };
+
+    const getOrphanForRoom = (targetRoom) => {
+      const b1 = isFree(targetRoom, sMin - step);
+      const b2 = isFree(targetRoom, sMin - step * 2);
+      const a1 = isFree(targetRoom, eMin);
+      const a2 = isFree(targetRoom, eMin + step);
+      const ranges = [];
+      if (b1 && !b2) ranges.push(`${minsToHhmm(sMin - step)}~${minsToHhmm(sMin)}`);
+      if (a1 && !a2) ranges.push(`${minsToHhmm(eMin)}~${minsToHhmm(eMin + step)}`);
+      return { orphanCount: ranges.length, orphanRanges: ranges, isAdjacentPacked: (!b1 || !a1) };
+    };
+
+    const canFitRoom = (targetRoom) => {
+      if (eMin <= sMin) return false;
+      for (let t = sMin; t < eMin; t += step) {
+        if (!isFree(targetRoom, t)) return false;
+      }
+      return true;
+    };
+
+    const cur = getOrphanForRoom(rid);
+    let altRoomId = '';
+    if (cur.orphanCount > 0) {
+      const alt = priority.find(cand => cand !== rid && canFitRoom(cand) && getOrphanForRoom(cand).orphanCount === 0);
+      if (alt) altRoomId = alt;
+    }
+
+    const message = cur.orphanCount > 0
+      ? `${rid}호 예약 시 자투리 ${step}분(${cur.orphanRanges.join(', ')})이 발생합니다.` +
+        (altRoomId ? ` 대신 ${altRoomId}호를 선택하면 빈 시간 효율이 더 좋습니다.` : ' 가능하면 기존 예약이나 수업 경계에 붙여 예약해 주세요.')
+      : '';
+
+    return {
+      count: cur.orphanCount,
+      orphanCount: cur.orphanCount,
+      ranges: cur.orphanRanges,
+      orphanRanges: cur.orphanRanges,
+      isAdjacentPacked: cur.isAdjacentPacked,
+      recommendedRoomId: altRoomId,
+      message
+    };
+  }
+
+  function getRecommendedRoomCandidates(roomIds, startTime, endTime, allocation) {
+    const policy = (allocation && allocation.policy) || runtimeAllocationPolicy;
+    const priority = Array.isArray(policy.roomPriority)
+      ? policy.roomPriority.map(normalizeRoomId)
+      : DEFAULT_ALLOCATION_POLICY.roomPriority.slice();
+    const list = (Array.isArray(roomIds) && roomIds.length ? roomIds : priority).map(normalizeRoomId);
+    if (!allocation || !Array.isArray(allocation.slots) || !allocation.slots.length) {
+      return list
+        .slice()
+        .sort((a, b) => priority.indexOf(a) - priority.indexOf(b))
+        .map(rid => ({ roomId: rid, score: 0, orphanCount: 0, orphanRanges: [], isAdjacentPacked: false }));
+    }
+
+    const sMin = toMin(startTime);
+    const eMin = normalizeEndMin(startTime, endTime);
+    const step = Number(policy.slotMinutes || 30);
+    if (!Number.isFinite(sMin) || !Number.isFinite(eMin) || eMin <= sMin) return [];
+
+    const byStart = Object.create(null);
+    allocation.slots.forEach(sl => { byStart[toMin(sl.startTime)] = sl; });
+
+    const isFree = (targetRoom, tMin) => {
+      if (tMin < 0 || tMin >= 24 * 60) return false;
+      const sl = byStart[tMin];
+      return !!(sl && Array.isArray(sl.freeRoomIds) && sl.freeRoomIds.map(normalizeRoomId).includes(targetRoom));
+    };
+
+    const candidates = [];
+    for (let i = 0; i < list.length; i++) {
+      const rid = list[i];
+      let canFit = true;
+      for (let t = sMin; t < eMin; t += step) {
+        if (!isFree(rid, t)) { canFit = false; break; }
+      }
+      if (!canFit) continue;
+
+      const gap = calcClientOrphanGap(rid, startTime, endTime, allocation);
+      let score = 0;
+      if (gap.orphanCount === 0) score += 30;
+      else if (gap.orphanCount === 1) score += 10;
+      else score -= 20;
+      if (gap.isAdjacentPacked) score += 5;
+
+      const prioIdx = priority.indexOf(rid);
+      if (prioIdx === 0) score += 14;
+      else if (prioIdx === 1) score += 12;
+      else if (prioIdx > 1) score += Math.max(0, 10 - prioIdx * 2);
+
+      candidates.push({
+        roomId: rid,
+        score,
+        orphanCount: gap.orphanCount,
+        orphanRanges: gap.orphanRanges,
+        isAdjacentPacked: gap.isAdjacentPacked,
+        isBufferRoomProtected: rid !== normalizeRoomId(policy.bufferRoomId || '306')
+      });
+    }
+
+    candidates.sort((a, b) => b.score - a.score || priority.indexOf(a.roomId) - priority.indexOf(b.roomId));
+    return candidates;
   }
 
   /* ───── 캘린더(.ics) & 공유 ───── */
@@ -1881,14 +2481,17 @@
   function buildReservationShareText(res) {
     return [
       '[동계 스터디룸 예약]',
-      `강의실: ${res.roomId}호 (우정연수관)`,
-      `일시: ${res.date} ${res.startTime} ~ ${res.endTime}`,
+      `강의실: ${normalizeRoomId(res.roomId)}호 (우정연수관)`,
+      `일시: ${res.date} ${formatTimeRange(res.startTime, res.endTime)}`,
       `예약자: ${res.userName} (${res.memberCount}명)`,
       '입실 인증: 시작 30분 전 ~ 30분 후 (위치 인증 필수)'
     ].join('\n');
   }
   function downloadReservationIcs(r) {
     if (!r) return;
+    const endMin = normalizeEndMin(r.startTime, r.endTime);
+    const endDate = endMin === 24 * 60 ? addDaysIso(r.date, 1) : r.date;
+    const endClock = endMin === 24 * 60 ? '00:00' : minsToHhmm(endMin);
     const lines = [
       'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//WinterStudyRoom//Reservation//KO',
       'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
@@ -1899,32 +2502,35 @@
       `UID:${r.resId || Date.now()}@winter-studyroom`,
       `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').split('.')[0]}Z`,
       `DTSTART;TZID=Asia/Seoul:${formatIcsDateTime(r.date, r.startTime)}`,
-      `DTEND;TZID=Asia/Seoul:${formatIcsDateTime(r.date, r.endTime)}`,
-      `SUMMARY:${escapeIcsText(`[스터디룸] ${r.roomId}호 예약 (${r.memberCount}명)`)}`,
-      `LOCATION:${escapeIcsText(`공주대학교 우정연수관 ${r.roomId}호`)}`,
+      `DTEND;TZID=Asia/Seoul:${formatIcsDateTime(endDate, endClock)}`,
+      `SUMMARY:${escapeIcsText(`[스터디룸] ${normalizeRoomId(r.roomId)}호 예약 (${r.memberCount}명)`)}`,
+      `LOCATION:${escapeIcsText(`공주대학교 우정연수관 ${normalizeRoomId(r.roomId)}호`)}`,
       'END:VEVENT', 'END:VCALENDAR'
     ];
     const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `studyroom_${r.roomId}_${r.date}_${String(r.startTime).replace(':', '')}.ics`;
+    a.download = `studyroom_${normalizeRoomId(r.roomId)}_${r.date}_${String(r.startTime).replace(':', '')}.ics`;
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   function openGoogleCalendar(r) {
     if (!r) return;
+    const endMin = normalizeEndMin(r.startTime, r.endTime);
+    const endDate = endMin === 24 * 60 ? addDaysIso(r.date, 1) : r.date;
+    const endClock = endMin === 24 * 60 ? '00:00' : minsToHhmm(endMin);
     const start = formatIcsDateTime(r.date, r.startTime);
-    const end = formatIcsDateTime(r.date, r.endTime);
-    const text = encodeURIComponent(`[스터디룸] ${r.roomId}호 예약 (${r.memberCount}명)`);
-    const loc = encodeURIComponent(`공주대학교 우정연수관 ${r.roomId}호`);
+    const end = formatIcsDateTime(endDate, endClock);
+    const text = encodeURIComponent(`[스터디룸] ${normalizeRoomId(r.roomId)}호 예약 (${r.memberCount}명)`);
+    const loc = encodeURIComponent(`공주대학교 우정연수관 ${normalizeRoomId(r.roomId)}호`);
     window.open(`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${text}&dates=${start}/${end}&ctz=Asia/Seoul&location=${loc}`, '_blank', 'noopener,noreferrer');
   }
   async function shareReservation(r) {
     if (!r) return;
     const text = buildReservationShareText(r);
     if (navigator.share) {
-      try { await navigator.share({ title: `[스터디룸] ${r.roomId}호 예약`, text }); return 'shared'; }
+      try { await navigator.share({ title: `[스터디룸] ${normalizeRoomId(r.roomId)}호 예약`, text }); return 'shared'; }
       catch (err) { if (err && err.name === 'AbortError') return 'aborted'; }
     }
     const copied = await copyTextWithFallback(text);
@@ -2029,7 +2635,7 @@
     );
   }
 
-  /* ───── 예약 데이터 일괄 조회 ───── */
+  /* ───── 예약 데이터 일괄 조회 (하위 호환 + allocation / myQuota / policy 확장) ───── */
   async function fetchBoardData(opts = {}) {
     const ts = Date.now();
     const callOpts = {
@@ -2037,17 +2643,55 @@
       handleAuthError: opts.handleAuthError !== false,
       includeToken: opts.includeToken !== false
     };
-    const [rRes, bRes, resRes, sRes] = await Promise.all([
+    const resPayload = { action: 'listReservations', _ts: ts };
+    if (opts.date) resPayload.date = String(opts.date).trim();
+    if (Number.isFinite(Number(opts.durationMinutes))) {
+      resPayload.durationMinutes = Number(opts.durationMinutes);
+    }
+
+    const promises = [
       callApi({ action: 'listRooms', _ts: ts }, callOpts),
       callApi({ action: 'listRoomBlocks', _ts: ts }, callOpts),
-      callApi({ action: 'listReservations', _ts: ts }, callOpts),
+      callApi(resPayload, callOpts),
       callApi({ action: 'listSplitRequests', _ts: ts }, callOpts)
-    ]);
+    ];
+
+    // date 필터 없이 allocationDate만 지정하면 전체 예약 목록과 별개로 최적 시간대 정보 조회
+    const needSeparateAllocation = !opts.date && !!opts.allocationDate;
+    if (needSeparateAllocation) {
+      promises.push(fetchOptimalTimeSlots(opts.allocationDate, opts.durationMinutes || 90, opts.preferredStart || ''));
+    }
+    const needSeparateQuota = !opts.date && !!opts.allocationDate && opts.includeQuota === true && callOpts.includeToken && !!getSession();
+    if (needSeparateQuota) {
+      promises.push(fetchMyDailyQuota(opts.allocationDate));
+    }
+
+    const results = await Promise.all(promises);
+    const rRes = results[0];
+    const bRes = results[1];
+    const resRes = results[2];
+    const sRes = results[3];
+    const optRes = needSeparateAllocation ? results[4] : null;
+    const quotaRes = needSeparateQuota ? results[needSeparateAllocation ? 5 : 4] : null;
+
+    const policy = (rRes && rRes.ok && rRes.policy)
+      ? setAllocationPolicy(rRes.policy)
+      : (resRes && resRes.ok && resRes.allocation && resRes.allocation.policy
+        ? setAllocationPolicy(resRes.allocation.policy)
+        : getAllocationPolicy());
+
     return {
       rooms: (rRes && rRes.ok) ? (rRes.rooms || []) : [],
       blocks: (bRes && bRes.ok) ? (bRes.blocks || []) : [],
       reservations: (resRes && resRes.ok) ? (resRes.reservations || []) : [],
       splitRequests: (sRes && sRes.ok) ? (sRes.requests || []) : [],
+      policy,
+      allocation: (resRes && resRes.ok && resRes.allocation)
+        ? resRes.allocation
+        : (optRes && optRes.ok ? optRes : null),
+      myQuota: (resRes && resRes.ok && resRes.myQuota)
+        ? resRes.myQuota
+        : (quotaRes && quotaRes.ok ? quotaRes.quota : null),
       allowedRangeMeta: (rRes && rRes.ok && rRes.minDate && rRes.maxDate)
         ? { minDate: String(rRes.minDate), maxDate: String(rRes.maxDate), maxAdvanceDays: Number(rRes.maxAdvanceDays || 0) }
         : { minDate: '', maxDate: '', maxAdvanceDays: 0 }
@@ -2097,8 +2741,8 @@
       '==============================',
       '  IMYONG STUDYROOM PASS',
       '==============================',
-      `호실: 우정연수관 ${r.roomId || '-'}호`,
-      `일시: ${r.date || '-'} ${r.startTime || '-'} ~ ${r.endTime || '-'}`,
+      `호실: 우정연수관 ${normalizeRoomId(r.roomId) || '-'}호`,
+      `일시: ${r.date || '-'} ${formatTimeRange(r.startTime || '-', r.endTime || '-')}`,
       `예약자: ${r.userName || '-'} (${r.memberCount || 1}명)`,
       `목적: ${purposeTag || '일반 스터디'}`,
       '------------------------------',
@@ -2111,14 +2755,11 @@
   function isCheckoutPassWindow(r, opts = {}) {
     if (opts && opts.manualCheckout) return true;
     if (!r || !r.date || !r.startTime || !r.endTime) return false;
-    const [y, m, d] = String(r.date).split('-').map(Number);
-    const [sh, sm] = String(r.startTime).split(':').map(Number);
-    const [eh, em] = String(r.endTime).split(':').map(Number);
-    if (![y, m, d, sh, sm, eh, em].every(Number.isFinite)) return false;
+    const startMs = parseLocalDateTimeMs(r.date, r.startTime);
+    const endMs = parseLocalDateTimeMs(r.date, r.endTime, r.startTime);
+    if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) return false;
     const now = Date.now();
-    const startMs = new Date(y, m - 1, d, sh, sm, 0, 0).getTime();
-    const endPlus1hMs = new Date(y, m - 1, d, eh, em, 0, 0).getTime() + 60 * 60 * 1000;
-    return now >= startMs && now <= endPlus1hMs;
+    return now >= startMs && now <= endMs + 60 * 60 * 1000;
   }
 
   function ensureQuickToolsDock() {
@@ -2490,10 +3131,10 @@
     if (noticeEl) {
       noticeEl.textContent = manualCheckout
         ? '수동 퇴실 확인 창입니다. 퇴실 항목을 점검하고 영수증을 보관하세요.'
-        : `노출 조건 충족 (이용 ${targetRes.date} ${targetRes.startTime}~${targetRes.endTime}, 퇴실 후 1시간 이내)`;
+        : `노출 조건 충족 (이용 ${targetRes.date} ${formatTimeRange(targetRes.startTime, targetRes.endTime)}, 퇴실 후 1시간 이내)`;
     }
     const roomEl = document.getElementById('neoPassRoom');
-    if (roomEl) roomEl.textContent = `${targetRes.roomId || '-'}호`;
+    if (roomEl) roomEl.textContent = `${normalizeRoomId(targetRes.roomId) || '-'}호`;
     const pre = document.getElementById('neoPassPre');
     if (pre) pre.textContent = buildPassReceiptText(targetRes, opts.purposeTag || '모의면접');
 
@@ -2554,7 +3195,12 @@
         conditionTags: tags
       }, { handleAuthError: false });
       if (statusEl) {
-        statusEl.textContent = res && res.ok ? '서버 저장 완료' : '로컬 저장 완료 (서버 미반영)';
+        if (res && res.ok) statusEl.textContent = '서버 저장 완료';
+        else if (res && /지원하지 않는 action/.test(String(res.error || ''))) {
+          statusEl.textContent = '로컬 저장 완료 (서버 저장 API 미연동)';
+        } else {
+          statusEl.textContent = '로컬 저장 완료 (서버 미반영)';
+        }
       }
     } catch (_) {
       if (statusEl) statusEl.textContent = '로컬 저장 완료 (서버 전송 실패)';
@@ -2604,28 +3250,36 @@
   initAutoUpdate();
 
   global.App = {
-    CONFIG, TIME_SLOTS, END_SLOTS,
+    CONFIG, DEFAULT_ALLOCATION_POLICY, TIME_SLOTS, END_SLOTS,
+    getAllocationPolicy, setAllocationPolicy, getPolicySummaryText,
     getRulesVersion, sanitizeBugUrl,
     getThemeMode, setThemeMode, toggleThemeMode, applyThemeMode, ensureThemeToggleButton, syncThemeToggleLayout,
     isKaeruMode: () => kaeruModeEnabled, toggleKaeruMode, ensureKaeruToggleButton,
     ensureBugReportButton, openBugReportModal, openFeedbackModal, openBugReportFromAlert, buildBugContextSnapshot, formatBugReportText,
+    showToast, buildOrphanGapBannerHtml, showOrphanGapWarning,
     openQuickToolsModal, openFocusClock, closeFocusClock, setQuickTimer, toggleQuickTimer,
     toggleQuickStopwatch, lapQuickStopwatch, resetQuickStopwatch, clearStudyMemo,
     isCheckoutPassWindow, openCheckoutPassModal, copyPassReceipt,
     saveQuickCheckout, simulateRoomConflict, buildPassReceiptText,
-    escapeHtml, toMin, minsToHhmm, todayIso, addDaysIso, getDayOfWeek, nowMinutes, currentBlockHhmm,
+    escapeHtml, normalizeRoomId, parseDaysOfWeek, toMin, normalizeEndMin, minsToHhmm,
+    formatTimeRange, formatDurationKo, formatQuotaLine,
+    todayIso, addDaysIso, getDayOfWeek, nowMinutes, currentBlockHhmm,
     getCurrentAndNextTimeSlots, isReservationEnded, sleep,
     ensureSharedUI, openModal, closeModal, showLoading, hideLoading, showSystemAlert,
     getSession, saveSession, clearSession, isAdminUser,
     getRulesConsentKey, hasAgreedRulesCache, setAgreedRulesCache,
     getOrCreateDeviceToken, collectDeviceFingerprint,
-    callApi, classifyApiError, verifyByPolling, verifyTokenOnServer,
+    callApi, fetchOptimalTimeSlots, fetchMyDailyQuota,
+    classifyApiError, verifyByPolling, verifyTokenOnServer,
     isMobileEnv, getTargetUrl, getDefaultTargetForEnv, navigateWithGuard,
     enforceMaintenanceFromIndex, guardPage, logout,
     isKoreanHoliday, getAllowedDateRange, isDateWithinAllowedRange,
     getEffectiveBlocks, doesBlockMatchDate, getMatchingBlocks, findBlockReason,
     formatBlockLabel, isFullDayBlocked, getDayBlockSummary,
-    parseParticipantIds, isReservationOwner, isMyOrParticipantRes, canExtendReservation,
+    parseParticipantIds, isReservationOwner, isMyOrParticipantRes,
+    hasUserTimeConflict, getExtendEligibility, canExtendReservation,
+    calcPeakMinutesFromAllocation, isSingleRoomPeakRange,
+    calcClientOrphanGap, getRecommendedRoomCandidates,
     downloadReservationIcs, openGoogleCalendar, shareReservation,
     getGeoSample,
     isNoticeWithinPeriod, getNoticeStatusInfo, formatNoticePeriodText,
