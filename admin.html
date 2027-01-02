@@ -42,7 +42,8 @@
 
     .neo-topbar,
     .kpi-grid,
-    .neo-panel {
+    .neo-panel,
+    .util-monitor-card {
       animation: admPanelIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
     .admin-pane:not(.hidden) {
@@ -70,7 +71,7 @@
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 12px;
-      margin-bottom: 16px;
+      margin-bottom: 12px;
     }
     @media (max-width: 960px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 520px) { .kpi-grid { grid-template-columns: 1fr; } }
@@ -114,6 +115,103 @@
     .kpi-label { font-size: 0.78rem; font-weight: 900; }
     .kpi-value { font-size: 1.55rem; font-weight: 900; line-height: 1.15; letter-spacing: -0.02em; }
     .kpi-sub { font-size: 0.74rem; font-weight: 800; color: var(--muted-text); }
+
+    /* 날짜별 가동률(utilizationRate) 모니터링 카드 */
+    .util-monitor-card {
+      background: var(--paper);
+      border: var(--border-thick);
+      border-radius: 0;
+      box-shadow: var(--shadow-sm);
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .util-monitor-card.is-hot {
+      background-color: var(--neo-red-soft);
+      background-image: radial-gradient(rgba(220, 38, 38, 0.12) 1.1px, transparent 1.1px);
+      background-size: 11px 11px;
+      border-color: var(--neo-red-line);
+      color: var(--neo-red-text);
+    }
+    .util-monitor-left {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+      flex: 1 1 260px;
+    }
+    .util-monitor-title {
+      font-size: 0.84rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .util-monitor-meta {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--muted-text);
+    }
+    .util-monitor-card.is-hot .util-monitor-meta {
+      color: var(--neo-red-text);
+    }
+    .util-monitor-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .util-rate-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border: 2px solid var(--black);
+      background: var(--neo-yellow);
+      color: var(--black);
+      font-size: 0.8rem;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+    .util-monitor-card.is-hot .util-rate-badge {
+      background: var(--neo-red-line);
+      color: #fff;
+      border-color: var(--neo-red-line);
+    }
+
+    /* 요일 체크박스 그룹 */
+    .dow-check-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+      background: var(--paper);
+      border: 2px solid var(--black);
+      padding: 6px 8px;
+    }
+    .dow-check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 0.76rem;
+      font-weight: 900;
+      cursor: pointer;
+      padding: 2px 5px;
+      border: 1.5px solid var(--black);
+      background: var(--paper-soft);
+      user-select: none;
+    }
+    .dow-check-label input[type="checkbox"] {
+      width: auto;
+      margin: 0;
+    }
+    .dow-check-label:has(input:checked) {
+      background: var(--neo-yellow);
+      color: var(--black);
+    }
 
     /* 관리자 탭 */
     .admin-tabs {
@@ -447,6 +545,21 @@
       </button>
     </section>
 
+    <!-- 신규: 날짜별 가동률(allocation.summary.utilizationRate) 병목 모니터링 -->
+    <section class="util-monitor-card" id="utilMonitorCard" aria-label="날짜별 가동률 모니터링">
+      <div class="util-monitor-left">
+        <div class="util-monitor-title">
+          <span>날짜별 가동률 모니터링 (1/11~1/22 병목 확인)</span>
+          <span class="util-rate-badge" id="utilRateBadge">가동률 -%</span>
+        </div>
+        <div class="util-monitor-meta" id="utilMonitorMeta">날짜를 선택하면 여유 시간과 피크 구간을 불러옵니다.</div>
+      </div>
+      <div class="util-monitor-controls">
+        <input type="date" id="admUtilDate" style="width:auto;" onchange="loadAllocationSummaryForDate()">
+        <button type="button" class="btn white sm" onclick="loadAllocationSummaryForDate()">조회</button>
+      </div>
+    </section>
+
     <section class="neo-panel">
       <div class="panel-head">
         <h2>관리자 작업 메뉴</h2>
@@ -529,18 +642,28 @@
             <option value="time_range">시간대 제한 (나머지 시간 개방)</option>
             <option value="seasonal">계절학기 규칙 (307호 전용)</option>
             <option value="date_range">종일 사용 제한</option>
+            <option value="force_block">공휴일 포함 긴급 폐쇄 (force_block)</option>
           </select>
           <input type="date" id="admBlkStart" required>
           <input type="date" id="admBlkEnd" required>
           <select id="admBlkStartTime"></select>
           <select id="admBlkEndTime"></select>
-          <input type="text" id="admBlkDays" placeholder="요일 (예: 1,2,3,4,5,6 · 비우면 매일)">
-          <input type="text" id="admBlkReason" placeholder="제한 사유 (예: 계절학기 / 대학원 수업)" required>
+          <div class="dow-check-group span-2" aria-label="적용 요일 선택 (비우면 매일)">
+            <span style="font-size:0.74rem;font-weight:900;margin-right:4px;">요일(비우면 매일):</span>
+            <label class="dow-check-label"><input type="checkbox" class="adm-blk-dow-chk" value="0">일</label>
+            <label class="dow-check-label"><input type="checkbox" class="adm-blk-dow-chk" value="1">월</label>
+            <label class="dow-check-label"><input type="checkbox" class="adm-blk-dow-chk" value="2">화</label>
+            <label class="dow-check-label"><input type="checkbox" class="adm-blk-dow-chk" value="3">수</label>
+            <label class="dow-check-label"><input type="checkbox" class="adm-blk-dow-chk" value="4">목</label>
+            <label class="dow-check-label"><input type="checkbox" class="adm-blk-dow-chk" value="5">금</label>
+            <label class="dow-check-label"><input type="checkbox" class="adm-blk-dow-chk" value="6">토</label>
+          </div>
+          <input type="text" id="admBlkReason" placeholder="제한 사유 (예: 계절학기 / 대학원 수업 / 긴급 점검)" required>
           <button type="submit" class="btn yellow" id="admAddBlockBtn">+ 사용 제한 등록</button>
         </form>
         <div class="rule-hint">
-          * <strong>공휴일</strong>에는 모든 제한 규칙이 자동 해제되어 24시간 개방됩니다.<br>
-          * <strong>교육대학원 수업(308호)</strong> 및 <strong>계절학기(307호)</strong> 규칙은 일요일(0)에 적용되지 않습니다. 요일 숫자: 0=일, 1=월, 2=화, 3=수, 4=목, 5=금, 6=토.
+          * <strong>공휴일</strong>에는 일반 제한 규칙이 자동 해제되어 24시간 개방됩니다. 단, <strong>공휴일 포함 긴급 폐쇄(force_block)</strong> 규칙은 공휴일에도 강제 차단됩니다.<br>
+          * <strong>교육대학원 수업(308호)</strong> 및 <strong>계절학기(307호)</strong> 규칙은 일요일(0)에 적용되지 않습니다.
         </div>
         <div class="timetable-wrap">
           <table class="admin-table" id="adminBlocksTable"><thead></thead><tbody></tbody></table>
@@ -955,6 +1078,45 @@
       return toMin(r.endTime) <= now.getHours() * 60 + now.getMinutes();
     }
 
+    function renderAllocationSummary(alloc, targetDate) {
+      const card = document.getElementById('utilMonitorCard');
+      const badge = document.getElementById('utilRateBadge');
+      const meta = document.getElementById('utilMonitorMeta');
+      if (!card || !badge || !meta) return;
+
+      const summary = alloc && alloc.summary ? alloc.summary : null;
+      if (!summary) {
+        card.classList.remove('is-hot');
+        badge.textContent = '가동률 데이터 없음';
+        meta.textContent = `${targetDate} 기준 allocation.summary 응답이 없습니다.`;
+        return;
+      }
+
+      const rawRate = Number(summary.utilizationRate);
+      const pct = Number.isFinite(rawRate)
+        ? (rawRate <= 1 ? Math.round(rawRate * 100) : Math.round(rawRate))
+        : 0;
+      const availText = summary.availableMinutes !== undefined
+        ? `여유 ${summary.availableMinutes}분`
+        : (summary.freeMinutes !== undefined ? `여유 ${summary.freeMinutes}분` : '');
+      const peakText = Array.isArray(summary.peakHours) && summary.peakHours.length
+        ? `피크: ${summary.peakHours.join(', ')}`
+        : (typeof summary.peakHours === 'string' && summary.peakHours ? `피크: ${summary.peakHours}` : '');
+
+      badge.textContent = `${targetDate} 가동률 ${pct}%`;
+      meta.textContent = [availText, peakText].filter(Boolean).join(' · ') || '여유 시간 및 피크 구간 정보 없음';
+      card.classList.toggle('is-hot', pct >= 75);
+    }
+
+    async function loadAllocationSummaryForDate() {
+      const input = document.getElementById('admUtilDate');
+      const targetDate = (input && input.value) || todayIso();
+      const res = await callApi({ action: 'listReservations', date: targetDate }, '', false);
+      if (res && res.ok) {
+        renderAllocationSummary(res.allocation, targetDate);
+      }
+    }
+
     function renderKpis() {
       const today = todayIso();
       const restrictedCount = adminUsers.filter(u => u.restricted).length;
@@ -1214,14 +1376,32 @@
       }
     }
 
+    function getSelectedDaysOfWeekString() {
+      const checked = Array.from(document.querySelectorAll('.adm-blk-dow-chk:checked'))
+        .map(el => String(el.value).trim())
+        .filter(v => /^[0-6]$/.test(v));
+      return Array.from(new Set(checked)).sort((a, b) => Number(a) - Number(b)).join(',');
+    }
+
+    function clearDayCheckboxes() {
+      document.querySelectorAll('.adm-blk-dow-chk').forEach(el => { el.checked = false; });
+    }
+
     function renderAdminBlocks() {
       document.querySelector('#adminBlocksTable thead').innerHTML =
-        `<tr><th>호실</th><th>기간</th><th>시간</th><th>요일</th><th>사유</th><th>관리</th></tr>`;
+        `<tr><th>호실</th><th>구분</th><th>기간</th><th>시간</th><th>요일</th><th>사유</th><th>관리</th></tr>`;
       document.querySelector('#adminBlocksTable tbody').innerHTML = getEffectiveBlocks().map(b => {
         const isFixed = !b.blockId;
+        const rType = String(b.ruleType || 'time_range');
+        const typeChip = rType === 'force_block'
+          ? '<span class="tag-chip err">긴급폐쇄</span>'
+          : (rType === 'seasonal'
+              ? '<span class="tag-chip warn">계절학기</span>'
+              : (rType === 'date_range' ? '<span class="tag-chip muted">종일</span>' : '<span class="tag-chip ok">시간대</span>'));
         return `
         <tr>
           <td><strong>${escapeHtml(b.roomId)}호</strong></td>
+          <td>${typeChip}</td>
           <td>${escapeHtml(b.startDate)} ~ ${escapeHtml(b.endDate)}</td>
           <td>${(b.startTime && b.endTime) ? `${escapeHtml(b.startTime)}~${escapeHtml(b.endTime)}` : '종일'}</td>
           <td>${escapeHtml(b.daysOfWeek || '매일')}</td>
@@ -1238,6 +1418,7 @@
       const endDate = document.getElementById('admBlkEnd').value;
       const startTime = ruleType === 'date_range' ? '' : document.getElementById('admBlkStartTime').value;
       const endTime = ruleType === 'date_range' ? '' : document.getElementById('admBlkEndTime').value;
+      const daysOfWeek = getSelectedDaysOfWeekString();
 
       if (startDate && endDate && endDate < startDate) {
         return showSystemAlert('종료일은 시작일보다 빠를 수 없습니다.', '입력 확인', false);
@@ -1260,11 +1441,12 @@
           endDate,
           startTime,
           endTime,
-          daysOfWeek: document.getElementById('admBlkDays').value.trim(),
+          daysOfWeek,
           reason: document.getElementById('admBlkReason').value.trim()
         }, '제한 등록 중...');
         if (!res || !res.ok) return showSystemAlert((res && res.error) || '제한 등록에 실패했습니다.');
         e.target.reset();
+        clearDayCheckboxes();
         syncBlockRuleUI();
         await loadAllAdminData('제한 규칙 갱신 중...');
       } finally {
@@ -1527,10 +1709,13 @@
       if (!verifiedAdmin) return;
       showLoading(msg);
       try {
+        const utilDateInput = document.getElementById('admUtilDate');
+        const utilDate = (utilDateInput && utilDateInput.value) || todayIso();
+
         const [rRes, bRes, resRes, uRes, nRes, cRes, cnRes] = await Promise.all([
           callApi({ action: 'listRooms' }, '', false),
           callApi({ action: 'listRoomBlocks' }, '', false),
-          callApi({ action: 'listReservations' }, '', false),
+          callApi({ action: 'listReservations', date: utilDate }, '', false),
           callApi({ action: 'adminListUsers' }, '', false),
           callApi({ action: 'getActiveNotice' }, '', false),
           callApi({ action: 'adminListCleanupLogs' }, '', false),
@@ -1539,7 +1724,10 @@
 
         if (rRes && rRes.ok) rooms = rRes.rooms || [];
         if (bRes && bRes.ok) blocks = bRes.blocks || [];
-        if (resRes && resRes.ok) reservations = resRes.reservations || [];
+        if (resRes && resRes.ok) {
+          reservations = resRes.reservations || [];
+          renderAllocationSummary(resRes.allocation, utilDate);
+        }
         if (uRes && uRes.ok) adminUsers = uRes.users || [];
         noticesList = parseNoticesResponse(nRes);
         if (editingNoticeId && !noticesList.some(item => String(item.noticeId) === editingNoticeId)) {
@@ -1568,6 +1756,8 @@
       document.getElementById('adminAppRoot').classList.remove('hidden');
       document.getElementById('sessionInfoText').textContent =
         `${(session && session.user && session.user.name) || '관리자'} (관리자 인증됨)`;
+      const utilInput = document.getElementById('admUtilDate');
+      if (utilInput && !utilInput.value) utilInput.value = todayIso();
       populateTimeSelectors();
       await loadAllAdminData('관리자 데이터를 불러오는 중...');
     }
